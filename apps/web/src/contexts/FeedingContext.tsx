@@ -38,11 +38,23 @@ export const FeedingProvider: React.FC<{ children: React.ReactNode }> = ({
     const [isLoading, setIsLoading] = useState(true);
     const [activeSlot, setActiveSlot] = useState<MealSlot>(getCurrentSlot());
     const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+    const slotChecked = useRef(false);
 
     const fetchFeedings = useCallback(async () => {
         try {
             const data = await feedingService.getTodayFeedings();
             setTodayData(data);
+            if (!slotChecked.current) {
+                // À l'ouverture, ne pas rester sur un moment de la journée sans repas.
+                slotChecked.current = true;
+                const current = getCurrentSlot();
+                if (!data?.slots?.[current]?.items?.length) {
+                    const firstWithMeals = (
+                        ["morning", "noon", "evening"] as MealSlot[]
+                    ).find((slot) => data?.slots?.[slot]?.items?.length);
+                    if (firstWithMeals) setActiveSlot(firstWithMeals);
+                }
+            }
         } catch (error) {
             console.error("Failed to fetch feedings:", error);
         } finally {

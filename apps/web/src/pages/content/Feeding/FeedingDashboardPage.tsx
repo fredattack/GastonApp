@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { FeedingProvider, useFeeding } from "../../../contexts/FeedingContext";
 import { useFeedingDashboard } from "../../../hooks/useFeedingDashboard";
 import FeedingSlotTabs from "../../../components/Feeding/FeedingSlotTabs";
@@ -62,6 +63,9 @@ const FeedingDashboardContent: React.FC = () => {
             markBatchDone(allPendingIds);
         }
     }, [speciesGroups, markBatchDone]);
+
+    const [searchParams] = useSearchParams();
+    const showVoice = searchParams.get("micro") === "1";
 
     const handleVoiceCommandResult = useCallback(
         async (result: VoiceCommandResult) => {
@@ -140,11 +144,13 @@ const FeedingDashboardContent: React.FC = () => {
                     </p>
                 </div>
 
-                <div className="flex-shrink-0 mt-1">
-                    <VoiceCommandButton
-                        onCommandResult={handleVoiceCommandResult}
-                    />
-                </div>
+                {showVoice && (
+                    <div className="flex-shrink-0 mt-1">
+                        <VoiceCommandButton
+                            onCommandResult={handleVoiceCommandResult}
+                        />
+                    </div>
+                )}
             </div>
 
             {/* Smart suggestion */}
@@ -204,10 +210,10 @@ const FeedingDashboardContent: React.FC = () => {
             {speciesGroups.length === 0 && (
                 <div className="text-center py-12 text-gray-500 dark:text-gray-400">
                     <p className="text-lg font-medium">
-                        Aucun repas configure pour ce creneau
+                        Aucun repas prévu à ce moment de la journée
                     </p>
                     <p className="text-sm mt-1">
-                        Ajoutez des regimes alimentaires pour vos animaux
+                        Les rations se règlent depuis la fiche de chaque animal
                     </p>
                 </div>
             )}

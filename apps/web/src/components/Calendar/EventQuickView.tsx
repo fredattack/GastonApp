@@ -379,7 +379,7 @@ const EventQuickView: React.FC<EventQuickViewProps> = ({
                                     ) : (
                                         <Circle
                                             size={20}
-                                            className="text-lin-6"
+                                            className="text-feuille-muted"
                                         />
                                     )}
                                     <span className="text-sm text-[#6B6B6B]">

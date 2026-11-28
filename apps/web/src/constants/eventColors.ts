@@ -37,7 +37,7 @@ const EVENT_COLORS: Record<EventType, EventTypeColors> = {
     other: {
         bg: "bg-lin-6",
         bgLight: "bg-lin-3",
-        text: "text-lin-9",
+        text: "text-feuille-muted",
         border: "border-lin-6",
         dot: "bg-lin-6",
         gradient: "from-lin-3 to-lin-6",

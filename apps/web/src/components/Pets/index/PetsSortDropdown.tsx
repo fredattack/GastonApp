@@ -36,7 +36,7 @@ export default function PetsSortDropdown({
                 className={`flex items-center gap-1.5 h-10 px-3 rounded-full transition-colors ${
                     isNonDefault
                         ? "bg-primary-100 text-primary-600"
-                        : "text-lin-7 hover:bg-lin-2"
+                        : "text-feuille-muted hover:bg-lin-2"
                 }`}
             >
                 <ArrowsDownUp size={18} weight={isNonDefault ? "bold" : "regular"} />
@@ -53,7 +53,7 @@ export default function PetsSortDropdown({
             >
                 {/* Section tri */}
                 <div className="p-1">
-                    <p className="px-3 py-1.5 text-[11px] font-semibold text-lin-7 uppercase tracking-wider">
+                    <p className="px-3 py-1.5 text-[11px] font-semibold text-feuille-muted uppercase tracking-wider">
                         {t("pets.sort_label")}
                     </p>
                     {SORT_OPTIONS.map((opt) => (

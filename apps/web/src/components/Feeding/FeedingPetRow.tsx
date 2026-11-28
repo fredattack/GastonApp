@@ -76,7 +76,7 @@ const FeedingPetRow: React.FC<FeedingPetRowProps> = ({
                     </button>
                 </div>
                 <div className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
-                    {item.food_type} · {item.quantity}
+                    {item.food_type} · {Number(item.quantity)} 
                     {item.unit}
                     {item.notes && (
                         <span className="ml-1 text-gray-400">

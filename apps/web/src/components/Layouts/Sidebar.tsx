@@ -63,7 +63,7 @@ const Sidebar = () => {
                                             className={({ isActive }) =>
                                                 `flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 min-h-[44px] focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 dark:focus:ring-offset-gray-900 ${
                                                     isActive
-                                                        ? "bg-primary text-white"
+                                                        ? "bg-feuille-sauge text-white"
                                                         : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
                                                 }`
                                             }

@@ -73,7 +73,37 @@ describe("OpenAiService", () => {
             ).rejects.toThrow("No user message found");
         });
 
+        it("does not call the stream endpoint unless streaming is enabled", async () => {
+            const fetchMock = vi.fn();
+            vi.stubGlobal("fetch", fetchMock);
+            vi.spyOn(service, "sendPromptApi").mockResolvedValue({
+                status: "executed",
+                requestType: "query",
+                description: "ok",
+                confidenceScore: 90,
+            } as AIResponse);
+            const onComplete = vi.fn();
+
+            await service.sendPromptStream(
+                [
+                    {
+                        id: "1",
+                        role: "user",
+                        content: "Bonjour",
+                        timestamp: new Date(),
+                    } as Message,
+                ],
+                vi.fn(),
+                onComplete,
+                vi.fn(),
+            );
+
+            expect(fetchMock).not.toHaveBeenCalled();
+            expect(onComplete).toHaveBeenCalled();
+        });
+
         it("falls back to non-streaming when SSE fails and delivers text immediately", async () => {
+            service.streamingEnabled = true;
             // Mock fetch to reject (SSE unavailable)
             vi.stubGlobal(
                 "fetch",
@@ -119,6 +149,7 @@ describe("OpenAiService", () => {
         });
 
         it("processes real SSE stream correctly", async () => {
+            service.streamingEnabled = true;
             const sseData = [
                 'data: {"delta":"Hello "}\n\n',
                 'data: {"delta":"world"}\n\n',

@@ -9,6 +9,7 @@ import {
     validatePetForm,
     formatValidationErrors,
 } from "../../../utils/validation";
+import { toPetPayload } from "../../../utils/petPayload";
 
 interface PetFormProps {
     petFormData: PetFormData;
@@ -54,10 +55,14 @@ const PetForm = forwardRef<{ handleSubmit: () => Promise<void> }, PetFormProps>(
                 }
 
                 if (petFormData?.id) {
-                    await modelService.update("pets", petFormData.id, petFormData);
+                    await modelService.update(
+                        "pets",
+                        petFormData.id,
+                        toPetPayload(petFormData),
+                    );
                     addToast({ message: t("pets.updated_success"), type: "success" });
                 } else {
-                    await modelService.add("pets", petFormData);
+                    await modelService.add("pets", toPetPayload(petFormData));
                     addToast({ message: t("pets.added_success"), type: "success" });
                 }
 
@@ -90,7 +95,7 @@ const PetForm = forwardRef<{ handleSubmit: () => Promise<void> }, PetFormProps>(
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     {/* Nom */}
                     <div className="space-y-2">
-                        <label htmlFor="name" className="block text-sm font-semibold text-lin-8">
+                        <label htmlFor="name" className="block text-sm font-semibold text-feuille-muted">
                             {t("pets.name")}*
                         </label>
                         <input
@@ -101,14 +106,14 @@ const PetForm = forwardRef<{ handleSubmit: () => Promise<void> }, PetFormProps>(
                             value={petFormData?.name}
                             onChange={onChange}
                             placeholder={t("pets.name_placeholder")}
-                            className="w-full px-4 py-3 text-base bg-lin-1 border-2 border-lin-5 rounded-xl text-dark placeholder:text-lin-7 focus:outline-none focus:border-primary-400 focus:shadow-[0_0_0_3px_rgba(143,169,152,0.1)] transition-all min-h-[48px]"
+                            className="w-full px-4 py-3 text-base bg-lin-1 border-2 border-lin-5 rounded-xl text-dark placeholder:text-feuille-muted focus:outline-none focus:border-primary-400 focus:shadow-[0_0_0_3px_rgba(143,169,152,0.1)] transition-all min-h-[48px]"
                             required
                         />
                     </div>
 
                     {/* Espece */}
                     <div className="space-y-2">
-                        <label htmlFor="species" className="block text-sm font-semibold text-lin-8">
+                        <label htmlFor="species" className="block text-sm font-semibold text-feuille-muted">
                             {t("pets.species")}*
                         </label>
                         <select
@@ -129,7 +134,7 @@ const PetForm = forwardRef<{ handleSubmit: () => Promise<void> }, PetFormProps>(
 
                     {/* Race */}
                     <div className="space-y-2">
-                        <label htmlFor="breed" className="block text-sm font-semibold text-lin-8">
+                        <label htmlFor="breed" className="block text-sm font-semibold text-feuille-muted">
                             {t("pets.breed")}
                         </label>
                         <input
@@ -140,13 +145,13 @@ const PetForm = forwardRef<{ handleSubmit: () => Promise<void> }, PetFormProps>(
                             value={petFormData?.breed}
                             onChange={onChange}
                             placeholder={t("pets.breed_placeholder")}
-                            className="w-full px-4 py-3 text-base bg-lin-1 border-2 border-lin-5 rounded-xl text-dark placeholder:text-lin-7 focus:outline-none focus:border-primary-400 focus:shadow-[0_0_0_3px_rgba(143,169,152,0.1)] transition-all min-h-[48px]"
+                            className="w-full px-4 py-3 text-base bg-lin-1 border-2 border-lin-5 rounded-xl text-dark placeholder:text-feuille-muted focus:outline-none focus:border-primary-400 focus:shadow-[0_0_0_3px_rgba(143,169,152,0.1)] transition-all min-h-[48px]"
                         />
                     </div>
 
                     {/* Date de naissance */}
                     <div className="space-y-2">
-                        <label htmlFor="birthDate" className="block text-sm font-semibold text-lin-8">
+                        <label htmlFor="birthDate" className="block text-sm font-semibold text-feuille-muted">
                             {t("pets.birthdate")}
                         </label>
                         <input

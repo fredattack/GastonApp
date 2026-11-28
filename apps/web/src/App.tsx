@@ -88,7 +88,7 @@ const App = ({ children }: PropsWithChildren) => {
                 <div
                     className={`${(store.getState().themeConfig.sidebar && "toggle-sidebar") || ""} ${themeConfig.menu} ${themeConfig.layout} ${
                         themeConfig.rtlClass
-                    } main-section antialiased relative font-nunito text-sm font-normal`}
+                    } main-section antialiased relative font-nunito text-base font-normal`}
                 >
                     {children}
                 </div>

@@ -55,7 +55,7 @@ export default function RegisterPage() {
     return (
         <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#F4F1E8] to-[#FDFCFA] p-4">
             <div className="w-full max-w-md bg-white rounded-2xl shadow-lg p-8">
-                <h1 className="text-2xl font-bold text-center mb-2 text-[#8FA998]">
+                <h1 className="text-2xl font-bold text-center mb-2 text-[#3D5A4A]">
                     Gaston
                 </h1>
                 <p className="text-center text-gray-600 mb-8">
@@ -148,7 +148,7 @@ export default function RegisterPage() {
                     <button
                         type="submit"
                         disabled={loading}
-                        className="w-full bg-[#8FA998] text-white font-semibold py-2 rounded-lg hover:bg-opacity-90 transition disabled:opacity-50"
+                        className="w-full bg-[#3D5A4A] text-white font-semibold py-2 rounded-lg hover:bg-opacity-90 transition disabled:opacity-50"
                     >
                         {loading ? "Inscription..." : "S'inscrire"}
                     </button>
@@ -158,20 +158,20 @@ export default function RegisterPage() {
                     Vous avez déjà un compte?{" "}
                     <button
                         onClick={() => navigate("/login")}
-                        className="text-[#8FA998] hover:underline font-medium"
+                        className="text-[#3D5A4A] hover:underline font-medium"
                     >
                         Se connecter
                     </button>
                 </p>
 
                 <div className="flex justify-center gap-3 mt-4 text-xs text-gray-400">
-                    <a href="/cgu" className="hover:text-[#8FA998] transition">
+                    <a href="/cgu" className="hover:text-[#3D5A4A] transition">
                         CGU
                     </a>
                     <span>·</span>
                     <a
                         href="/privacy"
-                        className="hover:text-[#8FA998] transition"
+                        className="hover:text-[#3D5A4A] transition"
                     >
                         Confidentialité
                     </a>

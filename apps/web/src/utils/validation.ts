@@ -18,53 +18,43 @@ export interface PetValidationResult {
 export const validatePetForm = (data: PetFormData): PetValidationResult => {
     const errors: ValidationError[] = [];
 
-    // Name validation
+    // Nom : lettres (accents compris), chiffres et ponctuation courante.
     if (!data.name || data.name.trim().length === 0) {
         errors.push({
             field: "name",
-            message: "Name is required",
+            message: "Le nom est obligatoire",
         });
-    } else if (data.name.trim().length < 2) {
+    } else if (data.name.trim().length > 50) {
         errors.push({
             field: "name",
-            message: "Name must be at least 2 characters",
+            message: "Le nom ne doit pas dépasser 50 caractères",
         });
-    } else if (data.name.length > 50) {
+    } else if (!/^[\p{L}\p{N}\s\-'’&.,()]+$/u.test(data.name.trim())) {
         errors.push({
             field: "name",
-            message: "Name must not exceed 50 characters",
-        });
-    } else if (!/^[a-zA-Z0-9\s\-']+$/.test(data.name)) {
-        errors.push({
-            field: "name",
-            message: "Name contains invalid characters",
+            message: "Le nom contient des caractères non autorisés",
         });
     }
 
-    // Species validation
+    // Espèce
     const validSpecies = ["dog", "cat", "bird", "rabbit", "other"];
     if (!data.species || data.species.trim().length === 0) {
         errors.push({
             field: "species",
-            message: "Species is required",
+            message: "L'espèce est obligatoire",
         });
     } else if (!validSpecies.includes(data.species.toLowerCase())) {
         errors.push({
             field: "species",
-            message: "Invalid species selected",
+            message: "Cette espèce n'est pas reconnue",
         });
     }
 
-    // Breed validation
-    if (!data.breed || data.breed.trim().length === 0) {
+    // Race : facultative
+    if (data.breed && data.breed.length > 50) {
         errors.push({
             field: "breed",
-            message: "Breed is required",
-        });
-    } else if (data.breed.length > 50) {
-        errors.push({
-            field: "breed",
-            message: "Breed must not exceed 50 characters",
+            message: "La race ne doit pas dépasser 50 caractères",
         });
     }
 
@@ -73,15 +63,15 @@ export const validatePetForm = (data: PetFormData): PetValidationResult => {
         const birthDate = new Date(data.birthDate);
         const today = new Date();
 
-        if (isNaN(birthDate.getTime())) {
+        if (Number.isNaN(birthDate.getTime())) {
             errors.push({
                 field: "birthDate",
-                message: "Invalid birth date format",
+                message: "La date de naissance n'est pas valide",
             });
         } else if (birthDate > today) {
             errors.push({
                 field: "birthDate",
-                message: "Birth date cannot be in the future",
+                message: "La date de naissance ne peut pas être dans le futur",
             });
         } else {
             // Check if date is too far in the past (100 years)
@@ -91,7 +81,7 @@ export const validatePetForm = (data: PetFormData): PetValidationResult => {
             if (birthDate < hundredYearsAgo) {
                 errors.push({
                     field: "birthDate",
-                    message: "Birth date seems unrealistic",
+                    message: "La date de naissance semble trop ancienne",
                 });
             }
         }

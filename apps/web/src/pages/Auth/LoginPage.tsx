@@ -43,7 +43,7 @@ export default function LoginPage() {
     return (
         <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#F4F1E8] to-[#FDFCFA] p-4">
             <div className="w-full max-w-md bg-white rounded-2xl shadow-lg p-8">
-                <h1 className="text-2xl font-bold text-center mb-2 text-[#8FA998]">
+                <h1 className="text-2xl font-bold text-center mb-2 text-[#3D5A4A]">
                     Gaston
                 </h1>
                 <p className="text-center text-gray-600 mb-8">
@@ -56,7 +56,7 @@ export default function LoginPage() {
                             htmlFor="email"
                             className="block text-sm font-medium text-gray-700 mb-2"
                         >
-                            Email
+                            Adresse e-mail
                         </label>
                         <input
                             id="email"
@@ -66,7 +66,7 @@ export default function LoginPage() {
                             onChange={handleChange}
                             required
                             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8FA998]"
-                            placeholder="votre@email.com"
+                            placeholder="prenom@exemple.be"
                         />
                     </div>
 
@@ -98,7 +98,7 @@ export default function LoginPage() {
                     <button
                         type="submit"
                         disabled={loading}
-                        className="w-full bg-[#8FA998] text-white font-semibold py-2 rounded-lg hover:bg-opacity-90 transition disabled:opacity-50"
+                        className="w-full bg-[#3D5A4A] text-white font-semibold py-2 rounded-lg hover:bg-opacity-90 transition disabled:opacity-50"
                     >
                         {loading ? "Connexion..." : "Se connecter"}
                     </button>
@@ -108,20 +108,20 @@ export default function LoginPage() {
                     Pas de compte?{" "}
                     <button
                         onClick={() => navigate("/register")}
-                        className="text-[#8FA998] hover:underline font-medium"
+                        className="text-[#3D5A4A] hover:underline font-medium"
                     >
                         S'inscrire
                     </button>
                 </p>
 
                 <div className="flex justify-center gap-3 mt-4 text-xs text-gray-400">
-                    <a href="/cgu" className="hover:text-[#8FA998] transition">
+                    <a href="/cgu" className="hover:text-[#3D5A4A] transition">
                         CGU
                     </a>
                     <span>·</span>
                     <a
                         href="/privacy"
-                        className="hover:text-[#8FA998] transition"
+                        className="hover:text-[#3D5A4A] transition"
                     >
                         Confidentialité
                     </a>

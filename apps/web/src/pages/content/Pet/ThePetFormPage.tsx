@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -78,65 +78,15 @@ const ThePetFormPage = ({ pet }: { pet?: Pet }) => {
         }));
     };
 
-    const addPet = async (petData: PetFormData) => {
-        try {
-            const data = {
-                name: petData.name,
-                species: petData.species,
-                breed: petData.breed,
-                birth_date: petData.birthDate,
-                isActive: true,
-            };
-            const petId = await modelService.add("pets", data);
-            logger.info("Pet successfully added with ID:", petId);
-            addToast({ message: t("pets.added_success"), type: "success" });
-            return petId;
-        } catch (error) {
-            console.error("Error adding pet:", error);
-            addToast({ message: t("pets.add_error"), type: "error" });
-            throw error;
-        }
-    };
-
-    const updatePet = async (id: string, petData: PetFormData) => {
-        try {
-            const data = {
-                name: petData.name,
-                species: petData.species,
-                breed: petData.breed,
-                birth_date: petData.birthDate,
-                isActive: petData.isActive,
-            };
-            await modelService.update("pets", id, data);
-            logger.info("Pet successfully updated!");
-            addToast({ message: t("pets.updated_success"), type: "success" });
-        } catch (error) {
-            console.error("Error updating pet:", error);
-            addToast({ message: t("pets.update_error"), type: "error" });
-            throw error;
-        }
-    };
+    const petFormRef = useRef<{ handleSubmit: () => Promise<void> }>(null);
 
     const handleCancel = () => {
         navigate("/content/pets");
     };
 
-    const handleSubmit = async (formData: PetFormData) => {
-        if (id) {
-            try {
-                await updatePet(id, formData);
-                navigate("/content/pets");
-            } catch (error) {
-                console.error("Failed to update pet:", error);
-            }
-        } else {
-            try {
-                await addPet(formData);
-                navigate("/content/pets");
-            } catch (error) {
-                console.error("Failed to add pet:", error);
-            }
-        }
+    // Le formulaire enregistre lui-même l'animal : ici on revient à la liste.
+    const handleSubmit = () => {
+        navigate("/content/pets");
     };
 
     const renderTabContent = () => {
@@ -144,48 +94,47 @@ const ThePetFormPage = ({ pet }: { pet?: Pet }) => {
             case "infos":
                 return (
                     <PetForm
+                        ref={petFormRef}
                         petFormData={formData}
                         onChange={handleChange}
                         onCancel={handleCancel}
-                        onSubmit={(formData: any) =>
-                            handleSubmit({ ...formData, ownerId: "" })
-                        }
+                        onSubmit={handleSubmit}
                         submitable
                     />
                 );
             case "cares":
                 return (
-                    <div className="py-12 text-center text-lin-7">
-                        <FirstAid size={40} className="mx-auto mb-3 text-lin-5" />
-                        <p className="text-sm">{t("pets.tab_cares")} - Bientot disponible</p>
+                    <div className="py-12 text-center text-feuille-muted">
+                        <FirstAid size={40} className="mx-auto mb-3 text-feuille-muted" />
+                        <p className="text-sm">{t("pets.tab_cares")} - Bientôt disponible</p>
                     </div>
                 );
             case "fooding":
                 return (
-                    <div className="py-12 text-center text-lin-7">
-                        <BowlFood size={40} className="mx-auto mb-3 text-lin-5" />
-                        <p className="text-sm">{t("pets.tab_fooding")} - Bientot disponible</p>
+                    <div className="py-12 text-center text-feuille-muted">
+                        <BowlFood size={40} className="mx-auto mb-3 text-feuille-muted" />
+                        <p className="text-sm">{t("pets.tab_fooding")} - Bientôt disponible</p>
                     </div>
                 );
             case "galleries":
                 return (
-                    <div className="py-12 text-center text-lin-7">
-                        <Images size={40} className="mx-auto mb-3 text-lin-5" />
-                        <p className="text-sm">{t("pets.tab_galleries")} - Bientot disponible</p>
+                    <div className="py-12 text-center text-feuille-muted">
+                        <Images size={40} className="mx-auto mb-3 text-feuille-muted" />
+                        <p className="text-sm">{t("pets.tab_galleries")} - Bientôt disponible</p>
                     </div>
                 );
             case "events":
                 return (
-                    <div className="py-12 text-center text-lin-7">
-                        <CalendarDots size={40} className="mx-auto mb-3 text-lin-5" />
-                        <p className="text-sm">{t("pets.tab_events")} - Bientot disponible</p>
+                    <div className="py-12 text-center text-feuille-muted">
+                        <CalendarDots size={40} className="mx-auto mb-3 text-feuille-muted" />
+                        <p className="text-sm">{t("pets.tab_events")} - Bientôt disponible</p>
                     </div>
                 );
             case "timeline":
                 return (
-                    <div className="py-12 text-center text-lin-7">
-                        <ClockCounterClockwise size={40} className="mx-auto mb-3 text-lin-5" />
-                        <p className="text-sm">{t("pets.tab_timeline")} - Bientot disponible</p>
+                    <div className="py-12 text-center text-feuille-muted">
+                        <ClockCounterClockwise size={40} className="mx-auto mb-3 text-feuille-muted" />
+                        <p className="text-sm">{t("pets.tab_timeline")} - Bientôt disponible</p>
                     </div>
                 );
             default:
@@ -205,8 +154,8 @@ const ThePetFormPage = ({ pet }: { pet?: Pet }) => {
                 >
                     {t("pets.breadcrumb")}
                 </Link>
-                <span className="text-lin-6">/</span>
-                <span className="text-lin-8">{title}</span>
+                <span className="text-feuille-muted">/</span>
+                <span className="text-feuille-muted">{title}</span>
             </nav>
 
             {/* Titre */}
@@ -225,7 +174,7 @@ const ThePetFormPage = ({ pet }: { pet?: Pet }) => {
                                 className={`flex items-center gap-2 px-4 py-2.5 rounded-full text-sm font-semibold whitespace-nowrap transition-all ${
                                     isActive
                                         ? "bg-primary-400 text-white shadow-ds-sm"
-                                        : "text-lin-7 hover:bg-lin-2 hover:text-dark"
+                                        : "text-feuille-muted hover:bg-lin-2 hover:text-dark"
                                 }`}
                             >
                                 <Icon size={18} weight={isActive ? "bold" : "regular"} />
@@ -241,7 +190,7 @@ const ThePetFormPage = ({ pet }: { pet?: Pet }) => {
                 <form
                     onSubmit={(e) => {
                         e.preventDefault();
-                        handleSubmit(formData);
+                        petFormRef.current?.handleSubmit();
                     }}
                 >
                     {renderTabContent()}

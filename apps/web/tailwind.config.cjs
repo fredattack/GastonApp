@@ -9,8 +9,9 @@ module.exports = {
         extend: {
             colors: {
                 // Design System: Eucalyptus Green
+                // DEFAULT assombri : texte blanc sur fond primaire lisible (7,6:1)
                 primary: {
-                    DEFAULT: "#8FA998",
+                    DEFAULT: "#3D5A4A",
                     50: "#F4F7F5",
                     100: "#E3EBE7",
                     200: "#C7D7CF",
@@ -39,6 +40,27 @@ module.exports = {
                     900: "#4F341C",
                     light: "#F2E8DC",
                     "dark-light": "rgba(212,165,116,0.15)",
+                },
+                // Gris de texte secondaire assombri pour rester lisible sur fond clair
+                gray: {
+                    ...require("tailwindcss/colors").gray,
+                    400: "#6B6860",
+                },
+                // La feuille : couleurs lisibles (contraste d'au moins 4,5:1)
+                feuille: {
+                    ink: "#2B2A27",
+                    muted: "#5C5A54",
+                    sauge: "#3D5A4A",
+                    "sauge-soft": "#E3ECE6",
+                    dur: "#7A4A0C",
+                    "dur-soft": "#FBEFD9",
+                    mou: "#7A2E55",
+                    "mou-soft": "#F9E6EF",
+                    danger: "#A33A2A",
+                    "danger-soft": "#FBE9E5",
+                    bg: "#F4F1E8",
+                    surface: "#FDFCFA",
+                    line: "#E0D8C3",
                 },
                 // Design System: Background Lin Scale
                 lin: {

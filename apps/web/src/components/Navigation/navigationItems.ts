@@ -1,10 +1,4 @@
-import {
-    House,
-    PawPrint,
-    Calendar,
-    ForkKnife,
-    User,
-} from "@phosphor-icons/react";
+import { ForkKnife, DotsThreeCircle } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 
 export interface NavItem {
@@ -12,27 +6,25 @@ export interface NavItem {
     icon: Icon;
     labelKey: string;
     label: string;
+    testId: string;
 }
 
+/**
+ * Navigation réduite à l'essentiel : les repas, et tout le reste derrière « Plus ».
+ */
 export const NAV_ITEMS: NavItem[] = [
-    { path: "/", icon: House, labelKey: "nav.home", label: "Accueil" },
     {
-        path: "/content/pets",
-        icon: PawPrint,
-        labelKey: "nav.animals",
-        label: "Animaux",
-    },
-    {
-        path: "/feeding",
+        path: "/",
         icon: ForkKnife,
         labelKey: "nav.feeding",
         label: "Repas",
+        testId: "repas",
     },
     {
-        path: "/calendar",
-        icon: Calendar,
-        labelKey: "nav.calendar",
-        label: "Calendrier",
+        path: "/plus",
+        icon: DotsThreeCircle,
+        labelKey: "nav.more",
+        label: "Plus",
+        testId: "plus",
     },
-    { path: "/profile", icon: User, labelKey: "nav.profile", label: "Profil" },
 ];

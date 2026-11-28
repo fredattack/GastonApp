@@ -4,7 +4,6 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
     List,
-    MagnifyingGlass,
     SignOut,
     User,
     Moon,
@@ -89,24 +88,7 @@ const Header = () => {
                         </button>
                     )}
 
-                    {/* Center: AI Search trigger */}
-                    <div className="flex-1 flex justify-center lg:justify-start lg:ml-0">
-                        <button
-                            type="button"
-                            onClick={() =>
-                                window.dispatchEvent(
-                                    new CustomEvent("open-command-bar"),
-                                )
-                            }
-                            className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-500 dark:text-gray-400 transition-colors text-sm min-h-[44px] flex-1 sm:flex-initial max-w-xs sm:max-w-none"
-                        >
-                            <MagnifyingGlass size={16} />
-                            <span className="truncate">{t("Rechercher ou poser une question...")}</span>
-                            <kbd className="hidden sm:inline ml-2 px-1.5 py-0.5 text-[10px] bg-white dark:bg-gray-700 rounded border border-gray-200 dark:border-gray-600 font-mono">
-                                ⌘K
-                            </kbd>
-                        </button>
-                    </div>
+                    <div className="flex-1" />
 
                     {/* Right: User avatar + dropdown */}
                     <div className="relative" ref={menuRef}>
@@ -181,7 +163,7 @@ const Header = () => {
                                             className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
                                         >
                                             <SignOut size={18} />
-                                            {t("Deconnexion")}
+                                            {t("Déconnexion")}
                                         </button>
                                     </div>
                                 </div>

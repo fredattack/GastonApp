@@ -21,7 +21,12 @@ const TabBar: React.FC = () => {
             aria-label="Navigation principale mobile"
             data-testid="mobile-tab-bar"
         >
-            <div className="grid grid-cols-5 h-16">
+            <div
+                className="grid h-16"
+                style={{
+                    gridTemplateColumns: `repeat(${NAV_ITEMS.length}, minmax(0, 1fr))`,
+                }}
+            >
                 {NAV_ITEMS.map((item) => {
                     const active = isActive(item.path);
                     const IconComponent = item.icon;
@@ -29,11 +34,11 @@ const TabBar: React.FC = () => {
                         <Link
                             key={item.path}
                             to={item.path}
-                            data-testid={`tab-${item.label.toLowerCase()}`}
+                            data-testid={`tab-${item.testId}`}
                             className={`flex flex-col items-center justify-center min-h-[44px] transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-inset ${
                                 active
-                                    ? "text-primary"
-                                    : "text-gray-500 dark:text-gray-400"
+                                    ? "text-feuille-sauge"
+                                    : "text-feuille-muted dark:text-gray-400"
                             }`}
                             aria-label={t(item.labelKey, item.label)}
                             aria-current={active ? "page" : undefined}
@@ -44,7 +49,7 @@ const TabBar: React.FC = () => {
                                 className="mb-1"
                                 aria-hidden="true"
                             />
-                            <span className="text-xs font-medium">
+                            <span className="text-sm font-semibold">
                                 {t(item.labelKey, item.label)}
                             </span>
                         </Link>

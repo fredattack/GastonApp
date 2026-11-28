@@ -49,7 +49,7 @@ export default function PetsFilterBar({
                                 className={`flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-semibold transition-all min-w-[44px] justify-center ${
                                     isActive
                                         ? "bg-lin-0 shadow-ds-sm text-dark"
-                                        : "text-lin-7 hover:text-dark"
+                                        : "text-feuille-muted hover:text-dark"
                                 }`}
                             >
                                 <SpeciesIcon

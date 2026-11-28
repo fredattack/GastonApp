@@ -239,7 +239,7 @@ const Pets = () => {
                         <h1 className="text-xl font-bold text-dark">
                             {t("pets.my_pets")}
                         </h1>
-                        <span className="text-sm text-lin-7 font-medium">
+                        <span className="text-sm text-feuille-muted font-medium">
                             {hasActiveFilters
                                 ? t("pets.count_filtered", { count: petCount, total: totalCount })
                                 : petCount > 1
@@ -261,10 +261,10 @@ const Pets = () => {
 
                 {/* Search */}
                 <div className="flex items-center gap-2 px-4 py-3 bg-lin-1 border-2 border-transparent rounded-xl focus-within:border-primary-400 focus-within:shadow-[0_0_0_3px_rgba(143,169,152,0.1)] transition-all">
-                    <MagnifyingGlass size={20} className="text-lin-7 flex-shrink-0" />
+                    <MagnifyingGlass size={20} className="text-feuille-muted flex-shrink-0" />
                     <input
                         type="text"
-                        className="flex-1 bg-transparent border-none outline-none text-base text-dark placeholder:text-lin-7 font-nunito"
+                        className="flex-1 bg-transparent border-none outline-none text-base text-dark placeholder:text-feuille-muted font-nunito"
                         data-testid="pets-search-input"
                         placeholder={t("pets.search")}
                         value={search}
@@ -306,12 +306,12 @@ const Pets = () => {
                 /* Empty state : filtres actifs mais aucun résultat */
                 <div className="flex flex-col items-center justify-center py-20 text-center">
                     <div className="w-20 h-20 rounded-full bg-lin-2 flex items-center justify-center mb-4">
-                        <Funnel size={40} weight="regular" className="text-lin-6" />
+                        <Funnel size={40} weight="regular" className="text-feuille-muted" />
                     </div>
                     <h3 className="text-lg font-semibold text-dark mb-1">
                         {t("pets.no_pets_filtered")}
                     </h3>
-                    <p className="text-sm text-lin-7 mb-6">
+                    <p className="text-sm text-feuille-muted mb-6">
                         {t("pets.no_pets_filtered_desc")}
                     </p>
                     {hasActiveFilters && (
@@ -327,12 +327,12 @@ const Pets = () => {
                 /* Empty state : aucun animal */
                 <div className="flex flex-col items-center justify-center py-20 text-center">
                     <div className="w-20 h-20 rounded-full bg-lin-2 flex items-center justify-center mb-4">
-                        <PawPrint size={40} weight="regular" className="text-lin-6" />
+                        <PawPrint size={40} weight="regular" className="text-feuille-muted" />
                     </div>
                     <h3 className="text-lg font-semibold text-dark mb-1">
                         {t("pets.no_pets")}
                     </h3>
-                    <p className="text-sm text-lin-7 mb-6">
+                    <p className="text-sm text-feuille-muted mb-6">
                         {t("pets.no_pets_description")}
                     </p>
                     <button

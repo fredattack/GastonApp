@@ -7,6 +7,12 @@ export class OpenAiService {
     private endpoint = "/ai";
     private streamEndpoint = "/ai/stream";
 
+    /**
+     * La diffusion en continu n'est tentée que si l'API la propose
+     * (VITE_AI_STREAMING=true). Par défaut, un seul appel à /ai.
+     */
+    streamingEnabled = import.meta.env.VITE_AI_STREAMING === "true";
+
     private constructor() {}
 
     static getInstance(): OpenAiService {
@@ -91,6 +97,9 @@ export class OpenAiService {
         }
 
         try {
+            if (!this.streamingEnabled) {
+                throw new Error("Streaming disabled");
+            }
             await this.tryStreamSSE(lastUserMessage.content, onChunk, onComplete);
         } catch {
             // SSE not available — fall back to non-streaming API

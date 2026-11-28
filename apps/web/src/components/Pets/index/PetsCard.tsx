@@ -63,15 +63,15 @@ const PetCard = ({ pet, actions, onEdit }: { pet: Pet; actions: any; onEdit?: ()
                     </h3>
                     {/* Badge statut */}
                     {pet.isActive === false && (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-lin-3 text-lin-8">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-lin-3 text-feuille-muted">
                             {t("pets.status_inactive")}
                         </span>
                     )}
                 </div>
-                <p className="text-sm text-lin-8 truncate">
+                <p className="text-sm text-feuille-muted truncate">
                     {pet.breed}
                     {age !== null && (
-                        <span className="text-lin-7">
+                        <span className="text-feuille-muted">
                             {" "}
                             &middot; {age > 1 ? t("pets.years_old_plural", { age }) : t("pets.years_old", { age })}
                         </span>
@@ -111,7 +111,7 @@ const PetDropdown = ({ actions }: { actions: any[] }) => {
                 className="w-10 h-10 rounded-full flex items-center justify-center hover:bg-lin-2 transition-colors"
                 aria-label="Actions"
             >
-                <DotsThreeVertical size={20} weight="bold" className="text-lin-7" />
+                <DotsThreeVertical size={20} weight="bold" className="text-feuille-muted" />
             </button>
             {open && (
                 <div className="absolute right-0 top-full mt-1 w-52 bg-white rounded-xl shadow-ds-lg py-1.5 z-50 border border-lin-3">
@@ -125,7 +125,7 @@ const PetDropdown = ({ actions }: { actions: any[] }) => {
                             }}
                             className="flex items-center gap-3 w-full px-4 py-2.5 text-sm text-dark hover:bg-lin-1 transition-colors text-left"
                         >
-                            {action.icon && <span className="text-lin-7">{action.icon}</span>}
+                            {action.icon && <span className="text-feuille-muted">{action.icon}</span>}
                             {action.label}
                         </button>
                     ))}

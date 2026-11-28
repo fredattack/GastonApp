@@ -1,38 +1,62 @@
-import { defineConfig, devices } from '@playwright/test';
+import { defineConfig } from '@playwright/test';
+import fs from 'fs';
+
+/**
+ * Parcours de bout en bout, dans un vrai navigateur, contre l'API locale
+ * et le foyer de démonstration (voir tests/e2e/support/demo.ts).
+ *
+ * Trois largeurs : téléphone 390, tablette 820, ordinateur 1440.
+ * Les parcours tournent sur téléphone ; les captures sur les trois.
+ */
+const preinstalled = '/opt/pw-browsers/chromium';
+const executablePath =
+  process.env.PW_CHROMIUM_PATH ||
+  (fs.existsSync(preinstalled) ? preinstalled : undefined);
+
+const browser = {
+  browserName: 'chromium' as const,
+  launchOptions: { executablePath, args: ['--lang=fr-BE'] },
+  locale: 'fr-BE',
+  timezoneId: 'Europe/Brussels',
+  colorScheme: 'light' as const,
+};
 
 export default defineConfig({
   testDir: './tests/e2e',
-  globalSetup: './tests/e2e/setup/global-setup.ts',
-  globalTeardown: './tests/e2e/setup/global-teardown.ts',
+  testIgnore: ['**/legacy/**'],
+  globalSetup: './tests/e2e/support/global-setup.ts',
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
+  retries: 0,
   workers: 1,
-  reporter: 'html',
+  timeout: 45_000,
+  expect: { timeout: 8_000 },
+  reporter: [['list']],
   use: {
-    baseURL: 'http://localhost:4480',
-    trace: 'on-first-retry',
+    baseURL: process.env.E2E_BASE_URL || 'http://localhost:4480',
+    trace: 'off',
+    ...browser,
   },
   projects: [
     {
-      name: 'setup',
-      testMatch: /.*\.setup\.ts/,
+      name: 'telephone',
+      testIgnore: ['**/legacy/**', '**/*.captures.spec.ts'],
+      use: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true },
     },
     {
-      name: 'chromium',
-      use: {
-        ...devices['Desktop Chrome'],
-        storageState: 'tests/e2e/.auth/user.json',
-      },
-      dependencies: ['setup'],
+      name: 'captures-telephone',
+      testMatch: '**/*.captures.spec.ts',
+      use: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true },
     },
     {
-      name: 'mobile',
-      use: {
-        ...devices['iPhone 13'],
-        storageState: 'tests/e2e/.auth/user.json',
-      },
-      dependencies: ['setup'],
+      name: 'captures-tablette',
+      testMatch: '**/*.captures.spec.ts',
+      use: { viewport: { width: 820, height: 1180 }, hasTouch: true },
+    },
+    {
+      name: 'captures-ordinateur',
+      testMatch: '**/*.captures.spec.ts',
+      use: { viewport: { width: 1440, height: 900 } },
     },
   ],
 });
