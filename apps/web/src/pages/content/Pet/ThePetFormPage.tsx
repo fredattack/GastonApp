@@ -188,6 +188,7 @@ const ThePetFormPage = ({ pet }: { pet?: Pet }) => {
             {/* Formulaire */}
             <div className="bg-white rounded-xl shadow-ds-sm p-6 md:p-8">
                 <form
+                    noValidate
                     onSubmit={(e) => {
                         e.preventDefault();
                         petFormRef.current?.handleSubmit();

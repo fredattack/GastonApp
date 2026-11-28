@@ -1,4 +1,4 @@
-import { ForkKnife, DotsThreeCircle } from "@phosphor-icons/react";
+import { ClipboardText, DotsThreeCircle } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 
 export interface NavItem {
@@ -10,15 +10,15 @@ export interface NavItem {
 }
 
 /**
- * Navigation réduite à l'essentiel : les repas, et tout le reste derrière « Plus ».
+ * Navigation réduite à l'essentiel : la feuille, et tout le reste derrière « Plus ».
  */
 export const NAV_ITEMS: NavItem[] = [
     {
         path: "/",
-        icon: ForkKnife,
-        labelKey: "nav.feeding",
-        label: "Repas",
-        testId: "repas",
+        icon: ClipboardText,
+        labelKey: "nav.sheet",
+        label: "La feuille",
+        testId: "feuille",
     },
     {
         path: "/plus",

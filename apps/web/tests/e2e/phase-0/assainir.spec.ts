@@ -49,9 +49,9 @@ test.describe('Phase 0 : assainir', () => {
     const problems = watchForCrashes(page);
     await loginThroughForm(page, 'camille');
 
-    const tabs = page.getByTestId('mobile-tab-bar').getByRole('link');
+    const tabs = page.getByTestId('app-nav').getByRole('link');
     await expect(tabs).toHaveCount(2);
-    await expect(tabs.nth(0)).toHaveText('Repas');
+    await expect(tabs.nth(0)).toHaveText('La feuille');
     await expect(tabs.nth(1)).toHaveText('Plus');
 
     await expect(page.getByText('Rechercher ou poser une question')).toHaveCount(0);
@@ -59,13 +59,18 @@ test.describe('Phase 0 : assainir', () => {
 
     await tabs.nth(1).click();
     await expect(page.getByTestId('plus-page')).toBeVisible();
-    for (const id of ['plus-animaux', 'plus-calendrier', 'plus-sante', 'plus-assistant', 'plus-micro', 'plus-demonstration']) {
+    for (const id of ['plus-ancien-suivi', 'plus-animaux', 'plus-calendrier', 'plus-sante', 'plus-assistant', 'plus-micro', 'plus-demonstration']) {
       await expect(page.getByTestId(id)).toBeVisible();
     }
     await expectNoHorizontalOverflow(page);
 
     await page.getByTestId('plus-calendrier').click();
     await expect(page).toHaveURL(/\/calendar/);
+
+    // Les anciens écrans gardent la même navigation à deux entrées.
+    const legacyTabs = page.getByTestId('mobile-tab-bar').getByRole('link');
+    await expect(legacyTabs).toHaveCount(2);
+    await expect(legacyTabs.nth(0)).toHaveText('La feuille');
     expect(problems).toEqual([]);
   });
 

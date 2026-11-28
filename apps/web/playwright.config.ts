@@ -40,8 +40,20 @@ export default defineConfig({
   projects: [
     {
       name: 'telephone',
-      testIgnore: ['**/legacy/**', '**/*.captures.spec.ts'],
+      testIgnore: ['**/legacy/**', '**/*.captures.spec.ts', '**/*.offline.spec.ts'],
       use: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true },
+    },
+    {
+      // Sans réseau : contre l'application construite (pnpm build && pnpm preview, port 4481),
+      // car le service worker n'existe pas en mode développement.
+      name: 'hors-ligne',
+      testMatch: '**/*.offline.spec.ts',
+      use: {
+        baseURL: process.env.E2E_PREVIEW_URL || 'http://localhost:4481',
+        viewport: { width: 390, height: 844 },
+        hasTouch: true,
+        isMobile: true,
+      },
     },
     {
       name: 'captures-telephone',

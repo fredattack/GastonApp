@@ -4,6 +4,7 @@ import ErrorBoundary from "../components/ErrorBoundary";
 import { AIAssistantProvider } from "../contexts/AIAssistantContext";
 
 const Index = lazy(() => import("../pages/Index"));
+const SheetPage = lazy(() => import("../pages/Sheet/SheetPage"));
 const PlusPage = lazy(() => import("../pages/Plus/PlusPage"));
 const ComponentsShowcase = lazy(() => import("../pages/ComponentsShowcase"));
 const LoginPage = lazy(() => import("../pages/Auth/LoginPage"));
@@ -74,17 +75,17 @@ const routes = [
         ),
         layout: "blank",
     },
-    // repas : écran d'ouverture
+    // la feuille : écran d'ouverture
     {
         path: "/",
         element: (
             <ProtectedRoute>
                 <ErrorBoundary>
-                    <FeedingDashboard />
+                    <SheetPage />
                 </ErrorBoundary>
             </ProtectedRoute>
         ),
-        layout: "default",
+        layout: "shell",
     },
     // tout le reste est rangé derrière « Plus »
     {
@@ -96,7 +97,7 @@ const routes = [
                 </ErrorBoundary>
             </ProtectedRoute>
         ),
-        layout: "default",
+        layout: "shell",
     },
     // ancien tableau de bord
     {

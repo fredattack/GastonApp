@@ -6,6 +6,8 @@ export interface User {
     id: number;
     name: string;
     email: string;
+    family_id?: number;
+    family_role?: "master" | "member";
     created_at: string;
     updated_at: string;
 }
@@ -32,6 +34,26 @@ interface AuthContextType {
     logout: () => Promise<void>;
 }
 
+const USER_CACHE_KEY = "auth_user";
+
+const cacheUser = (user: User | null): void => {
+    try {
+        if (user) localStorage.setItem(USER_CACHE_KEY, JSON.stringify(user));
+        else localStorage.removeItem(USER_CACHE_KEY);
+    } catch {
+        // stockage indisponible : sans conséquence
+    }
+};
+
+const readCachedUser = (): User | null => {
+    try {
+        const raw = localStorage.getItem(USER_CACHE_KEY);
+        return raw ? (JSON.parse(raw) as User) : null;
+    } catch {
+        return null;
+    }
+};
+
 export const AuthContext = createContext<AuthContextType | undefined>(
     undefined,
 );
@@ -55,6 +77,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
                         "auth_user_id",
                         String(fetchedUser.id),
                     );
+                    cacheUser(fetchedUser);
                     setUser(fetchedUser);
                 } catch (err: any) {
                     logger.debug(
@@ -68,14 +91,15 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
                         logger.debug("[Auth] Token expired/invalid, clearing");
                         localStorage.removeItem("auth_token");
                         localStorage.removeItem("auth_user_id");
+                        cacheUser(null);
                         delete axiosClient.defaults.headers.common
                             .Authorization;
                         setUser(null);
                     } else {
-                        logger.debug("[Auth] Other error, keeping token");
-                        // For other errors, still try to use the token - it might work
-                        // But set user to null temporarily to show loading state
-                        setUser(null);
+                        // Panne de réseau ou de serveur : la session reste ouverte
+                        // avec la dernière personne connue sur cet appareil.
+                        logger.debug("[Auth] Other error, keeping session");
+                        setUser(readCachedUser());
                     }
                 }
             }
@@ -97,11 +121,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             localStorage.setItem("auth_token", token);
             localStorage.setItem("auth_user_id", String(newUser.id));
             axiosClient.defaults.headers.common.Authorization = `Bearer ${token}`;
+            cacheUser(newUser);
             setUser(newUser);
             return newUser;
         } catch (err: any) {
             const message =
-                err.response?.data?.message || "Registration failed";
+                err.response?.data?.message || "L'inscription a échoué";
             setError(message);
             throw err;
         }
@@ -117,10 +142,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             localStorage.setItem("auth_token", token);
             localStorage.setItem("auth_user_id", String(loggedUser.id));
             axiosClient.defaults.headers.common.Authorization = `Bearer ${token}`;
+            cacheUser(loggedUser);
             setUser(loggedUser);
             return loggedUser;
         } catch (err: any) {
-            const message = err.response?.data?.message || "Login failed";
+            const message = err.response?.data?.message || "La connexion a échoué";
             setError(message);
             throw err;
         }
@@ -134,6 +160,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         } finally {
             localStorage.removeItem("auth_token");
             localStorage.removeItem("auth_user_id");
+            cacheUser(null);
             delete axiosClient.defaults.headers.common.Authorization;
             setUser(null);
             setError(null);

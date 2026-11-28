@@ -1,10 +1,54 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { VitePWA } from 'vite-plugin-pwa';
 import path from 'path';
 
 // https://vitejs.dev/config/
 export default defineConfig({
-    plugins: [react()],
+    plugins: [
+        react(),
+        // Application installable sur l'écran d'accueil et lisible sans réseau.
+        VitePWA({
+            registerType: 'autoUpdate',
+            includeAssets: ['favicon.png', 'logo192.png', 'logo512.png'],
+            manifest: {
+                name: 'Gaston, la feuille de nourrissage',
+                short_name: 'Gaston',
+                description: 'Qui mange quoi, combien, et est-ce déjà fait.',
+                lang: 'fr',
+                start_url: '/',
+                scope: '/',
+                display: 'standalone',
+                orientation: 'any',
+                theme_color: '#3D5A4A',
+                background_color: '#F4F1E8',
+                icons: [
+                    { src: 'logo192.png', sizes: '192x192', type: 'image/png' },
+                    { src: 'logo512.png', sizes: '512x512', type: 'image/png' },
+                    {
+                        src: 'logo512.png',
+                        sizes: '512x512',
+                        type: 'image/png',
+                        purpose: 'maskable',
+                    },
+                ],
+            },
+            workbox: {
+                navigateFallback: '/index.html',
+                navigateFallbackDenylist: [/^\/api\//],
+                globPatterns: ['**/*.{js,css,html,png,svg,ico,woff2}', 'locales/fr/*.json'],
+                maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+                cleanupOutdatedCaches: true,
+                runtimeCaching: [
+                    {
+                        urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/i,
+                        handler: 'StaleWhileRevalidate',
+                        options: { cacheName: 'polices' },
+                    },
+                ],
+            },
+        }),
+    ],
     resolve: {
         alias: {
             '@': path.resolve(__dirname, './src'),
@@ -20,5 +64,9 @@ export default defineConfig({
                 secure: false,
             },
         },
+    },
+    preview: {
+        port: 4481,
+        strictPort: true,
     },
 });

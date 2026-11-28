@@ -1,0 +1,456 @@
+import React, { useCallback, useMemo, useState } from "react";
+import {
+    ArrowClockwise,
+    CalendarBlank,
+    Checks,
+    CloudSlash,
+    GearSix,
+    Plus,
+    WarningCircle,
+} from "@phosphor-icons/react";
+import { useAuthContext } from "../../contexts/AuthContext";
+import { useSheet } from "../../hooks/useSheet";
+import { sheetService } from "../../services/SheetService";
+import type { MealSlot, SheetLine, SheetMeal } from "../../types/sheet";
+import {
+    DEFAULT_SETTINGS,
+    formatDay,
+    formatGrams,
+    formatLongDate,
+    formatRation,
+    formatTime,
+    groupLines,
+    SLOT_LABELS,
+    slotsOf,
+    sortLines,
+} from "../../utils/sheet";
+import LineEditor from "../../components/Sheet/LineEditor";
+import NoticeBar from "../../components/Sheet/NoticeBar";
+import QuantityPad from "../../components/Sheet/QuantityPad";
+import SettingsSheet from "../../components/Sheet/SettingsSheet";
+import SheetRow from "../../components/Sheet/SheetRow";
+import TotalsBar from "../../components/Sheet/TotalsBar";
+
+const TEXT_SIZES = { normal: 16, large: 18.5, xlarge: 21 } as const;
+
+const yesterdayOf = (today: string): string => {
+    const date = new Date(`${today}T12:00:00Z`);
+    date.setUTCDate(date.getUTCDate() - 1);
+    return date.toISOString().slice(0, 10);
+};
+
+const headerButton =
+    "flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full border-2 border-feuille-line bg-feuille-surface px-2.5 text-base font-semibold text-feuille-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-sauge";
+
+type Dialog =
+    | { kind: "quantity"; lineId: number }
+    | { kind: "edit"; lineId: number }
+    | { kind: "create" }
+    | { kind: "settings" }
+    | null;
+
+/**
+ * La feuille de nourrissage : qui mange quoi, combien, et est-ce déjà fait.
+ * C'est l'écran d'ouverture de l'application.
+ */
+const SheetPage: React.FC = () => {
+    const { user } = useAuthContext();
+    const [viewDate, setViewDate] = useState<string | undefined>(undefined);
+    const controller = useSheet({ userName: user?.name ?? "Moi", date: viewDate });
+    const {
+        sheet,
+        status,
+        offline,
+        shownSince,
+        pending,
+        pendingCount,
+        notice,
+        dismissNotice,
+        reload,
+    } = controller;
+
+    const [dialog, setDialog] = useState<Dialog>(null);
+    const [chosenSlot, setChosenSlot] = useState<MealSlot | null>(null);
+    const closeDialog = useCallback(() => setDialog(null), []);
+
+    const settings = sheet?.settings ?? DEFAULT_SETTINGS;
+    const lines = useMemo(() => sheet?.lines ?? [], [sheet]);
+    const slots = useMemo(() => slotsOf(lines).filter((slot) => slot !== "jour"), [lines]);
+    const groups = useMemo(() => groupLines(lines, settings), [lines, settings]);
+    const suspended = useMemo(
+        () => sortLines(lines.filter((line) => !line.is_active), "manual"),
+        [lines],
+    );
+    const ordered = useMemo(() => sortLines(lines, "manual"), [lines]);
+
+    const readOnly = !!sheet && !sheet.is_today;
+    const defaultSlot: MealSlot = useMemo(() => {
+        if (!sheet) return "matin";
+        if (slots.includes(sheet.current_slot)) return sheet.current_slot;
+        if (sheet.current_slot === "midi" && slots.includes("matin")) return "matin";
+        return slots[slots.length - 1] ?? "jour";
+    }, [sheet, slots]);
+    const activeSlot = chosenSlot && slots.includes(chosenSlot) ? chosenSlot : defaultSlot;
+    const byMeal = settings.group_by === "meal";
+
+    const slotProgress = useMemo(() => {
+        const meals = lines
+            .filter((line) => line.is_active)
+            .flatMap((line) =>
+                line.meals.filter((meal) => meal.slot === activeSlot || meal.slot === "jour"),
+            );
+        return { total: meals.length, done: meals.filter((meal) => meal.check).length };
+    }, [lines, activeSlot]);
+
+    const dialogLine =
+        dialog && "lineId" in dialog
+            ? lines.find((line) => line.id === dialog.lineId)
+            : undefined;
+
+    const onToggle = useCallback(
+        (line: SheetLine, meal: SheetMeal) => controller.toggleCheck(line.id, meal.meal),
+        [controller],
+    );
+    const onQuantity = useCallback(
+        (line: SheetLine) => setDialog({ kind: "quantity", lineId: line.id }),
+        [],
+    );
+    const onEdit = useCallback(
+        (line: SheetLine) => setDialog({ kind: "edit", lineId: line.id }),
+        [],
+    );
+
+    const pendingShown = offline ? pending : new Set<string>();
+
+    const renderRows = (items: SheetLine[], slot: MealSlot, perMeal: boolean) => (
+        <ul className="space-y-1.5">
+            {items.map((line) => (
+                <SheetRow
+                    key={line.id}
+                    line={line}
+                    slot={slot}
+                    perMeal={perMeal}
+                    showChecks={settings.show_checks}
+                    readOnly={readOnly}
+                    pending={pendingShown}
+                    onQuantity={onQuantity}
+                    onEdit={onEdit}
+                    onToggle={onToggle}
+                />
+            ))}
+        </ul>
+    );
+
+    let body: React.ReactNode;
+
+    if (status === "loading") {
+        body = (
+            <div data-testid="sheet-loading" aria-busy="true" className="space-y-1.5 p-3">
+                <p className="sr-only">Chargement de la feuille…</p>
+                {[0, 1, 2, 3, 4].map((index) => (
+                    <div
+                        key={index}
+                        className="h-[68px] animate-pulse rounded-2xl border border-feuille-line bg-feuille-surface"
+                    />
+                ))}
+            </div>
+        );
+    } else if (status === "error" || !sheet) {
+        body = (
+            <div
+                data-testid="sheet-error"
+                role="alert"
+                className="m-3 rounded-2xl border-2 border-feuille-danger bg-feuille-danger-soft p-5 text-center"
+            >
+                <WarningCircle
+                    size={44}
+                    className="mx-auto text-feuille-danger"
+                    aria-hidden="true"
+                />
+                <h2 className="mt-2 text-xl font-bold">
+                    {offline
+                        ? "Pas de réseau"
+                        : "La feuille n'a pas pu être chargée"}
+                </h2>
+                <p className="mt-1 text-lg">
+                    {offline
+                        ? "Impossible de joindre Gaston pour l'instant. Votre feuille n'a pas disparu : elle reviendra avec le réseau."
+                        : "Un problème est survenu de notre côté. Votre feuille n'a pas disparu."}
+                </p>
+                <button
+                    type="button"
+                    onClick={reload}
+                    data-testid="sheet-retry"
+                    className="mt-4 inline-flex min-h-[52px] items-center gap-2 rounded-full bg-feuille-sauge px-6 text-lg font-bold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-sauge focus-visible:ring-offset-2"
+                >
+                    <ArrowClockwise size={22} weight="bold" aria-hidden="true" />
+                    Réessayer
+                </button>
+            </div>
+        );
+    } else if (lines.length === 0) {
+        body = (
+            <div
+                data-testid="sheet-empty"
+                className="m-3 rounded-2xl border-2 border-dashed border-feuille-line bg-feuille-surface p-6 text-center"
+            >
+                <h2 className="text-xl font-bold">Votre feuille est vide</h2>
+                <p className="mt-1 text-lg text-feuille-muted">
+                    Ajoutez une première ligne : qui mange, combien de fois par
+                    jour, combien de grammes.
+                </p>
+                <button
+                    type="button"
+                    onClick={() => setDialog({ kind: "create" })}
+                    data-testid="sheet-add-first"
+                    className="mt-4 inline-flex min-h-[52px] items-center gap-2 rounded-full bg-feuille-sauge px-6 text-lg font-bold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-sauge focus-visible:ring-offset-2"
+                >
+                    <Plus size={22} weight="bold" aria-hidden="true" />
+                    Ajouter une ligne
+                </button>
+            </div>
+        );
+    } else {
+        body = (
+            <div className="space-y-2 px-3 pb-3 pt-2" data-testid="sheet-lines">
+                {groups.map((group) => (
+                    <section key={group.key} data-testid={`group-${group.key}`}>
+                        {group.title && (
+                            <h2 className="mb-1 mt-1 flex items-baseline justify-between gap-2 px-1 text-[1.1em] font-bold">
+                                <span>{group.title}</span>
+                                <span
+                                    className="text-[0.9em] font-semibold tabular-nums text-feuille-muted"
+                                    data-testid={`group-total-${group.key}`}
+                                >
+                                    {settings.group_by === "type"
+                                        ? `${formatGrams(group.totals.all)} par jour`
+                                        : `dur ${formatGrams(group.totals.dur)} · mou ${formatGrams(group.totals.mou)}`}
+                                </span>
+                            </h2>
+                        )}
+                        {renderRows(group.lines, group.slot ?? activeSlot, byMeal)}
+                    </section>
+                ))}
+
+                {suspended.length > 0 && (
+                    <section data-testid="group-suspended">
+                        <h2 className="mb-1 mt-2 px-1 text-[1.05em] font-bold text-feuille-muted">
+                            Suspendues (hors totaux)
+                        </h2>
+                        <ul className="space-y-1.5">
+                            {suspended.map((line) => (
+                                <li
+                                    key={line.id}
+                                    data-testid={`line-${line.id}`}
+                                    data-label={line.label}
+                                    className="flex items-center gap-2 rounded-2xl border border-dashed border-feuille-line bg-feuille-bg py-1.5 pl-3 pr-2"
+                                >
+                                    <button
+                                        type="button"
+                                        onClick={() => onEdit(line)}
+                                        disabled={readOnly}
+                                        data-testid="line-open"
+                                        className="min-h-[48px] min-w-0 flex-1 truncate rounded-lg text-left text-[1.1em] font-semibold text-feuille-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-sauge"
+                                    >
+                                        {line.label}, {formatRation(line)}
+                                    </button>
+                                    {!readOnly && (
+                                        <button
+                                            type="button"
+                                            data-testid="line-resume"
+                                            onClick={() =>
+                                                controller.updateLine(
+                                                    line.id,
+                                                    { is_active: true },
+                                                    (after) => `${after.label} est de retour sur la feuille.`,
+                                                )
+                                            }
+                                            className="min-h-[44px] flex-shrink-0 rounded-full border-2 border-feuille-sauge px-4 text-base font-bold text-feuille-sauge focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-sauge"
+                                        >
+                                            Reprendre
+                                        </button>
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
+
+                {!readOnly && (
+                    <button
+                        type="button"
+                        onClick={() => setDialog({ kind: "create" })}
+                        data-testid="sheet-add"
+                        className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-feuille-sauge text-lg font-bold text-feuille-sauge focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-sauge"
+                    >
+                        <Plus size={22} weight="bold" aria-hidden="true" />
+                        Ajouter une ligne
+                    </button>
+                )}
+
+                {sheet.last_change && (
+                    <p className="px-1 text-base text-feuille-muted" data-testid="sheet-last-change">
+                        Dernière modification
+                        {sheet.last_change.by ? ` par ${sheet.last_change.by}` : ""},{" "}
+                        {formatDay(sheet.last_change.at)} à {formatTime(sheet.last_change.at)}.
+                    </p>
+                )}
+            </div>
+        );
+    }
+
+    const showSlotBar =
+        status === "ready" && !!sheet && lines.some((line) => line.is_active) && settings.show_checks && !byMeal;
+
+    return (
+        <div
+            className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col"
+            data-testid="sheet-page"
+            data-status={status}
+            style={{ fontSize: `${TEXT_SIZES[settings.text_size]}px` }}
+        >
+            <header className="flex flex-shrink-0 items-center gap-2 px-3 pb-1 pt-3">
+                <div className="min-w-0 flex-1">
+                    <h1 className="truncate text-2xl font-bold leading-tight">La feuille</h1>
+                    <p className="truncate text-base leading-tight text-feuille-muted" data-testid="sheet-date">
+                        {sheet
+                            ? `${readOnly ? "Hier, " : ""}${formatLongDate(sheet.date)}`
+                            : " "}
+                    </p>
+                </div>
+                {sheet && status === "ready" && (
+                    <button
+                        type="button"
+                        className={headerButton}
+                        data-testid="sheet-day-toggle"
+                        onClick={() => setViewDate(readOnly ? undefined : yesterdayOf(sheet.date))}
+                    >
+                        <CalendarBlank size={22} aria-hidden="true" />
+                        {readOnly ? "Aujourd'hui" : "Hier"}
+                    </button>
+                )}
+                <button
+                    type="button"
+                    className={headerButton}
+                    aria-label="Régler l'affichage"
+                    data-testid="sheet-settings"
+                    disabled={!sheet}
+                    onClick={() => setDialog({ kind: "settings" })}
+                >
+                    <GearSix size={24} aria-hidden="true" />
+                </button>
+            </header>
+
+            {sheet && offline && status === "ready" && (
+                <div
+                    role="status"
+                    data-testid="sheet-offline"
+                    className="mx-3 mt-1 flex flex-shrink-0 items-center gap-2 rounded-xl border-2 border-feuille-dur bg-feuille-dur-soft px-3 py-1.5 text-base font-semibold leading-tight text-feuille-dur"
+                >
+                    <CloudSlash size={24} className="flex-shrink-0" aria-hidden="true" />
+                    <span className="min-w-0 flex-1">
+                        Pas de réseau. Feuille enregistrée {formatDay(shownSince ?? sheet.generated_at)} à{" "}
+                        {formatTime(shownSince ?? sheet.generated_at)}.
+                        {pendingCount > 0 &&
+                            ` ${pendingCount} changement${pendingCount > 1 ? "s" : ""} en attente d'envoi.`}
+                    </span>
+                </div>
+            )}
+
+            {showSlotBar && sheet && (
+                <div className="flex flex-shrink-0 items-center gap-2 px-3 pt-1.5" data-testid="slot-bar">
+                    {slots.length > 1 && (
+                        <div role="tablist" aria-label="Repas" className="flex gap-1 rounded-2xl bg-feuille-line/60 p-1">
+                            {slots.map((slot) => (
+                                <button
+                                    key={slot}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={slot === activeSlot}
+                                    data-testid={`slot-${slot}`}
+                                    onClick={() => setChosenSlot(slot)}
+                                    className={`min-h-[44px] rounded-xl px-3 text-base font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-sauge ${
+                                        slot === activeSlot
+                                            ? "bg-feuille-surface text-feuille-ink shadow-sm"
+                                            : "text-feuille-muted"
+                                    }`}
+                                >
+                                    {SLOT_LABELS[slot] ?? slot}
+                                </button>
+                            ))}
+                        </div>
+                    )}
+                    <span className="ml-auto whitespace-nowrap text-base font-semibold tabular-nums text-feuille-muted" data-testid="slot-progress">
+                        {slotProgress.done}
+                        <span className="hidden min-[480px]:inline"> sur </span>
+                        <span className="min-[480px]:hidden">/</span>
+                        {slotProgress.total}
+                        <span className="sr-only"> repas donnés</span>
+                    </span>
+                    {!readOnly && slotProgress.total > 0 && slotProgress.done < slotProgress.total && (
+                        <button
+                            type="button"
+                            data-testid="slot-all-done"
+                            onClick={() => controller.checkSlot(activeSlot)}
+                            className="flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-full bg-feuille-sauge px-3 text-base font-bold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-sauge focus-visible:ring-offset-2"
+                        >
+                            <Checks size={22} weight="bold" aria-hidden="true" />
+                            Tout est donné
+                        </button>
+                    )}
+                </div>
+            )}
+
+            <main className="min-h-0 flex-1 overflow-y-auto">{body}</main>
+
+            <div className="flex-shrink-0">
+                <NoticeBar notice={notice} onDismiss={dismissNotice} />
+                {sheet && status === "ready" && settings.show_totals && lines.length > 0 && (
+                    <TotalsBar totals={sheet.totals} />
+                )}
+            </div>
+
+            {dialog?.kind === "quantity" && dialogLine && (
+                <QuantityPad
+                    line={dialogLine}
+                    onClose={closeDialog}
+                    onSave={(patch) => controller.updateLine(dialogLine.id, patch)}
+                />
+            )}
+            {dialog?.kind === "edit" && dialogLine && (
+                <LineEditor
+                    line={dialogLine}
+                    canMoveUp={ordered[0]?.id !== dialogLine.id}
+                    canMoveDown={ordered[ordered.length - 1]?.id !== dialogLine.id}
+                    onClose={closeDialog}
+                    onSave={(draft) => controller.updateLine(dialogLine.id, draft)}
+                    onMove={(direction) => controller.moveLine(dialogLine.id, direction)}
+                    onToggleActive={() =>
+                        controller.updateLine(
+                            dialogLine.id,
+                            { is_active: !dialogLine.is_active },
+                            (after) =>
+                                after.is_active
+                                    ? `${after.label} est de retour sur la feuille.`
+                                    : `${after.label} est suspendu, hors des totaux.`,
+                        )
+                    }
+                    onRemove={() => controller.removeLine(dialogLine.id)}
+                    loadChanges={sheetService.changes}
+                />
+            )}
+            {dialog?.kind === "create" && (
+                <LineEditor onClose={closeDialog} onSave={(draft) => controller.createLine(draft)} />
+            )}
+            {dialog?.kind === "settings" && sheet && (
+                <SettingsSheet
+                    settings={settings}
+                    onChange={controller.updateSettings}
+                    onClose={closeDialog}
+                />
+            )}
+        </div>
+    );
+};
+
+export default SheetPage;

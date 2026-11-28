@@ -2,6 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import {
     PawPrint,
+    ForkKnife,
     Calendar,
     Sparkle,
     Microphone,
@@ -24,6 +25,13 @@ export interface PlusEntry {
  * Tout ce qui ne sert pas au quotidien est rangé ici. Rien n'est supprimé.
  */
 export const PLUS_ENTRIES: PlusEntry[] = [
+    {
+        to: "/feeding",
+        label: "Ancien suivi des repas",
+        hint: "L'écran précédent, par animal et par créneau",
+        icon: ForkKnife,
+        testId: "plus-ancien-suivi",
+    },
     {
         to: "/content/pets",
         label: "Animaux",
@@ -76,7 +84,10 @@ export const PLUS_ENTRIES: PlusEntry[] = [
 ];
 
 const PlusPage: React.FC = () => (
-    <div className="mx-auto max-w-2xl" data-testid="plus-page">
+    <div
+        className="mx-auto min-h-0 w-full max-w-2xl flex-1 overflow-y-auto p-3"
+        data-testid="plus-page"
+    >
         <h1 className="mb-4 text-2xl font-bold text-feuille-ink">Plus</h1>
         <ul className="overflow-hidden rounded-2xl border border-feuille-line bg-feuille-surface">
             {PLUS_ENTRIES.map((entry) => {
