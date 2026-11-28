@@ -7,6 +7,10 @@ interface PreviewAiResponseProps {
     aiResponse: AIResponse;
 }
 
+interface PreviewAiEventDataProps {
+    eventData: AIEventData;
+}
+
 const formatDate = (dateString: string | Date): string => {
     try {
         return new Date(dateString).toLocaleString("fr-FR", {
@@ -18,17 +22,10 @@ const formatDate = (dateString: string | Date): string => {
     }
 };
 
-const PreviewAiResponse = ({
-    aiResponse,
-}: PreviewAiResponseProps): JSX.Element => {
+const PreviewAiEventData = ({
+    eventData,
+}: PreviewAiEventDataProps): JSX.Element => {
     const { pets } = usePets();
-
-    // Type guard: Only render if data is AIEventData (has title and petId)
-    if (!aiResponse.result || !("title" in aiResponse.result && "petId" in aiResponse.result)) {
-        return <div>Type de données non supporté pour l'aperçu</div>;
-    }
-
-    const eventData = aiResponse.result as unknown as AIEventData;
 
     const selectedPets = useMemo(() => {
         if (!eventData.petId || eventData.petId.length === 0) {
@@ -167,6 +164,21 @@ const PreviewAiResponse = ({
                 )}
             </div>
         </div>
+    );
+};
+
+const PreviewAiResponse = ({
+    aiResponse,
+}: PreviewAiResponseProps): JSX.Element => {
+    // Type guard: Only render if data is AIEventData (has title and petId)
+    if (!aiResponse.result || !("title" in aiResponse.result && "petId" in aiResponse.result)) {
+        return <div>Type de données non supporté pour l'aperçu</div>;
+    }
+
+    return (
+        <PreviewAiEventData
+            eventData={aiResponse.result as unknown as AIEventData}
+        />
     );
 };
 

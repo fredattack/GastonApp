@@ -8,6 +8,7 @@ vi.mock("../../providers/apiClientProvider/axiosClient", () => ({
     },
 }));
 
+// eslint-disable-next-line import/first
 import { OpenAiService } from "../../services/OpenAIService";
 
 describe("OpenAiService", () => {

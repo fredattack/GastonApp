@@ -1,5 +1,12 @@
+import { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Dog, Cat, PawPrint, type Icon } from "@phosphor-icons/react";
+import {
+    Dog,
+    Cat,
+    PawPrint,
+    DotsThreeVertical,
+    type Icon,
+} from "@phosphor-icons/react";
 
 const speciesIcons: Record<string, Icon> = {
     dog: Dog,
@@ -81,8 +88,6 @@ const PetCard = ({ pet, actions, onEdit }: { pet: Pet; actions: any; onEdit?: ()
 };
 
 // Dropdown inline pour éviter la dépendance au DropdownMenu Vristo
-import { useState, useRef, useEffect } from "react";
-import { DotsThreeVertical } from "@phosphor-icons/react";
 
 const PetDropdown = ({ actions }: { actions: any[] }) => {
     const [open, setOpen] = useState(false);

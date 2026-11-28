@@ -20,11 +20,12 @@ const EventDropdown = ({
     onChange,
     onViewDetails,
 }: EventDropdownProps) => {
+    const { handelOpenModal } = useMessage();
+    const { addToast } = useToast();
+
     if (!onEdit && !onChange && !onViewDetails) {
         return <></>;
     }
-    const { handelOpenModal } = useMessage();
-    const { addToast } = useToast();
 
     const handleEdit = () => {
         handelOpenModal("event", "edit", event);

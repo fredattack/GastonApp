@@ -1,21 +1,18 @@
 name: CI Tests
 
+# Lint, types, tests et build a chaque poussee de branche et a chaque PR.
 on:
   pull_request:
-    branches:
-      - master
-      - develop
   push:
     branches-ignore:
       - master
-      - develop
 
 env:
-  NODE_VERSION: '22.3.0'
+  NODE_VERSION: '22'
 
 jobs:
-  lint-and-typecheck:
-    name: Lint and Type Check
+  quality:
+    name: Lint, types et tests
     runs-on: ubuntu-latest
 
     steps:
@@ -32,19 +29,21 @@ jobs:
           cache: 'pnpm'
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --filter @gastonapp/web...
 
-      # Type check temporarily disabled - needs fixes for TypeScript 5
-      # - name: Run type check
-      #   run: pnpm type-check
+      - name: Lint
+        run: pnpm --filter @gastonapp/web lint
 
-      # Lint temporarily disabled - needs fixes for 1047 errors
-      # - name: Run lint
-      #   run: pnpm lint
+      - name: Type check
+        run: pnpm --filter @gastonapp/web type-check
+
+      - name: Unit tests
+        run: pnpm --filter @gastonapp/web test
 
   build:
     name: Build Application
     runs-on: ubuntu-latest
+    needs: quality
 
     steps:
       - name: Checkout code
@@ -60,16 +59,14 @@ jobs:
           cache: 'pnpm'
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --filter @gastonapp/web...
 
-      - name: Create dummy environment file
+      - name: Create environment file
         run: |
           cd apps/web
           cat > .env << EOF
-          VITE_OPENAI_API_KEY=dummy
-          VITE_API_URL=http://localhost
+          VITE_API_URL=http://localhost/api/v1-0-0
           VITE_BUGSNAG_API_KEY=dummy
-          VITE_NODE_ENV=test
           EOF
 
       - name: Build web application
@@ -81,27 +78,3 @@ jobs:
           name: build-artifacts
           path: apps/web/dist/
           retention-days: 1
-
-  # Uncomment when you have tests
-  # test:
-  #   name: Run Tests
-  #   runs-on: ubuntu-latest
-  #
-  #   steps:
-  #     - name: Checkout code
-  #       uses: actions/checkout@v4
-  #
-  #     - name: Install pnpm
-  #       uses: pnpm/action-setup@v4
-  #
-  #     - name: Setup Node.js
-  #       uses: actions/setup-node@v4
-  #       with:
-  #         node-version: ${{ env.NODE_VERSION }}
-  #         cache: 'pnpm'
-  #
-  #     - name: Install dependencies
-  #       run: pnpm install --frozen-lockfile
-  #
-  #     - name: Run tests
-  #       run: pnpm test

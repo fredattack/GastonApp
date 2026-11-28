@@ -2,6 +2,7 @@ import React, { Suspense } from "react";
 import ReactDOM from "react-dom/client";
 
 // Perfect Scrollbar
+// eslint-disable-next-line import/no-extraneous-dependencies
 import "react-perfect-scrollbar/dist/css/styles.css";
 
 // Tailwind css
