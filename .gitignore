@@ -103,3 +103,6 @@ NIGHT-REPORT.md
 /audit/06-mobile-dashboard-fullpage.png
 /audit/07-tablet-dashboard.png
 /audit/08-feeding-page.png
+
+# Réglages locaux de Claude Code
+.claude/settings.local.json

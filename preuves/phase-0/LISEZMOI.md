@@ -12,11 +12,11 @@ Tests à la clôture de la phase :
 | Lot | Ce qui a été vérifié | Largeurs | Captures |
 |---|---|---|---|
 | Étape 0 | Application ouverte et connectée avec le compte de Camille | 390 | `etape-0/` |
-| Cloisonnement par foyer | Deux foyers en base : chacun ne voit que ses repas sur toutes les pages, aucune page ne plante, cocher ou modifier la ration du voisin est refusé | parcours sur 390 | `navigation/repas-*` |
+| Cloisonnement par foyer | Deux foyers en base : chacun ne voit que ses repas sur toutes les pages, aucune page ne plante, cocher ou modifier la ration du voisin est refusé | parcours sur 390 | `navigation/ancien-suivi-*` |
 | Foyer et propriétaire imposés | Un animal créé par le formulaire arrive dans le foyer de la personne connectée | parcours sur 390 | `animaux/liste-*` |
 | Formulaire animal | Création et modification par le formulaire, nom avec accent et « & », race et date de naissance laissées vides | 390, 820, 1440 | `animaux/formulaire-*`, `animaux/liste-*` |
 | Connexion | Connexion par le formulaire, message en français si le mot de passe est faux | 390, 820, 1440 | `connexion/` |
-| Navigation réduite | Deux entrées : « Repas » et « Plus ». Assistant, micro, calendrier, santé et page de démonstration sont derrière « Plus » ; plus de champ de recherche ni de micro sur l'écran d'ouverture ; rien ne déborde | 390, 820, 1440 | `navigation/` |
+| Navigation réduite | Deux entrées : « La feuille » (d'abord « Repas », avant la phase 1) et « Plus ». Assistant, micro, calendrier, santé et page de démonstration sont derrière « Plus » ; plus de champ de recherche ni de micro sur l'écran d'ouverture ; rien ne déborde | 390, 820, 1440 | `navigation/` |
 | Routes absentes | En parcourant toutes les pages, aucun appel à l'API ne reçoit 404 ou 405 | parcours sur 390 | sans capture |
 
 Limite connue de l'outil : le Chromium sans écran affiche le champ date natif au format `mm/dd/yyyy` quel que soit le réglage de langue. Sur un vrai téléphone, ce champ suit la langue de l'appareil.
