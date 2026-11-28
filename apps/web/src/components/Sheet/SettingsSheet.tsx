@@ -105,6 +105,21 @@ const SettingsSheet: React.FC<SettingsSheetProps> = ({
                 onChange={(show_checks) => onChange({ show_checks })}
                 testId="toggle-checks"
             />
+            <Toggle
+                label="Me prévenir si un repas n'est pas coché"
+                checked={settings.remind_unchecked}
+                onChange={(remind_unchecked) => {
+                    if (
+                        remind_unchecked &&
+                        typeof Notification !== "undefined" &&
+                        Notification.permission === "default"
+                    ) {
+                        Notification.requestPermission().catch(() => undefined);
+                    }
+                    onChange({ remind_unchecked });
+                }}
+                testId="toggle-reminder"
+            />
         </div>
 
         <button

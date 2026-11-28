@@ -32,7 +32,7 @@ export interface SheetNotice {
     undo?: () => void;
 }
 
-const REFRESH_MS = 20_000;
+const REFRESH_MS = 15_000;
 const NO_NETWORK = "Pas de réseau : ce changement attendra le retour du réseau.";
 
 const withTotals = (sheet: Sheet, lines: SheetLine[]): Sheet => ({
@@ -61,6 +61,7 @@ export const useSheet = ({ userName, date, autoRefresh = true }: Options) => {
     const serverRef = useRef<Sheet | null>(null);
     const queueRef = useRef<PendingAction[]>(queue);
     const flushing = useRef(false);
+    const inFlight = useRef<PendingAction | null>(null);
     const noticeId = useRef(0);
 
     const commitServer = useCallback((next: Sheet | null) => {
@@ -91,6 +92,7 @@ export const useSheet = ({ userName, date, autoRefresh = true }: Options) => {
         try {
             while (queueRef.current.length > 0) {
                 const action = queueRef.current[0];
+                inFlight.current = action;
                 try {
                     if (action.kind === "check") {
                         const { check } = await sheetService.check({
@@ -165,14 +167,18 @@ export const useSheet = ({ userName, date, autoRefresh = true }: Options) => {
                             );
                         }
                     }
-                    commitQueue(queueRef.current.slice(1));
+                    commitQueue(
+                        queueRef.current.filter((item) => item !== action),
+                    );
                 } catch (error) {
                     if (isNetworkError(error)) {
                         setOffline(true);
                         return false;
                     }
                     // Refus du serveur : on abandonne ce geste et on le dit.
-                    commitQueue(queueRef.current.slice(1));
+                    commitQueue(
+                        queueRef.current.filter((item) => item !== action),
+                    );
                     say(
                         apiErrorMessage(
                             error,
@@ -185,6 +191,7 @@ export const useSheet = ({ userName, date, autoRefresh = true }: Options) => {
             if (serverRef.current) saveCachedSheet(serverRef.current);
             return true;
         } finally {
+            inFlight.current = null;
             flushing.current = false;
         }
     }, [commitQueue, commitServer, say]);
@@ -245,7 +252,7 @@ export const useSheet = ({ userName, date, autoRefresh = true }: Options) => {
     /** Applique tout de suite à l'écran, puis envoie (ou garde en attente sans réseau). */
     const perform = useCallback(
         (action: PendingAction) => {
-            commitQueue(enqueue(queueRef.current, action));
+            commitQueue(enqueue(queueRef.current, action, inFlight.current));
             flush();
         },
         [commitQueue, flush],

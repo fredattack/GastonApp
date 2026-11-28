@@ -1,7 +1,8 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
     ArrowClockwise,
     CalendarBlank,
+    BellRinging,
     Checks,
     CloudSlash,
     GearSix,
@@ -14,6 +15,7 @@ import { sheetService } from "../../services/SheetService";
 import type { MealSlot, SheetLine, SheetMeal } from "../../types/sheet";
 import {
     DEFAULT_SETTINGS,
+    dueReminder,
     formatDay,
     formatGrams,
     formatLongDate,
@@ -121,6 +123,34 @@ const SheetPage: React.FC = () => {
     );
 
     const pendingShown = offline ? pending : new Set<string>();
+
+    // Rappel d'un repas non coché : seulement si la personne l'a demandé.
+    const [clock, setClock] = useState(() => Date.now());
+    useEffect(() => {
+        const timer = window.setInterval(() => setClock(Date.now()), 30_000);
+        return () => window.clearInterval(timer);
+    }, []);
+    const reminder = useMemo(
+        () =>
+            sheet && sheet.is_today && settings.remind_unchecked && settings.show_checks
+                ? dueReminder(lines, new Date(clock))
+                : null,
+        [sheet, settings.remind_unchecked, settings.show_checks, lines, clock],
+    );
+    useEffect(() => {
+        if (!reminder || !sheet) return;
+        const key = `gaston.rappel.${sheet.date}.${reminder.slot}`;
+        try {
+            if (localStorage.getItem(key)) return;
+            localStorage.setItem(key, "1");
+            if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+                // eslint-disable-next-line no-new
+                new Notification("Gaston", { body: reminder.message, tag: key });
+            }
+        } catch {
+            // notifications indisponibles : le bandeau suffit
+        }
+    }, [reminder, sheet]);
 
     const renderRows = (items: SheetLine[], slot: MealSlot, perMeal: boolean) => (
         <ul className="space-y-1.5">
@@ -314,7 +344,9 @@ const SheetPage: React.FC = () => {
                     <h1 className="truncate text-2xl font-bold leading-tight">La feuille</h1>
                     <p className="truncate text-base leading-tight text-feuille-muted" data-testid="sheet-date">
                         {sheet
-                            ? `${readOnly ? "Hier, " : ""}${formatLongDate(sheet.date)}`
+                            ? readOnly
+                                ? `Hier, ${formatLongDate(sheet.date).split(" ").slice(1).join(" ")}`
+                                : formatLongDate(sheet.date)
                             : " "}
                     </p>
                 </div>
@@ -354,6 +386,17 @@ const SheetPage: React.FC = () => {
                         {pendingCount > 0 &&
                             ` ${pendingCount} changement${pendingCount > 1 ? "s" : ""} en attente d'envoi.`}
                     </span>
+                </div>
+            )}
+
+            {reminder && status === "ready" && (
+                <div
+                    role="alert"
+                    data-testid="sheet-reminder"
+                    className="mx-3 mt-1 flex flex-shrink-0 items-center gap-2 rounded-xl border-2 border-feuille-mou bg-feuille-mou-soft px-3 py-1.5 text-base font-semibold leading-tight text-feuille-mou"
+                >
+                    <BellRinging size={24} className="flex-shrink-0" aria-hidden="true" />
+                    <span className="min-w-0 flex-1">{reminder.message}</span>
                 </div>
             )}
 

@@ -83,9 +83,16 @@ const sameMeal = (
  * annulation s'annulent, deux modifications d'une même ligne fusionnent.
  */
 export const enqueue = (
-    queue: PendingAction[],
+    fullQueue: PendingAction[],
     action: PendingAction,
+    /** Geste en cours d'envoi : on n'y touche plus, il est déjà parti. */
+    inFlight: PendingAction | null = null,
 ): PendingAction[] => {
+    if (inFlight && fullQueue.includes(inFlight)) {
+        const rest = fullQueue.filter((item) => item !== inFlight);
+        return [inFlight, ...enqueue(rest, action)];
+    }
+    const queue = fullQueue;
     if (action.kind === "update") {
         const existing = queue.find(
             (item) => item.kind === "update" && item.line_id === action.line_id,

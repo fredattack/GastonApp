@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
     computeTotals,
     DEFAULT_SETTINGS,
+    dueReminder,
     formatDay,
     formatGrams,
     formatRation,
@@ -163,5 +164,38 @@ describe("pavé numérique", () => {
         expect(parseGrams("")).toBeNull();
         expect(gramsToText(220)).toBe("220");
         expect(gramsToText(7.5)).toBe("7,5");
+    });
+});
+
+describe("rappel d'un repas non coché", () => {
+    const at = (time: string) => new Date(`2026-11-28T${time}:00+01:00`);
+
+    it("ne rappelle rien avant l'heure du repas", () => {
+        expect(dueReminder(paperLines(), at("08:00"))).toBeNull();
+    });
+
+    it("rappelle le repas du matin une fois l'heure passée, en comptant les lignes", () => {
+        const reminder = dueReminder(paperLines(), at("09:45"));
+        expect(reminder?.slot).toBe("matin");
+        expect(reminder?.message).toBe("Le repas du matin n'est pas coché pour 4 lignes.");
+    });
+
+    it("ne rappelle plus rien quand tout le repas est coché", () => {
+        const lines = paperLines();
+        lines.forEach((line) =>
+            line.meals.forEach((meal) => {
+                if (meal.slot === "matin") meal.check = { by: "Alex", at: "2026-11-28T07:40:00+01:00" };
+            }),
+        );
+        expect(dueReminder(lines, at("10:00"))).toBeNull();
+    });
+
+    it("le soir, rappelle le repas du soir plutôt que celui du matin", () => {
+        expect(dueReminder(paperLines(), at("20:00"))?.slot).toBe("soir");
+    });
+
+    it("ignore les lignes suspendues", () => {
+        const lines = paperLines().map((line) => ({ ...line, is_active: false }));
+        expect(dueReminder(lines, at("20:00"))).toBeNull();
     });
 });

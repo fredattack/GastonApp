@@ -37,6 +37,16 @@ describe("file d'attente sans réseau", () => {
         ]);
     });
 
+    it("ne fusionne jamais avec un geste déjà parti vers le serveur", () => {
+        const sent: PendingAction = { kind: "update", line_id: 3, patch: { quantity_per_meal: 365 } };
+        const queue = enqueue([sent], { kind: "update", line_id: 3, patch: { note: "Séparer" } }, sent);
+        expect(queue).toEqual([sent, { kind: "update", line_id: 3, patch: { note: "Séparer" } }]);
+
+        const sentCheck = check(2, 1);
+        const afterUncheck = enqueue([sentCheck], { kind: "uncheck", line_id: 2, meal: 1, date: "2026-11-28" }, sentCheck);
+        expect(afterUncheck).toHaveLength(2);
+    });
+
     it("montre tout de suite les gestes en attente et recalcule les totaux", () => {
         const sheet = applyPending(makeSheet(), [
             { kind: "update", line_id: 3, patch: { quantity_per_meal: 380 } },

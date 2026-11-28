@@ -2,6 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import {
     PawPrint,
+    UsersThree,
     ForkKnife,
     Calendar,
     Sparkle,
@@ -25,6 +26,13 @@ export interface PlusEntry {
  * Tout ce qui ne sert pas au quotidien est rangé ici. Rien n'est supprimé.
  */
 export const PLUS_ENTRIES: PlusEntry[] = [
+    {
+        to: "/foyer",
+        label: "Mon foyer",
+        hint: "Inviter quelqu'un à voir la feuille",
+        icon: UsersThree,
+        testId: "plus-foyer",
+    },
     {
         to: "/feeding",
         label: "Ancien suivi des repas",

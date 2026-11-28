@@ -194,6 +194,31 @@ describe("état de la feuille", () => {
         expect(result.current.sheet?.lines[1].meals[0].check?.by).toBe("Camille");
     });
 
+    it("deux changements rapprochés sur la même ligne arrivent tous les deux au serveur", async () => {
+        const sheet = makeSheet();
+        api.getSheet.mockResolvedValue(sheet);
+        let release: (value: unknown) => void = () => undefined;
+        api.updateLine.mockImplementationOnce(
+            () => new Promise((resolve) => { release = resolve; }),
+        );
+        api.updateLine.mockImplementation(async (id: number, patch: object) => ({
+            line: { ...sheet.lines[2], quantity_per_meal: 365, ...patch },
+        }));
+        const { result } = mount();
+        await waitFor(() => expect(result.current.status).toBe("ready"));
+
+        act(() => result.current.updateLine(3, { quantity_per_meal: 365 }));
+        act(() => result.current.updateLine(3, { note: "Séparer Pablo" }));
+        await act(async () => {
+            release({ line: { ...sheet.lines[2], quantity_per_meal: 365 } });
+        });
+
+        await waitFor(() => expect(result.current.pendingCount).toBe(0));
+        expect(api.updateLine).toHaveBeenNthCalledWith(1, 3, { quantity_per_meal: 365 });
+        expect(api.updateLine).toHaveBeenNthCalledWith(2, 3, { note: "Séparer Pablo" });
+        expect(result.current.sheet?.lines[2].note).toBe("Séparer Pablo");
+    });
+
     it("retirer une ligne se fait tout de suite et peut s'annuler", async () => {
         api.getSheet.mockResolvedValue(makeSheet());
         api.removeLine.mockResolvedValue(undefined);

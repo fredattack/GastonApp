@@ -15,6 +15,7 @@ export const DEFAULT_SETTINGS: SheetSettings = {
     text_size: "normal",
     show_totals: true,
     show_checks: true,
+    remind_unchecked: false,
 };
 
 export const FOOD_LABELS: Record<FoodType, { short: string; long: string }> = {
@@ -276,3 +277,68 @@ export const gramsToText = (grams: number): string =>
 /** Applique un pas (+5, -10...) sans jamais passer sous zéro. */
 export const stepGrams = (text: string, step: number): string =>
     gramsToText(Math.max(0, (parseGrams(text) ?? 0) + step));
+
+/** Heure (de la maison) à partir de laquelle un repas non coché mérite un rappel. */
+export const REMINDER_HOURS: Record<string, number> = {
+    matin: 9.5,
+    midi: 13.5,
+    soir: 19.5,
+};
+
+const houseHour = (now: Date): number => {
+    const parts = new Intl.DateTimeFormat("fr-BE", {
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: false,
+        timeZone: HOUSE_TIMEZONE,
+    }).formatToParts(now);
+    const hour = Number(parts.find((part) => part.type === "hour")?.value ?? 0);
+    const minute = Number(parts.find((part) => part.type === "minute")?.value ?? 0);
+    return (hour % 24) + minute / 60;
+};
+
+export interface DueReminder {
+    slot: MealSlot;
+    missing: number;
+    message: string;
+}
+
+/**
+ * Le rappel à afficher, s'il y en a un : le dernier repas dont l'heure est passée
+ * et qui a encore des lignes non cochées. Un seul rappel à la fois.
+ */
+export const dueReminder = (
+    lines: SheetLine[],
+    now: Date = new Date(),
+): DueReminder | null => {
+    const hour = houseHour(now);
+    const due = Object.entries(REMINDER_HOURS)
+        .filter(([, limit]) => hour >= limit)
+        .map(([slot]) => slot)
+        .reverse();
+
+    const found = due
+        .map((slot) => ({
+            slot,
+            missing: lines
+                .filter((line) => line.is_active)
+                .flatMap((line) => line.meals)
+                .filter((meal) => meal.slot === slot && !meal.check).length,
+        }))
+        .find((item) => item.missing > 0);
+
+    if (!found) return null;
+
+    const names: Record<string, string> = {
+        matin: "du matin",
+        midi: "de midi",
+        soir: "du soir",
+    };
+    return {
+        ...found,
+        message:
+            found.missing === 1
+                ? `Le repas ${names[found.slot]} n'est pas coché pour 1 ligne.`
+                : `Le repas ${names[found.slot]} n'est pas coché pour ${found.missing} lignes.`,
+    };
+};

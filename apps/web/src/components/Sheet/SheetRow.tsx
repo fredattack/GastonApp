@@ -89,7 +89,7 @@ const SheetRow: React.FC<SheetRowProps> = ({
                                         className="mr-1 inline -translate-y-px"
                                         aria-hidden="true"
                                     />
-                                    {check.by}, en attente d&apos;envoi
+                                    en attente
                                 </>
                             ) : (
                                 <>

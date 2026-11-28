@@ -32,7 +32,10 @@ export default function LoginPage() {
 
         try {
             await login(formData);
-            navigate("/");
+            const back = new URLSearchParams(window.location.search).get(
+                "retour",
+            );
+            navigate(back && back.startsWith("/") ? back : "/");
         } catch (err: any) {
             setError(err.response?.data?.message || "Erreur de connexion");
         } finally {

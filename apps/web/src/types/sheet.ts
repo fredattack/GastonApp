@@ -52,6 +52,8 @@ export interface SheetSettings {
     text_size: TextSize;
     show_totals: boolean;
     show_checks: boolean;
+    /** Prévenir si un repas n'est pas coché. Désactivé par défaut. */
+    remind_unchecked: boolean;
 }
 
 export interface Sheet {

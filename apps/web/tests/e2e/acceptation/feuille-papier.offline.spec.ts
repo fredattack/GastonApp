@@ -19,7 +19,7 @@ test.describe('Acceptation : sans réseau', () => {
       await expect(line(page, label).getByTestId('line-check')).toHaveAttribute('aria-pressed', 'true');
     }
     await expect(page.getByTestId('sheet-offline')).toContainText('3 changements en attente d\'envoi');
-    await expect(line(page, 'Marley').getByTestId('line-done')).toContainText('en attente d\'envoi');
+    await expect(line(page, 'Marley').getByTestId('line-done')).toContainText('en attente');
 
     // Même en rouvrant l'application sans réseau, les coches sont toujours là.
     await page.reload();

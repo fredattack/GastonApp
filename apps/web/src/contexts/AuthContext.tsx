@@ -22,6 +22,8 @@ export interface RegisterCredentials {
     email: string;
     password: string;
     password_confirmation: string;
+    /** Jeton du lien reçu pour rejoindre un foyer existant. */
+    join_token?: string;
 }
 
 interface AuthContextType {

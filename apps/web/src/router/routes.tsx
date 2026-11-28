@@ -5,6 +5,8 @@ import { AIAssistantProvider } from "../contexts/AIAssistantContext";
 
 const Index = lazy(() => import("../pages/Index"));
 const SheetPage = lazy(() => import("../pages/Sheet/SheetPage"));
+const HouseholdPage = lazy(() => import("../pages/Household/HouseholdPage"));
+const JoinPage = lazy(() => import("../pages/Household/JoinPage"));
 const PlusPage = lazy(() => import("../pages/Plus/PlusPage"));
 const ComponentsShowcase = lazy(() => import("../pages/ComponentsShowcase"));
 const LoginPage = lazy(() => import("../pages/Auth/LoginPage"));
@@ -98,6 +100,28 @@ const routes = [
             </ProtectedRoute>
         ),
         layout: "shell",
+    },
+    // le foyer et son lien d'invitation
+    {
+        path: "/foyer",
+        element: (
+            <ProtectedRoute>
+                <ErrorBoundary>
+                    <HouseholdPage />
+                </ErrorBoundary>
+            </ProtectedRoute>
+        ),
+        layout: "shell",
+    },
+    // lien reçu par message (public)
+    {
+        path: "/rejoindre/:token",
+        element: (
+            <ErrorBoundary>
+                <JoinPage />
+            </ErrorBoundary>
+        ),
+        layout: "blank",
     },
     // ancien tableau de bord
     {
