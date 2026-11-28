@@ -2,6 +2,10 @@ import React from "react";
 import { Link } from "react-router-dom";
 import {
     PawPrint,
+    Monitor,
+    Suitcase,
+    ClockCounterClockwise,
+    Package,
     UsersThree,
     ForkKnife,
     Calendar,
@@ -32,6 +36,34 @@ export const PLUS_ENTRIES: PlusEntry[] = [
         hint: "Inviter quelqu'un à voir la feuille",
         icon: UsersThree,
         testId: "plus-foyer",
+    },
+    {
+        to: "/mur",
+        label: "Mode mur",
+        hint: "La feuille en plein écran, pour une tablette",
+        icon: Monitor,
+        testId: "plus-mur",
+    },
+    {
+        to: "/vacances",
+        label: "Gardien et vacances",
+        hint: "Un lien et des consignes pour la personne qui garde",
+        icon: Suitcase,
+        testId: "plus-vacances",
+    },
+    {
+        to: "/historique",
+        label: "Historique",
+        hint: "Les 30 derniers jours : nourri ou non, par qui",
+        icon: ClockCounterClockwise,
+        testId: "plus-historique",
+    },
+    {
+        to: "/reserves",
+        label: "Réserves",
+        hint: "Combien de jours de croquettes et de pâtée il reste",
+        icon: Package,
+        testId: "plus-reserves",
     },
     {
         to: "/feeding",

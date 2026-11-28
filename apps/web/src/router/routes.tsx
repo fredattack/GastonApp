@@ -2,11 +2,17 @@ import React, { lazy } from "react";
 import { ProtectedRoute } from "../components/Router/ProtectedRoute";
 import ErrorBoundary from "../components/ErrorBoundary";
 import { AIAssistantProvider } from "../contexts/AIAssistantContext";
+import { AIBridgeProvider } from "../contexts/AIBridgeContext";
 
 const Index = lazy(() => import("../pages/Index"));
 const SheetPage = lazy(() => import("../pages/Sheet/SheetPage"));
 const HouseholdPage = lazy(() => import("../pages/Household/HouseholdPage"));
 const JoinPage = lazy(() => import("../pages/Household/JoinPage"));
+const WallPage = lazy(() => import("../pages/Sheet/WallPage"));
+const VacationPage = lazy(() => import("../pages/Comfort/VacationPage"));
+const SitterPage = lazy(() => import("../pages/Comfort/SitterPage"));
+const HistoryPage = lazy(() => import("../pages/Comfort/HistoryPage"));
+const StockPage = lazy(() => import("../pages/Comfort/StockPage"));
 const PlusPage = lazy(() => import("../pages/Plus/PlusPage"));
 const ComponentsShowcase = lazy(() => import("../pages/ComponentsShowcase"));
 const LoginPage = lazy(() => import("../pages/Auth/LoginPage"));
@@ -123,6 +129,60 @@ const routes = [
         ),
         layout: "blank",
     },
+    // confort : mur, gardien, vacances, historique, réserves
+    {
+        path: "/mur",
+        element: (
+            <ProtectedRoute>
+                <ErrorBoundary>
+                    <WallPage />
+                </ErrorBoundary>
+            </ProtectedRoute>
+        ),
+        layout: "blank",
+    },
+    {
+        path: "/vacances",
+        element: (
+            <ProtectedRoute>
+                <ErrorBoundary>
+                    <VacationPage />
+                </ErrorBoundary>
+            </ProtectedRoute>
+        ),
+        layout: "shell",
+    },
+    {
+        path: "/gardien/:token",
+        element: (
+            <ErrorBoundary>
+                    <SitterPage />
+                </ErrorBoundary>
+        ),
+        layout: "blank",
+    },
+    {
+        path: "/historique",
+        element: (
+            <ProtectedRoute>
+                <ErrorBoundary>
+                    <HistoryPage />
+                </ErrorBoundary>
+            </ProtectedRoute>
+        ),
+        layout: "shell",
+    },
+    {
+        path: "/reserves",
+        element: (
+            <ProtectedRoute>
+                <ErrorBoundary>
+                    <StockPage />
+                </ErrorBoundary>
+            </ProtectedRoute>
+        ),
+        layout: "shell",
+    },
     // ancien tableau de bord
     {
         path: "/tableau-de-bord",
@@ -152,11 +212,13 @@ const routes = [
         path: "/ai-assistant",
         element: (
             <ProtectedRoute>
-                <AIAssistantProvider>
-                    <ErrorBoundary>
-                        <AIAssistant />
-                    </ErrorBoundary>
-                </AIAssistantProvider>
+                <AIBridgeProvider>
+                    <AIAssistantProvider>
+                        <ErrorBoundary>
+                            <AIAssistant />
+                        </ErrorBoundary>
+                    </AIAssistantProvider>
+                </AIBridgeProvider>
             </ProtectedRoute>
         ),
         layout: "blank",

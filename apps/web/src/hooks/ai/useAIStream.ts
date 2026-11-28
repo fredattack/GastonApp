@@ -127,6 +127,7 @@ const useAIStream = (): UseAIStreamReturn => {
                             attachedEvent: transformedEvent,
                             attachedPet: transformedPet,
                             aiResponse: finalResponse,
+                            prompt: userMessage.content,
                         };
 
                         // Update local state immediately
@@ -172,7 +173,9 @@ const useAIStream = (): UseAIStreamReturn => {
                                     ? {
                                           ...m,
                                           content:
-                                              "Désolé, une erreur est survenue.",
+                                              error.name === "ServerMessage"
+                                                  ? error.message
+                                                  : "Désolé, une erreur est survenue.",
                                           metadata: {
                                               isStreaming: false,
                                               error: error.message,

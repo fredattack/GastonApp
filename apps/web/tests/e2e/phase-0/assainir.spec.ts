@@ -26,9 +26,10 @@ test.describe('Phase 0 : assainir', () => {
       await expect(page.getByText(mine, { exact: true })).toBeVisible();
       await expect(page.getByText(theirs, { exact: true })).toHaveCount(0);
 
-      for (const url of ['/', '/plus', '/content/pets', '/calendar', '/tableau-de-bord', '/profile']) {
+      for (const url of ['/', '/plus', '/content/pets', '/calendar', '/tableau-de-bord', '/profile', '/ai-assistant', '/feeding', '/components-showcase', '/foyer', '/historique', '/reserves', '/vacances', '/mur']) {
         await page.goto(url);
         await page.waitForLoadState('networkidle');
+        await expect(page.getByText('Unexpected Application Error')).toHaveCount(0);
         await expect(page.getByText(theirs, { exact: true })).toHaveCount(0);
       }
 

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { User, Robot, ArrowClockwise, WarningCircle } from "@phosphor-icons/react";
+import { User, Robot, WarningCircle, Check, X } from "@phosphor-icons/react";
+import { OpenAiService } from "../../../services/OpenAIService";
 
 interface MessageBubbleProps {
     message: Message;
@@ -17,6 +18,43 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
             setDisplayedContent(message.content);
         }
     }, [message.content, isStreaming]);
+
+    // Une demande qui modifie une ration n'est appliquée qu'après un « Confirmer » explicite.
+    const metadata = message.metadata as
+        | { aiResponse?: AIResponse; prompt?: string }
+        | undefined;
+    const awaitsConfirmation =
+        !isUser &&
+        metadata?.aiResponse?.status === "needs_confirmation" &&
+        !!metadata?.prompt;
+    const [decision, setDecision] = useState<
+        "pending" | "sending" | "done" | "cancelled" | "failed"
+    >("pending");
+    const [outcome, setOutcome] = useState<string | null>(null);
+
+    const confirm = async () => {
+        if (!metadata?.prompt) return;
+        setDecision("sending");
+        try {
+            const response = await OpenAiService.getInstance().sendPromptApi(
+                metadata.prompt,
+                { confirmed: true },
+            );
+            setOutcome(
+                response.conversationResponse ||
+                    response.message ||
+                    "C'est enregistré.",
+            );
+            setDecision("done");
+        } catch (error) {
+            setOutcome(
+                error instanceof Error && error.name === "ServerMessage"
+                    ? error.message
+                    : "La modification n'a pas pu être enregistrée.",
+            );
+            setDecision("failed");
+        }
+    };
 
     const bubbleClasses = isUser
         ? "bg-primary text-white ml-auto rounded-2xl rounded-br-sm"
@@ -37,12 +75,54 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
             </div>
 
             <div className={`max-w-[80%] ${bubbleClasses} px-4 py-3 shadow-sm`}>
-                <div className="text-sm leading-relaxed whitespace-pre-wrap break-words">
+                <div className="text-base leading-relaxed whitespace-pre-wrap break-words">
                     {displayedContent}
                     {isStreaming && (
                         <span className="inline-block w-2 h-4 ml-1 bg-current animate-pulse" />
                     )}
                 </div>
+
+                {awaitsConfirmation && (
+                    <div className="mt-3" data-testid="ai-confirmation">
+                        {(decision === "pending" || decision === "sending") && (
+                            <div className="flex flex-wrap gap-2">
+                                <button
+                                    type="button"
+                                    onClick={confirm}
+                                    disabled={decision === "sending"}
+                                    data-testid="ai-confirm"
+                                    className="flex min-h-[44px] items-center gap-2 rounded-full bg-feuille-sauge px-4 text-base font-bold text-white disabled:opacity-60"
+                                >
+                                    <Check size={20} weight="bold" aria-hidden="true" />
+                                    Confirmer
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setDecision("cancelled")}
+                                    disabled={decision === "sending"}
+                                    data-testid="ai-cancel"
+                                    className="flex min-h-[44px] items-center gap-2 rounded-full border-2 border-feuille-line bg-white px-4 text-base font-bold text-feuille-ink"
+                                >
+                                    <X size={20} weight="bold" aria-hidden="true" />
+                                    Ne rien changer
+                                </button>
+                            </div>
+                        )}
+                        {decision === "cancelled" && (
+                            <p className="text-base font-semibold" data-testid="ai-outcome">
+                                Rien n&apos;a été modifié.
+                            </p>
+                        )}
+                        {(decision === "done" || decision === "failed") && (
+                            <p
+                                className={`text-base font-semibold ${decision === "failed" ? "text-feuille-danger" : "text-feuille-sauge"}`}
+                                data-testid="ai-outcome"
+                            >
+                                {outcome}
+                            </p>
+                        )}
+                    </div>
+                )}
 
                 {message.metadata?.error && (
                     <div className="mt-2 flex items-center gap-2">

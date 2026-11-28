@@ -30,7 +30,12 @@ export class OpenAiService {
                 axiosError.message ||
                 "Failed to communicate with AI service";
 
-            throw new Error(errorMessage);
+            const failure = new Error(errorMessage);
+            if (axiosError.response?.data?.message) {
+                // Message rédigé par l'API pour la personne : à afficher tel quel.
+                failure.name = "ServerMessage";
+            }
+            throw failure;
         }
 
         if (error instanceof Error) {
