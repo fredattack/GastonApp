@@ -13,6 +13,7 @@ const VacationPage = lazy(() => import("../pages/Comfort/VacationPage"));
 const SitterPage = lazy(() => import("../pages/Comfort/SitterPage"));
 const HistoryPage = lazy(() => import("../pages/Comfort/HistoryPage"));
 const StockPage = lazy(() => import("../pages/Comfort/StockPage"));
+const AccountPage = lazy(() => import("../pages/Account/AccountPage"));
 const PlusPage = lazy(() => import("../pages/Plus/PlusPage"));
 const ComponentsShowcase = lazy(() => import("../pages/ComponentsShowcase"));
 const LoginPage = lazy(() => import("../pages/Auth/LoginPage"));
@@ -178,6 +179,18 @@ const routes = [
             <ProtectedRoute>
                 <ErrorBoundary>
                     <StockPage />
+                </ErrorBoundary>
+            </ProtectedRoute>
+        ),
+        layout: "shell",
+    },
+    // mon compte : déconnexion, suppression
+    {
+        path: "/compte",
+        element: (
+            <ProtectedRoute>
+                <ErrorBoundary>
+                    <AccountPage />
                 </ErrorBoundary>
             </ProtectedRoute>
         ),

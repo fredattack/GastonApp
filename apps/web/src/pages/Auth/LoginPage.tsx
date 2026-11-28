@@ -1,135 +1,88 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuthContext } from "../../contexts/AuthContext";
+import { apiErrorMessage, isNetworkError } from "../../services/SheetService";
 
-interface LoginCredentials {
-    email: string;
-    password: string;
-}
+const input =
+    "mt-1 block min-h-[52px] w-full rounded-xl border-2 border-feuille-line bg-white px-3 text-lg text-feuille-ink placeholder:text-feuille-muted focus:border-feuille-sauge focus:outline-none";
 
-export default function LoginPage() {
+const FAREWELLS: Record<string, string> = {
+    compte: "Votre compte est supprimé.",
+    foyer: "Le foyer et toutes ses données sont supprimés.",
+};
+
+const LoginPage: React.FC = () => {
     const navigate = useNavigate();
     const { login } = useAuthContext();
-    const [formData, setFormData] = useState<LoginCredentials>({
-        email: "",
-        password: "",
-    });
+    const [form, setForm] = useState({ email: "", password: "" });
     const [error, setError] = useState<string | null>(null);
-    const [loading, setLoading] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const params = new URLSearchParams(window.location.search);
+    const farewell = FAREWELLS[params.get("adieu") ?? ""];
 
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const { name, value } = e.target;
-        setFormData((prev) => ({
-            ...prev,
-            [name]: value,
-        }));
-    };
-
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
+    const submit = async (event: React.FormEvent) => {
+        event.preventDefault();
         setError(null);
-        setLoading(true);
-
+        setBusy(true);
         try {
-            await login(formData);
-            const back = new URLSearchParams(window.location.search).get(
-                "retour",
-            );
+            await login(form);
+            const back = params.get("retour");
             navigate(back && back.startsWith("/") ? back : "/");
-        } catch (err: any) {
-            setError(err.response?.data?.message || "Erreur de connexion");
-        } finally {
-            setLoading(false);
+        } catch (err) {
+            setError(
+                isNetworkError(err)
+                    ? "Pas de réseau. Réessayez dans un moment."
+                    : apiErrorMessage(err, "La connexion n'a pas abouti."),
+            );
+            setBusy(false);
         }
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#F4F1E8] to-[#FDFCFA] p-4">
-            <div className="w-full max-w-md bg-white rounded-2xl shadow-lg p-8">
-                <h1 className="text-2xl font-bold text-center mb-2 text-[#3D5A4A]">
-                    Gaston
-                </h1>
-                <p className="text-center text-gray-600 mb-8">
-                    Connectez-vous à votre compte
-                </p>
+        <div className="flex min-h-[100dvh] items-start justify-center bg-feuille-bg p-4 text-feuille-ink sm:items-center" data-testid="login-page">
+            <div className="w-full max-w-md rounded-3xl border border-feuille-line bg-feuille-surface p-5">
+                <p className="text-xl font-bold text-feuille-sauge">Gaston</p>
+                <h1 className="mt-2 text-2xl font-bold leading-tight">Se connecter</h1>
 
-                <form onSubmit={handleSubmit} className="space-y-6">
-                    <div>
-                        <label
-                            htmlFor="email"
-                            className="block text-sm font-medium text-gray-700 mb-2"
-                        >
-                            Adresse e-mail
-                        </label>
-                        <input
-                            id="email"
-                            type="email"
-                            name="email"
-                            value={formData.email}
-                            onChange={handleChange}
-                            required
-                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8FA998]"
-                            placeholder="prenom@exemple.be"
-                        />
-                    </div>
+                {farewell && (
+                    <p role="status" data-testid="login-farewell" className="mt-3 rounded-xl bg-feuille-sauge-soft p-3 text-lg font-semibold text-feuille-sauge">
+                        {farewell}
+                    </p>
+                )}
+                {error && (
+                    <p role="alert" data-testid="login-error" className="mt-3 rounded-xl border-2 border-feuille-danger bg-feuille-danger-soft p-3 text-lg font-semibold text-feuille-danger">
+                        {error}
+                    </p>
+                )}
 
-                    <div>
-                        <label
-                            htmlFor="password"
-                            className="block text-sm font-medium text-gray-700 mb-2"
-                        >
-                            Mot de passe
-                        </label>
-                        <input
-                            id="password"
-                            type="password"
-                            name="password"
-                            value={formData.password}
-                            onChange={handleChange}
-                            required
-                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8FA998]"
-                            placeholder="••••••••"
-                        />
-                    </div>
-
-                    {error && (
-                        <div className="p-3 bg-red-100 border border-red-400 rounded-lg text-red-700 text-sm">
-                            {error}
-                        </div>
-                    )}
-
-                    <button
-                        type="submit"
-                        disabled={loading}
-                        className="w-full bg-[#3D5A4A] text-white font-semibold py-2 rounded-lg hover:bg-opacity-90 transition disabled:opacity-50"
-                    >
-                        {loading ? "Connexion..." : "Se connecter"}
+                <form onSubmit={submit} noValidate className="mt-4 space-y-3">
+                    <label className="block text-base font-semibold">
+                        Adresse e-mail
+                        <input className={input} id="email" name="email" type="email" inputMode="email" autoComplete="email" value={form.email}
+                            onChange={(event) => setForm({ ...form, email: event.target.value })} />
+                    </label>
+                    <label className="block text-base font-semibold">
+                        Mot de passe
+                        <input className={input} id="password" name="password" type="password" autoComplete="current-password" value={form.password}
+                            onChange={(event) => setForm({ ...form, password: event.target.value })} />
+                    </label>
+                    <button type="submit" disabled={busy}
+                        className="min-h-[56px] w-full rounded-full bg-feuille-sauge px-5 text-lg font-bold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-sauge focus-visible:ring-offset-2 disabled:opacity-60">
+                        Se connecter
                     </button>
                 </form>
 
-                <p className="text-center text-sm text-gray-600 mt-6">
-                    Pas de compte?{" "}
-                    <button
-                        onClick={() => navigate("/register")}
-                        className="text-[#3D5A4A] hover:underline font-medium"
-                    >
-                        S'inscrire
-                    </button>
+                <Link to="/register" data-testid="login-register" className="mt-2 flex min-h-[48px] items-center justify-center text-lg font-semibold text-feuille-sauge underline focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-sauge">
+                    Créer la feuille de mon foyer
+                </Link>
+                <p className="mt-2 text-center text-base text-feuille-muted">
+                    <Link to="/cgu" className="inline-flex min-h-[44px] items-center underline">Conditions d&apos;utilisation</Link>
+                    {" · "}
+                    <Link to="/privacy" className="inline-flex min-h-[44px] items-center underline">Confidentialité</Link>
                 </p>
-
-                <div className="flex justify-center gap-3 mt-4 text-xs text-gray-400">
-                    <a href="/cgu" className="hover:text-[#3D5A4A] transition">
-                        CGU
-                    </a>
-                    <span>·</span>
-                    <a
-                        href="/privacy"
-                        className="hover:text-[#3D5A4A] transition"
-                    >
-                        Confidentialité
-                    </a>
-                </div>
             </div>
         </div>
     );
-}
+};
+
+export default LoginPage;

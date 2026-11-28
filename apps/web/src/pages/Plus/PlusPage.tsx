@@ -108,9 +108,9 @@ export const PLUS_ENTRIES: PlusEntry[] = [
         testId: "plus-micro",
     },
     {
-        to: "/profile",
+        to: "/compte",
         label: "Mon compte",
-        hint: "Profil et déconnexion",
+        hint: "Se déconnecter, supprimer son compte",
         icon: User,
         testId: "plus-compte",
     },
