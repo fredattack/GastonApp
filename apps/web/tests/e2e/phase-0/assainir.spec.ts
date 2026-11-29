@@ -86,7 +86,7 @@ test.describe('Phase 0 : assainir', () => {
 
     await page.getByTestId('nav-plus').click();
     await expect(page.getByTestId('plus-page')).toBeVisible();
-    for (const id of ['plus-foyer', 'plus-mur', 'plus-vacances', 'plus-historique', 'plus-reserves', 'plus-repas-par-animal', 'plus-micro', 'plus-compte', 'plus-demonstration']) {
+    for (const id of ['plus-foyer', 'plus-mur', 'plus-vacances', 'plus-historique', 'plus-reserves', 'plus-repas-par-animal', 'plus-compte', 'plus-profil', 'plus-demonstration']) {
       await expect(page.getByTestId(id)).toBeVisible();
     }
     // Ce qui a maintenant son entrée directe n'est plus rangé dans « Plus ».

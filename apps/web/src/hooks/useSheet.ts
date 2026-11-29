@@ -82,6 +82,7 @@ export const useSheet = ({ userName, date, autoRefresh = true }: Options) => {
     const serverRef = useRef<Sheet | null>(null);
     const queueRef = useRef<PendingAction[]>(queue);
     const flushing = useRef(false);
+    const sending = useRef<Promise<boolean>>(Promise.resolve(true));
     const inFlight = useRef<PendingAction | null>(null);
     const noticeId = useRef(0);
     const dateRef = useRef<string | undefined>(date);
@@ -113,9 +114,7 @@ export const useSheet = ({ userName, date, autoRefresh = true }: Options) => {
      * Une modification de menu peut changer le regroupement des lignes : la feuille
      * est alors relue en entier.
      */
-    const flush = useCallback(async (): Promise<boolean> => {
-        if (flushing.current) return true;
-        flushing.current = true;
+    const sendQueue = useCallback(async (): Promise<boolean> => {
         try {
             // Un geste fait pendant la relecture qui suit un changement de menu doit partir aussi.
             do {
@@ -206,6 +205,13 @@ export const useSheet = ({ userName, date, autoRefresh = true }: Options) => {
             flushing.current = false;
         }
     }, [commitQueue, commitServer, say]);
+
+    const flush = useCallback((): Promise<boolean> => {
+        if (flushing.current) return Promise.resolve(true);
+        flushing.current = true;
+        sending.current = sendQueue();
+        return sending.current;
+    }, [sendQueue]);
 
     const load = useCallback(async () => {
         const sent = await flush();
@@ -465,6 +471,8 @@ export const useSheet = ({ userName, date, autoRefresh = true }: Options) => {
 
     const checkSlot = useCallback(
         async (slot: MealSlot) => {
+            // Les coches déjà parties doivent être arrivées, sinon une annulation en route déferait celle-ci.
+            await sending.current;
             const before = serverRef.current
                 ? applyPending(serverRef.current, queueRef.current)
                 : null;

@@ -4,7 +4,7 @@ import { api, line, lineOf, openAs, resetDemo, sheetOf, sheetReady, totalOf } fr
 test.describe('Phase 2 : coches et modifications sans réseau', () => {
   test.beforeEach(() => resetDemo());
 
-  test('une quantité changée sans réseau reste « en attente », puis part une seule fois au retour du réseau', async ({ page, context }) => {
+  test('une quantité changée sans réseau reste « en attente », même l\'application rouverte, puis part une seule fois au retour du réseau', async ({ page, context }) => {
     await openAs(page, 'camille', '/');
     await sheetReady(page);
     await page.evaluate(async () => {
@@ -27,6 +27,12 @@ test.describe('Phase 2 : coches et modifications sans réseau', () => {
 
     // Rien n'est encore arrivé au serveur.
     expect(totalOf(await sheetOf('alex'), 'croquettes')).toBe(1180);
+
+    // L'application fermée puis rouverte sans réseau garde les deux gestes en attente.
+    await page.reload();
+    await sheetReady(page);
+    await expect(line(page, 'Pablo').getByTestId('line-quantity')).toContainText('2 × 390 g');
+    await expect(page.getByTestId('sheet-offline')).toContainText('2 changements en attente d\'envoi');
 
     await context.setOffline(false);
     await page.evaluate(() => window.dispatchEvent(new Event('online')));

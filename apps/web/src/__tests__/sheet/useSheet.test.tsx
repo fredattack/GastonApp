@@ -524,6 +524,39 @@ describe("cocher les repas", () => {
         ]);
     });
 
+    it("« tout est donné » attend qu'une annulation déjà partie soit arrivée, pour qu'elle ne défasse pas la coche", async () => {
+        const lines = paperLines();
+        lines[1].meals[0].check = { by: "Camille", at: "2026-11-28T07:40:00+01:00" };
+        lines[1].meals[0].done = 1;
+        serve(makeSheet(lines));
+        api.check.mockResolvedValue(undefined);
+        let release: () => void = () => undefined;
+        api.uncheck.mockImplementation(
+            () =>
+                new Promise<void>((resolve) => {
+                    release = resolve;
+                }),
+        );
+        const { result } = await ready();
+
+        act(() => result.current.toggleCheck(IDS.marley, "morning"));
+        let done: Promise<void> = Promise.resolve();
+        act(() => {
+            done = result.current.checkSlot("morning");
+        });
+        await Promise.resolve();
+        expect(api.check).not.toHaveBeenCalled();
+
+        await act(async () => {
+            release();
+            await done;
+        });
+
+        expect(api.uncheck.mock.invocationCallOrder[0]).toBeLessThan(api.check.mock.invocationCallOrder[0]);
+        expect(api.check.mock.calls[0][0].schedule_ids).toContain(5);
+        expect(api.check.mock.calls[0][0].schedule_ids).toHaveLength(16);
+    });
+
     it("« tout est donné » n'envoie rien quand tout est déjà coché", async () => {
         const lines = [makeLine({ pets: [5], label: "Lewis", slots: ["morning"], grams: 160, food: "Pâtée", firstSchedule: 9 })];
         lines[0].meals[0].check = { by: "Camille", at: "2026-11-28T07:40:00+01:00" };
