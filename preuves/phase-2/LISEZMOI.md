@@ -1,5 +1,7 @@
 # Preuves de la phase 2 : usage quotidien à deux
 
+> Mise à jour FRP-25 (2026-11-29) : la feuille est devenue une vue des menus existants. Les parcours de cette phase ont été réécrits contre les menus et rejoués, et les captures de ce dossier régénérées : elles montrent l'application d'aujourd'hui (aliments écrits « croquettes » et « pâtée », repas Matin, Midi, Soir, six entrées de navigation). Les chiffres de tests ci-dessous sont ceux de la clôture de FRP-16 ; les résultats actuels sont dans `JOURNAL.md`, partie FRP-25.
+
 Captures du foyer de démonstration (Camille, Alex) et du foyer voisin (Dominique), thème clair, aux trois largeurs (390, 820, 1440).
 
 Tests à la clôture de la phase :

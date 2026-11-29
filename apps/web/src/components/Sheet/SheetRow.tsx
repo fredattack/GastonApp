@@ -97,9 +97,9 @@ const SheetRow: React.FC<SheetRowProps> = ({
                             {meal.done} sur {meal.total} donnés
                         </span>
                     )}
-                    {elsewhere && showChecks && (
+                    {elsewhere && showChecks && !line.note && (
                         <span
-                            className="flex-shrink-0 text-feuille-muted"
+                            className="min-w-0 truncate text-feuille-muted"
                             data-testid="line-elsewhere"
                         >
                             le {elsewhere}

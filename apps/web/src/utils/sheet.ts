@@ -142,7 +142,7 @@ export const applyDraft = (
 };
 
 /** « 1180 g », « 7,5 g » : virgule décimale, pas de zéro inutile. */
-export const formatGrams = (grams: number, decimals = 1): string =>
+export const formatGrams = (grams: number, decimals = 2): string =>
     `${new Intl.NumberFormat("fr-BE", {
         maximumFractionDigits: decimals,
         useGrouping: false,
