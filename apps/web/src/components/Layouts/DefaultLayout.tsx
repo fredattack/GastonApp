@@ -144,7 +144,7 @@ const DefaultLayout = ({ children }: PropsWithChildren) => {
                     {showTopButton && (
                         <button
                             type="button"
-                            className="fixed bottom-24 lg:bottom-8 right-6 z-30 w-10 h-10 rounded-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-md flex items-center justify-center hover:bg-gray-50 dark:hover:bg-gray-700 transition-all"
+                            className="fixed bottom-28 lg:bottom-8 right-6 z-30 w-10 h-10 rounded-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-md flex items-center justify-center hover:bg-gray-50 dark:hover:bg-gray-700 transition-all"
                             onClick={goToTop}
                             aria-label="Retour en haut"
                         >
@@ -165,7 +165,7 @@ const DefaultLayout = ({ children }: PropsWithChildren) => {
 
                             <Suspense>
                                 <div
-                                    className={`${themeConfig.animation} p-4 sm:p-5 lg:p-6 pb-20 lg:pb-6 animate__animated`}
+                                    className={`${themeConfig.animation} p-4 sm:p-5 lg:p-6 pb-28 lg:pb-6 animate__animated`}
                                 >
                                     {children}
                                 </div>

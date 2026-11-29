@@ -49,9 +49,9 @@ const RecentEventsTimeline: React.FC<RecentEventsTimelineProps> = ({
         return (
             <div className="text-center py-8 text-gray-400">
                 <CalendarBlank size={40} weight="duotone" className="mx-auto mb-3" />
-                <p className="text-sm">{t("Aucun evenement")}</p>
+                <p className="text-sm">{t("Aucun événement")}</p>
                 <p className="text-xs mt-1">
-                    {t("Utilisez l'IA pour creer votre premier evenement")}
+                    {t("Utilisez l'IA pour créer votre premier événement")}
                 </p>
             </div>
         );

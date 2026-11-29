@@ -1,6 +1,7 @@
 import type {
-    FoodType,
+    FoodTotal,
     MealSlot,
+    MenuDraft,
     SheetLine,
     SheetMeal,
     SheetSettings,
@@ -10,6 +11,9 @@ import type {
 export const HOUSE_TIMEZONE = "Europe/Brussels";
 
 export const DEFAULT_SETTINGS: SheetSettings = {
+    screen: "sheet",
+    order: [],
+    merge_same_menu: true,
     group_by: "animal",
     sort: "manual",
     text_size: "normal",
@@ -18,73 +22,146 @@ export const DEFAULT_SETTINGS: SheetSettings = {
     remind_unchecked: false,
 };
 
-export const FOOD_LABELS: Record<FoodType, { short: string; long: string }> = {
-    dur: { short: "dur", long: "Croquettes" },
-    mou: { short: "mou", long: "Pâtée" },
-};
+export const MEAL_SLOTS: MealSlot[] = ["morning", "noon", "evening"];
 
 export const SLOT_LABELS: Record<string, string> = {
-    matin: "Matin",
-    midi: "Midi",
-    soir: "Soir",
-    jour: "Dans la journée",
+    morning: "Matin",
+    noon: "Midi",
+    evening: "Soir",
 };
 
-const SLOT_ORDER = ["matin", "midi", "soir", "jour"];
+/** Les aliments proposés d'office ; tout autre nom reste possible. */
+export const COMMON_FOODS = ["Croquettes", "Pâtée"];
 
 const round1 = (value: number): number => Math.round(value * 10) / 10;
 
-/** Les repas d'une ligne, déduits du nombre de repas par jour (comme le serveur). */
-export const mealsFor = (
-    mealsPerDay: number,
-    existing: SheetMeal[] = [],
-): SheetMeal[] =>
-    Array.from({ length: mealsPerDay }, (_, index) => {
-        const meal = index + 1;
-        let slot: MealSlot = `repas-${meal}`;
-        if (mealsPerDay === 1) slot = "jour";
-        else if (mealsPerDay === 2) slot = meal === 1 ? "matin" : "soir";
-        else if (mealsPerDay === 3) slot = ["matin", "midi", "soir"][index];
-        return {
-            meal,
-            slot,
-            label: SLOT_LABELS[slot] ?? `Repas ${meal}`,
-            check: existing.find((item) => item.meal === meal)?.check ?? null,
-        };
-    });
+/** Clé d'un aliment, la même que côté serveur : sans accent, en minuscules. */
+export const foodKey = (foodType: string): string =>
+    foodType
+        .trim()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "") || "non-specifie";
 
-export const dailyQuantity = (
-    line: Pick<SheetLine, "meals_per_day" | "quantity_per_meal">,
-): number => round1(line.meals_per_day * line.quantity_per_meal);
+/** Famille de couleur d'un aliment : sec, humide, ou autre. */
+export const foodTone = (key: string): "dur" | "mou" | "autre" => {
+    if (/croquette|sec|dur|granule|foin/.test(key)) return "dur";
+    if (/patee|mou|humide|boite|sachet|viande|thon/.test(key)) return "mou";
+    return "autre";
+};
 
-/** Totaux du jour par type, sur les lignes actives seulement. */
-export const computeTotals = (lines: SheetLine[]): SheetTotals => {
-    const totals = { dur: 0, mou: 0, all: 0 };
+const toGrams = (quantity: number, unit: string): [number, string] => {
+    const normalized = (unit || "g").trim().toLowerCase();
+    if (["g", "gr", "gramme", "grammes"].includes(normalized)) return [quantity, "g"];
+    if (["kg", "kilo", "kilos"].includes(normalized)) return [quantity * 1000, "g"];
+    return [quantity, normalized];
+};
+
+const sumTotals = (
+    lines: SheetLine[],
+    quantityOf: (line: SheetLine) => number,
+): SheetTotals => {
+    const byFood = new Map<string, FoodTotal>();
     lines
         .filter((line) => line.is_active)
         .forEach((line) => {
-            totals[line.food_type] += dailyQuantity(line);
+            const [quantity, unit] = toGrams(quantityOf(line), line.unit);
+            const key = unit === "g" ? line.food_key : `${line.food_key}|${unit}`;
+            const current = byFood.get(key) ?? {
+                key,
+                food_type: line.food_type,
+                unit,
+                quantity: 0,
+            };
+            byFood.set(key, { ...current, quantity: current.quantity + quantity });
         });
-    totals.dur = round1(totals.dur);
-    totals.mou = round1(totals.mou);
-    totals.all = round1(totals.dur + totals.mou);
-    return totals;
+    const list = [...byFood.values()]
+        .map((total) => ({ ...total, quantity: round1(total.quantity) }))
+        .sort((a, b) => b.quantity - a.quantity);
+    return {
+        by_food: list,
+        all: round1(
+            list
+                .filter((total) => total.unit === "g")
+                .reduce((sum, total) => sum + total.quantity, 0),
+        ),
+    };
+};
+
+export const dailyQuantity = (line: Pick<SheetLine, "meals">): number =>
+    round1(line.meals.reduce((sum, meal) => sum + Number(meal.quantity), 0));
+
+/** Totaux du jour par aliment, sur les lignes actives seulement. */
+export const computeTotals = (lines: SheetLine[]): SheetTotals =>
+    sumTotals(lines, (line) => dailyQuantity(line));
+
+/** Le repas d'une ligne pour un moment de la journée, s'il y en a un. */
+export const mealForSlot = (
+    line: SheetLine,
+    slot: MealSlot,
+): SheetMeal | null => line.meals.find((meal) => meal.slot === slot) ?? null;
+
+/** Applique une saisie à une ligne, comme le serveur le fera. */
+export const applyDraft = (
+    line: SheetLine,
+    draft: Partial<MenuDraft>,
+): SheetLine => {
+    const slots = draft.meal_slots ?? line.meals.map((meal) => meal.slot);
+    const meals = MEAL_SLOTS.filter((slot) => slots.includes(slot)).map((slot) => {
+        const existing = mealForSlot(line, slot);
+        return {
+            slot,
+            label: SLOT_LABELS[slot],
+            quantity:
+                draft.quantity_per_meal ??
+                existing?.quantity ??
+                line.quantity_per_meal ??
+                line.meals[0]?.quantity ??
+                0,
+            schedule_ids: existing?.schedule_ids ?? [],
+            total: existing?.total ?? line.pet_ids.length,
+            done: existing?.done ?? 0,
+            check: existing?.check ?? null,
+        };
+    });
+    const quantities = [...new Set(meals.map((meal) => meal.quantity))];
+    const foodType = draft.food_type ?? line.food_type;
+    const next: SheetLine = {
+        ...line,
+        food_type: foodType,
+        food_key: foodKey(foodType),
+        note: draft.note === undefined ? line.note : draft.note,
+        is_active: draft.is_active ?? line.is_active,
+        meals,
+        meals_per_day: meals.length,
+        quantity_per_meal: quantities.length === 1 ? quantities[0] : null,
+    };
+    return { ...next, daily_quantity: dailyQuantity(next) };
 };
 
 /** « 1180 g », « 7,5 g » : virgule décimale, pas de zéro inutile. */
-export const formatGrams = (grams: number): string =>
+export const formatGrams = (grams: number, decimals = 1): string =>
     `${new Intl.NumberFormat("fr-BE", {
-        maximumFractionDigits: 1,
+        maximumFractionDigits: decimals,
         useGrouping: false,
     }).format(grams)}\u00a0g`;
 
-/** « 2 × 220 g » ou « 160 g » pour un seul repas. */
+/** « 2 × 220 g », « 160 g » pour un seul repas, ou la quantité du repas montré si les repas diffèrent. */
 export const formatRation = (
-    line: Pick<SheetLine, "meals_per_day" | "quantity_per_meal">,
-): string =>
-    line.meals_per_day > 1
-        ? `${line.meals_per_day}\u00a0×\u00a0${formatGrams(line.quantity_per_meal)}`
+    line: Pick<SheetLine, "meals" | "quantity_per_meal">,
+    slot?: MealSlot,
+): string => {
+    if (line.quantity_per_meal === null) {
+        const meal =
+            line.meals.find((item) => item.slot === slot) ?? line.meals[0];
+        return formatGrams(meal?.quantity ?? 0);
+    }
+    return line.meals.length > 1
+        ? `${line.meals.length}\u00a0×\u00a0${formatGrams(line.quantity_per_meal)}`
         : formatGrams(line.quantity_per_meal);
+};
 
 export const sortLines = (
     lines: SheetLine[],
@@ -101,7 +178,9 @@ export const sortLines = (
     } else if (sort === "quantity") {
         sorted.sort((a, b) => dailyQuantity(b) - dailyQuantity(a));
     } else {
-        sorted.sort((a, b) => a.position - b.position || a.id - b.id);
+        sorted.sort(
+            (a, b) => a.position - b.position || a.id.localeCompare(b.id),
+        );
     }
     return sorted;
 };
@@ -115,29 +194,13 @@ export interface SheetGroup {
     totals: SheetTotals;
 }
 
-/** Les moments de la journée présents sur la feuille, dans l'ordre. */
+/** Les repas présents sur la feuille, dans l'ordre de la journée. */
 export const slotsOf = (lines: SheetLine[]): MealSlot[] => {
-    const present = new Set<string>();
+    const present = new Set<MealSlot>();
     lines
         .filter((line) => line.is_active)
         .forEach((line) => line.meals.forEach((meal) => present.add(meal.slot)));
-    return [...present].sort((a, b) => {
-        const ia = SLOT_ORDER.indexOf(a);
-        const ib = SLOT_ORDER.indexOf(b);
-        return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib) || a.localeCompare(b);
-    });
-};
-
-/** Totaux d'un seul repas (une fois la quantité par repas) pour un groupe « par repas ». */
-const mealTotals = (lines: SheetLine[]): SheetTotals => {
-    const totals = { dur: 0, mou: 0, all: 0 };
-    lines.forEach((line) => {
-        totals[line.food_type] += line.quantity_per_meal;
-    });
-    totals.dur = round1(totals.dur);
-    totals.mou = round1(totals.mou);
-    totals.all = round1(totals.dur + totals.mou);
-    return totals;
+    return MEAL_SLOTS.filter((slot) => present.has(slot));
 };
 
 /** Range les lignes actives selon les réglages de la personne. */
@@ -151,18 +214,21 @@ export const groupLines = (
     );
 
     if (settings.group_by === "type") {
-        return (["dur", "mou"] as FoodType[])
-            .map((type) => {
-                const members = active.filter((line) => line.food_type === type);
-                return {
-                    key: type,
-                    title: FOOD_LABELS[type].long,
-                    slot: null,
-                    lines: members,
-                    totals: computeTotals(members),
-                };
-            })
-            .filter((group) => group.lines.length > 0);
+        return computeTotals(active).by_food.map((total) => {
+            const members = active.filter(
+                (line) =>
+                    (toGrams(0, line.unit)[1] === "g"
+                        ? line.food_key
+                        : `${line.food_key}|${toGrams(0, line.unit)[1]}`) === total.key,
+            );
+            return {
+                key: total.key,
+                title: total.food_type,
+                slot: null,
+                lines: members,
+                totals: computeTotals(members),
+            };
+        });
     }
 
     if (settings.group_by === "meal") {
@@ -175,7 +241,10 @@ export const groupLines = (
                 title: SLOT_LABELS[slot] ?? slot,
                 slot,
                 lines: members,
-                totals: mealTotals(members),
+                totals: sumTotals(
+                    members,
+                    (line) => Number(mealForSlot(line, slot)?.quantity ?? 0),
+                ),
             };
         });
     }
@@ -190,18 +259,6 @@ export const groupLines = (
         },
     ];
 };
-
-/**
- * Le repas d'une ligne à montrer pour un moment de la journée.
- * Une ligne « une fois par jour » montre sa coche du jour quel que soit le moment.
- */
-export const mealForSlot = (
-    line: SheetLine,
-    slot: MealSlot,
-): SheetMeal | null =>
-    line.meals.find((meal) => meal.slot === slot) ??
-    line.meals.find((meal) => meal.slot === "jour") ??
-    null;
 
 /** « 7 h 40 » à l'heure de la maison. */
 export const formatTime = (iso: string): string => {
@@ -234,6 +291,15 @@ export const formatDay = (iso: string, now: Date = new Date()): string => {
         timeZone: HOUSE_TIMEZONE,
     }).format(date);
 };
+
+/** « sam. 28 nov. », pour les écrans étroits */
+export const formatShortDate = (iso: string): string =>
+    new Intl.DateTimeFormat("fr-BE", {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        timeZone: HOUSE_TIMEZONE,
+    }).format(new Date(iso.length === 10 ? `${iso}T12:00:00` : iso));
 
 /** « samedi 28 novembre » */
 export const formatLongDate = (iso: string): string =>
@@ -279,10 +345,10 @@ export const stepGrams = (text: string, step: number): string =>
     gramsToText(Math.max(0, (parseGrams(text) ?? 0) + step));
 
 /** Heure (de la maison) à partir de laquelle un repas non coché mérite un rappel. */
-export const REMINDER_HOURS: Record<string, number> = {
-    matin: 9.5,
-    midi: 13.5,
-    soir: 19.5,
+export const REMINDER_HOURS: Record<MealSlot, number> = {
+    morning: 9.5,
+    noon: 13.5,
+    evening: 19.5,
 };
 
 const houseHour = (now: Date): number => {
@@ -312,10 +378,7 @@ export const dueReminder = (
     now: Date = new Date(),
 ): DueReminder | null => {
     const hour = houseHour(now);
-    const due = Object.entries(REMINDER_HOURS)
-        .filter(([, limit]) => hour >= limit)
-        .map(([slot]) => slot)
-        .reverse();
+    const due = MEAL_SLOTS.filter((slot) => hour >= REMINDER_HOURS[slot]).reverse();
 
     const found = due
         .map((slot) => ({
@@ -329,10 +392,10 @@ export const dueReminder = (
 
     if (!found) return null;
 
-    const names: Record<string, string> = {
-        matin: "du matin",
-        midi: "de midi",
-        soir: "du soir",
+    const names: Record<MealSlot, string> = {
+        morning: "du matin",
+        noon: "de midi",
+        evening: "du soir",
     };
     return {
         ...found,

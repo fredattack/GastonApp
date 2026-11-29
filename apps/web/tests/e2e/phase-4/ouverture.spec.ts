@@ -1,19 +1,22 @@
 import { test, expect } from '@playwright/test';
 import {
-  addLine,
+  addMenu,
   api,
   API_URL,
   legibilityProblems,
+  line,
   openAs,
   resetDemo,
+  sheetOf,
   sheetReady,
+  totalOf,
   watchForCrashes,
 } from '../support/demo';
 
 test.describe('Phase 4 : ouverture', () => {
   test.beforeEach(() => resetDemo());
 
-  test('un nouveau foyer s\'inscrit et crée sa première feuille de trois lignes en moins de deux minutes, sans aide', async ({ page }) => {
+  test('un nouveau foyer s\'inscrit et crée ses trois premiers menus en moins de deux minutes, sans aide', async ({ page }) => {
     const problems = watchForCrashes(page);
     const email = `nouveau-${Date.now()}@essai.gaston.test`;
     const start = Date.now();
@@ -28,20 +31,27 @@ test.describe('Phase 4 : ouverture', () => {
     await page.getByTestId('register-submit').click();
 
     await expect(page.getByTestId('sheet-empty')).toContainText('Votre feuille est vide');
-    await addLine(page, { label: 'Filou', meals: 2, grams: '120', type: 'dur' });
-    await addLine(page, { label: 'Mistigri', meals: 2, grams: '40', type: 'mou' });
-    await addLine(page, { label: 'Les poules', meals: 1, grams: '300', type: 'dur', note: 'Grain dans le seau bleu' });
+    await addMenu(page, { label: 'Filou', newPet: { name: 'Filou', species: 'cat' }, slots: ['morning', 'evening'], grams: '120', food: 'croquettes' });
+    await addMenu(page, { label: 'Mistigri', newPet: { name: 'Mistigri', species: 'cat' }, slots: ['morning', 'evening'], grams: '40', food: 'patee' });
+    await addMenu(page, { label: 'Les poules', newPet: { name: 'Les poules', species: 'other' }, slots: ['morning'], grams: '300', food: 'croquettes', note: 'Grain dans le seau bleu' });
 
     await expect(page.getByTestId('line-label')).toHaveText(['Filou', 'Mistigri', 'Les poules']);
-    await expect(page.getByTestId('total-dur')).toHaveText('540 g');
-    await expect(page.getByTestId('total-mou')).toHaveText('80 g');
+    await expect(page.getByTestId('total-croquettes')).toHaveText('540 g');
+    await expect(page.getByTestId('total-patee')).toHaveText('80 g');
     expect(Date.now() - start).toBeLessThan(120_000);
+    await expect(line(page, 'Filou').getByTestId('line-quantity')).toHaveText('2 × 120 g');
+    await expect(line(page, 'Les poules').getByTestId('line-quantity')).toHaveText('300 g');
+    await expect(line(page, 'Les poules').getByTestId('line-note')).toContainText('Grain dans le seau bleu');
+
+    // Les animaux créés avec leur menu existent pour de bon : ils sont dans la liste des animaux.
+    await page.getByTestId('nav-animaux').click();
+    for (const name of ['Filou', 'Mistigri', 'Les poules']) await expect(page.getByText(name).first()).toBeVisible();
 
     // Le nouveau foyer ne voit rien du foyer de démonstration, et inversement.
     await expect(page.getByText('Marley')).toHaveCount(0);
-    const demo = await api<{ lines: Array<{ label: string }> }>('camille', 'GET', '/sheet');
-    expect(demo.body.lines.map((item) => item.label)).not.toContain('Filou');
-    expect(demo.body.lines).toHaveLength(7);
+    const demo = await sheetOf('camille');
+    expect(demo.lines.map((item) => item.label)).not.toContain('Filou');
+    expect(demo.lines).toHaveLength(7);
     expect(problems).toEqual([]);
   });
 
@@ -85,9 +95,9 @@ test.describe('Phase 4 : ouverture', () => {
       body: JSON.stringify({ email: 'alex@demo.gaston.test', password: 'demo-gaston' }),
     });
     expect(login.status).toBe(422);
-    const sheet = await api<{ lines: unknown[]; totals: { dur: number } }>('camille', 'GET', '/sheet');
-    expect(sheet.body.lines).toHaveLength(7);
-    expect(sheet.body.totals.dur).toBe(1180);
+    const sheet = await sheetOf('camille');
+    expect(sheet.lines).toHaveLength(7);
+    expect(totalOf(sheet, 'croquettes')).toBe(1180);
     const family = await api<{ members: Array<{ name: string }> }>('camille', 'GET', '/family');
     expect(family.body.members.map((member) => member.name)).toEqual(['Camille']);
 
@@ -113,20 +123,23 @@ test.describe('Phase 4 : ouverture', () => {
     await sheetReady(alex);
     await expect(alex.getByTestId('sheet-empty')).toBeVisible();
 
-    const neighbour = await api<{ lines: Array<{ label: string }> }>('dominique', 'GET', '/sheet');
-    expect(neighbour.body.lines.map((item) => item.label)).toEqual(['Rex']);
+    const neighbour = await sheetOf('dominique');
+    expect(neighbour.lines.map((item) => [item.label, item.quantity_per_meal])).toEqual([['Rex', 300]]);
   });
 
-  test('se déconnecter efface la feuille gardée sur l\'appareil', async ({ page }) => {
+  test('se déconnecter efface la feuille et l\'écran des repas gardés sur l\'appareil', async ({ page }) => {
     await openAs(page, 'camille', '/');
     await sheetReady(page);
-    expect(await page.evaluate(() => localStorage.getItem('gaston.feuille.derniere'))).not.toBeNull();
+    const kept = () => page.evaluate(() => ['gaston.feuille.menus.derniere', 'gaston.feuille.menus.attente', 'gaston.repas.ecran'].map((key) => localStorage.getItem(key)));
+    const [cached, , screen] = await kept();
+    expect(cached).not.toBeNull();
+    expect(screen).toBe('sheet');
     await page.evaluate(() => sessionStorage.setItem('e2e_logged_out', '1'));
 
     await page.goto('/compte');
     await page.getByTestId('account-logout').click();
     await expect(page).toHaveURL(/\/login/);
-    expect(await page.evaluate(() => localStorage.getItem('gaston.feuille.derniere'))).toBeNull();
+    expect(await kept()).toEqual([null, null, null]);
     expect(await page.evaluate(() => localStorage.getItem('auth_token'))).toBeNull();
   });
 });

@@ -2,6 +2,7 @@ import React from "react";
 import BottomSheet from "./BottomSheet";
 import Segmented from "./Segmented";
 import type {
+    FeedingScreen,
     GroupBy,
     SheetSettings,
     SortBy,
@@ -56,6 +57,17 @@ const SettingsSheet: React.FC<SettingsSheetProps> = ({
             personnes du foyer.
         </p>
 
+        <h3 className="mb-1 mt-4 text-base font-bold">Mon écran des repas</h3>
+        <Segmented<FeedingScreen>
+            label="Écran des repas"
+            value={settings.screen}
+            onChange={(screen) => onChange({ screen })}
+            options={[
+                { value: "sheet", label: "La feuille", testId: "screen-sheet" },
+                { value: "dashboard", label: "Par animal", testId: "screen-dashboard" },
+            ]}
+        />
+
         <h3 className="mb-1 mt-4 text-base font-bold">Ranger la feuille</h3>
         <Segmented<GroupBy>
             label="Regroupement"
@@ -93,6 +105,12 @@ const SettingsSheet: React.FC<SettingsSheetProps> = ({
         />
 
         <div className="mt-4 divide-y divide-feuille-line border-y border-feuille-line">
+            <Toggle
+                label="Réunir les animaux qui ont le même menu"
+                checked={settings.merge_same_menu}
+                onChange={(merge_same_menu) => onChange({ merge_same_menu })}
+                testId="toggle-merge"
+            />
             <Toggle
                 label="Afficher les totaux du jour"
                 checked={settings.show_totals}

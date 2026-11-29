@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { api, line, openAs, resetDemo, sheetReady } from '../support/demo';
+import { api, line, lineOf, openAs, resetDemo, sheetOf, sheetReady, totalOf } from '../support/demo';
 
 test.describe('Phase 2 : coches et modifications sans réseau', () => {
   test.beforeEach(() => resetDemo());
@@ -13,6 +13,7 @@ test.describe('Phase 2 : coches et modifications sans réseau', () => {
     await page.reload();
     await sheetReady(page);
 
+    await page.getByTestId('slot-morning').click();
     await context.setOffline(true);
     await line(page, 'Pablo').getByTestId('line-quantity').click();
     await page.getByTestId('pad-step--10').click();
@@ -21,23 +22,28 @@ test.describe('Phase 2 : coches et modifications sans réseau', () => {
 
     await expect(line(page, 'Pablo').getByTestId('line-quantity')).toContainText('2 × 390 g');
     await expect(line(page, 'Pablo').getByTestId('line-waiting')).toHaveText('en attente');
-    await expect(page.getByTestId('total-dur')).toHaveText('1160 g');
+    await expect(page.getByTestId('total-croquettes')).toHaveText('1160 g');
     await expect(page.getByTestId('sheet-offline')).toContainText('2 changements en attente d\'envoi');
 
     // Rien n'est encore arrivé au serveur.
-    const before = await api<{ totals: { dur: number } }>('alex', 'GET', '/sheet');
-    expect(before.body.totals.dur).toBe(1180);
+    expect(totalOf(await sheetOf('alex'), 'croquettes')).toBe(1180);
 
     await context.setOffline(false);
     await page.evaluate(() => window.dispatchEvent(new Event('online')));
     await expect(page.getByTestId('sheet-offline')).toHaveCount(0);
     await expect(line(page, 'Pablo').getByTestId('line-waiting')).toHaveCount(0);
 
-    const after = await api<{ totals: { dur: number }; lines: Array<{ id: number; label: string; meals: Array<{ check: unknown }> }> }>('alex', 'GET', '/sheet');
-    expect(after.body.totals.dur).toBe(1160);
-    const pablo = after.body.lines.find((item) => item.label === 'Pablo')!;
-    const changes = await api<{ changes: Array<{ field: string }> }>('alex', 'GET', `/sheet/lines/${pablo.id}/changes`);
-    expect(changes.body.changes.filter((change) => change.field === 'quantity_per_meal')).toHaveLength(1);
-    expect(after.body.lines.flatMap((item) => item.meals).filter((meal) => meal.check)).toHaveLength(1);
+    const after = await sheetOf('alex');
+    expect(totalOf(after, 'croquettes')).toBe(1160);
+    const pablo = lineOf(after, 'Pablo');
+    expect(pablo.meals.map((meal) => meal.quantity)).toEqual([390, 390]);
+
+    // Une seule modification par menu (matin, soir), et une seule coche : rien n'est parti deux fois.
+    const query = pablo.schedule_ids.map((id) => `schedule_ids[]=${id}`).join('&');
+    const changes = await api<{ changes: Array<{ field: string; meal_slot: string; new_value: string }> }>('alex', 'GET', `/feeding/schedules/changes?${query}`);
+    const quantities = changes.body.changes.filter((change) => change.field === 'quantity');
+    expect(quantities.map((change) => change.meal_slot).sort()).toEqual(['evening', 'morning']);
+    const checked = after.lines.flatMap((item) => item.meals.filter((meal) => meal.check).map((meal) => `${item.label} ${meal.slot} ${meal.done}/${meal.total}`));
+    expect(checked).toEqual(['Athos morning 1/1']);
   });
 });

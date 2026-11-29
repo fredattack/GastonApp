@@ -1,13 +1,13 @@
 import { test, expect } from '@playwright/test';
-import { api, capture, expectNoHorizontalOverflow, legibilityProblems, openAs, resetDemo } from '../support/demo';
+import { api, capture, expectNoHorizontalOverflow, houseDay, legibilityProblems, markMeal, markWholeDay, openAs, resetDemo, sheetOf, shownSlot } from '../support/demo';
 
 test.describe('Phase 3 : captures', () => {
   test.beforeEach(() => resetDemo());
 
   test('le mode mur', async ({ page, browser }, testInfo) => {
-    const sheet = await api<{ lines: Array<{ id: number; label: string }> }>('alex', 'GET', '/sheet');
-    for (const label of ['Pepper & Salt', 'Marley', 'Lewis']) {
-      await api('alex', 'POST', '/sheet/checks', { line_id: sheet.body.lines.find((item) => item.label === label)!.id, meal: 1 });
+    const slot = shownSlot(await sheetOf('alex'));
+    for (const label of ['Pepper & Salt', 'Marley', 'Pablo']) {
+      await markMeal('alex', label, slot);
     }
     await openAs(page, 'camille', '/mur');
     await expect(page.getByTestId('wall-page')).toHaveAttribute('data-status', 'ready');
@@ -52,7 +52,7 @@ test.describe('Phase 3 : captures', () => {
     expect(await legibilityProblems(sitter)).toEqual([]);
 
     await page.goto('/');
-    await page.getByTestId('slot-matin').click();
+    await page.getByTestId('slot-morning').click();
     await expect(page.locator('[data-label="Marley"]').getByTestId('line-done')).toContainText('La voisine');
     await capture(page, testInfo, 'phase-3/gardien', '5-coche-du-gardien-vue-par-le-foyer');
 
@@ -64,15 +64,9 @@ test.describe('Phase 3 : captures', () => {
   });
 
   test('historique et réserves', async ({ page }, testInfo) => {
-    const day = (back: number) => new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Brussels' }).format(new Date(Date.now() - back * 24 * 3600 * 1000));
-    const sheet = await api<{ lines: Array<{ id: number; meals_per_day: number }> }>('alex', 'GET', '/sheet');
-    for (const item of sheet.body.lines) {
-      for (let meal = 1; meal <= item.meals_per_day; meal += 1) {
-        await api('alex', 'POST', '/sheet/checks', { line_id: item.id, meal, date: day(1) });
-      }
-    }
-    await api('camille', 'POST', '/sheet/checks', { line_id: sheet.body.lines[0].id, meal: 1 });
-    await api('camille', 'PUT', '/sheet/stock', { food_type: 'dur', quantity: 12500 });
+    await markWholeDay('alex', houseDay(1));
+    await markMeal('camille', 'Pepper & Salt', 'morning');
+    await api('camille', 'PUT', '/feeding/stock', { food_type: 'Croquettes', quantity: 12500 });
 
     await openAs(page, 'camille', '/historique');
     await expect(page.getByTestId('history-days')).toBeVisible();

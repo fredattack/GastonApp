@@ -1,30 +1,54 @@
-import { ClipboardText, DotsThreeCircle } from "@phosphor-icons/react";
+import {
+    CalendarBlank,
+    DotsThreeCircle,
+    ForkKnife,
+    Heartbeat,
+    Microphone,
+    PawPrint,
+} from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 
 export interface NavItem {
     path: string;
     icon: Icon;
-    labelKey: string;
     label: string;
     testId: string;
+    featured?: boolean;
+    longLabel?: string;
 }
 
 /**
- * Navigation réduite à l'essentiel : la feuille, et tout le reste derrière « Plus ».
+ * Les entrées directes, dans l'ordre d'affichage. L'entrée « featured » (l'assistant vocal)
+ * est le bouton rond au centre de la barre du bas.
  */
 export const NAV_ITEMS: NavItem[] = [
+    { path: "/", icon: ForkKnife, label: "Repas", testId: "repas" },
     {
-        path: "/",
-        icon: ClipboardText,
-        labelKey: "nav.sheet",
-        label: "La feuille",
-        testId: "feuille",
+        path: "/content/pets",
+        icon: PawPrint,
+        label: "Animaux",
+        testId: "animaux",
     },
     {
-        path: "/plus",
-        icon: DotsThreeCircle,
-        labelKey: "nav.more",
-        label: "Plus",
-        testId: "plus",
+        path: "/ai-assistant",
+        icon: Microphone,
+        label: "Assistant",
+        longLabel: "Assistant vocal",
+        testId: "assistant",
+        featured: true,
     },
+    {
+        path: "/calendar",
+        icon: CalendarBlank,
+        label: "Agenda",
+        testId: "agenda",
+    },
+    {
+        path: "/tableau-de-bord",
+        icon: Heartbeat,
+        label: "Santé",
+        testId: "sante",
+    },
+    { path: "/plus", icon: DotsThreeCircle, label: "Plus", testId: "plus" },
 ];
+

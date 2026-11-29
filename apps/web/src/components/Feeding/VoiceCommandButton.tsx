@@ -57,7 +57,7 @@ const VoiceCommandButton: React.FC<VoiceCommandButtonProps> = ({
                     description: "",
                     confidenceScore: 0,
                     message:
-                        "Impossible de traiter la commande. Veuillez reessayer.",
+                        "Impossible de traiter la commande. Veuillez réessayer.",
                 });
                 setButtonState("error");
                 setTimeout(() => setButtonState("idle"), 2000);
@@ -128,7 +128,7 @@ const VoiceCommandButton: React.FC<VoiceCommandButtonProps> = ({
             ? "bg-red-500 hover:bg-red-600 text-white shadow-lg shadow-red-500/40"
             : buttonState === "error"
               ? "bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400"
-              : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700",
+              : "bg-feuille-sauge text-white hover:opacity-90",
     ]
         .filter(Boolean)
         .join(" ");
@@ -141,7 +141,7 @@ const VoiceCommandButton: React.FC<VoiceCommandButtonProps> = ({
             disabled={isDisabled}
             aria-label={
                 buttonState === "recording"
-                    ? "Arreter l'enregistrement"
+                    ? "Arrêter l'enregistrement"
                     : buttonState === "processing"
                       ? "Traitement en cours"
                       : "Commande vocale"
@@ -156,15 +156,16 @@ const VoiceCommandButton: React.FC<VoiceCommandButtonProps> = ({
 
             {buttonState === "processing" ? (
                 <SpinnerGap
-                    size={16}
+                    size={22}
                     className="animate-spin"
                     aria-hidden="true"
                 />
             ) : buttonState === "error" ? (
-                <MicrophoneSlash size={16} aria-hidden="true" />
+                <MicrophoneSlash size={22} aria-hidden="true" />
             ) : (
                 <Microphone
-                    size={16}
+                    size={22}
+                    weight="fill"
                     className={`relative ${buttonState === "recording" ? "text-white" : ""}`}
                     aria-hidden="true"
                 />

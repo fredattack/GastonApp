@@ -136,7 +136,16 @@ const useConversations = (): UseConversationsReturn => {
     const refreshConversations = useCallback(async () => {
         conversationService.invalidateCache();
         const loaded = await conversationService.getAll();
-        setConversations(loaded);
+        // Les messages déjà à l'écran sont gardés tant que le serveur n'en connaît pas davantage :
+        // une réponse arrivée pendant l'enregistrement de la précédente ne doit pas disparaître.
+        setConversations((previous) =>
+            loaded.map((fresh) => {
+                const shown = previous.find((item) => item.id === fresh.id);
+                return shown && shown.messages.length >= fresh.messages.length
+                    ? { ...fresh, messages: shown.messages }
+                    : fresh;
+            }),
+        );
     }, []);
 
     return {

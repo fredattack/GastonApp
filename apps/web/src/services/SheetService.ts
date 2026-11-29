@@ -1,107 +1,73 @@
 import axiosClient from "../providers/apiClientProvider/axiosClient";
 import type {
-    LineChange,
-    LineDraft,
+    MenuChange,
+    MenuPayload,
     Sheet,
-    SheetCheck,
-    SheetLine,
     SheetSettings,
-    SheetTotals,
 } from "../types/sheet";
 
-interface LineResponse {
-    line: SheetLine;
-    totals: SheetTotals;
-}
-
-/** Accès à l'API de la feuille de nourrissage du foyer. */
+/**
+ * Accès à la feuille de nourrissage : une vue des menus du foyer.
+ * Toutes les écritures passent par l'API des menus et des repas.
+ */
 export const sheetService = {
     async getSheet(date?: string): Promise<Sheet> {
-        const response = await axiosClient.get<Sheet>("/sheet", {
+        const response = await axiosClient.get<Sheet>("/feeding/sheet", {
             params: date ? { date } : undefined,
         });
         return response.data;
     },
 
-    async createLine(draft: LineDraft): Promise<LineResponse> {
-        const response = await axiosClient.post<LineResponse>(
-            "/sheet/lines",
-            draft,
-        );
-        return response.data;
-    },
-
-    async updateLine(
-        id: number,
-        patch: Partial<LineDraft> & { is_active?: boolean },
-    ): Promise<LineResponse> {
-        const response = await axiosClient.patch<LineResponse>(
-            `/sheet/lines/${id}`,
-            patch,
-        );
-        return response.data;
-    },
-
-    async removeLine(id: number): Promise<void> {
-        await axiosClient.delete(`/sheet/lines/${id}`);
-    },
-
-    async restoreLine(id: number): Promise<LineResponse> {
-        const response = await axiosClient.post<LineResponse>(
-            `/sheet/lines/${id}/restore`,
-        );
-        return response.data;
-    },
-
-    async reorder(ids: number[]): Promise<Sheet> {
-        const response = await axiosClient.put<Sheet>("/sheet/order", { ids });
-        return response.data;
+    async saveMenu(payload: MenuPayload): Promise<void> {
+        await axiosClient.put("/feeding/menus", payload);
     },
 
     async check(payload: {
-        line_id: number;
-        meal: number;
+        schedule_ids: number[];
         date: string;
-        checked_at: string;
-    }): Promise<{ check: SheetCheck }> {
-        const response = await axiosClient.post<{ check: SheetCheck }>(
-            "/sheet/checks",
-            payload,
-        );
-        return response.data;
+        fed_at?: string;
+    }): Promise<void> {
+        await axiosClient.post("/feeding/mark-batch", payload);
     },
 
     async uncheck(payload: {
-        line_id: number;
-        meal: number;
+        schedule_ids: number[];
         date: string;
     }): Promise<void> {
-        await axiosClient.delete("/sheet/checks", { data: payload });
+        await axiosClient.post("/feeding/undo-mark", payload);
     },
 
-    async checkSlot(slot: string): Promise<Sheet> {
-        const response = await axiosClient.post<Sheet>("/sheet/checks/slot", {
-            slot,
-            with_daily: true,
-        });
-        return response.data;
-    },
-
-    async changes(lineId: number): Promise<LineChange[]> {
-        const response = await axiosClient.get<{ changes: LineChange[] }>(
-            `/sheet/lines/${lineId}/changes`,
+    async changes(scheduleIds: number[]): Promise<MenuChange[]> {
+        const response = await axiosClient.get<{ changes: MenuChange[] }>(
+            "/feeding/schedules/changes",
+            { params: { schedule_ids: scheduleIds } },
         );
         return response.data.changes;
+    },
+
+    async getSettings(): Promise<SheetSettings> {
+        const response = await axiosClient.get<SheetSettings>("/feeding/settings");
+        return response.data;
     },
 
     async updateSettings(
         settings: Partial<SheetSettings>,
     ): Promise<SheetSettings> {
         const response = await axiosClient.put<SheetSettings>(
-            "/sheet/settings",
+            "/feeding/settings",
             settings,
         );
         return response.data;
+    },
+
+    async createPet(name: string, species: string): Promise<number> {
+        const response = await axiosClient.post("/pets", {
+            name,
+            species,
+            is_active: true,
+        });
+        const body = response.data as { data?: { id: number }; id?: number };
+        return (body.data?.id ?? body.id) as number;
     },
 };
 

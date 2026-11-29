@@ -1,5 +1,4 @@
 import React, { useCallback, useState } from "react";
-import { useSearchParams } from "react-router-dom";
 import { FeedingProvider, useFeeding } from "../../../contexts/FeedingContext";
 import { useFeedingDashboard } from "../../../hooks/useFeedingDashboard";
 import FeedingSlotTabs from "../../../components/Feeding/FeedingSlotTabs";
@@ -15,7 +14,14 @@ interface SelectedPet {
     petSpecies: string;
 }
 
-const FeedingDashboardContent: React.FC = () => {
+interface FeedingDashboardProps {
+    /** Bouton supplémentaire dans l'en-tête, à côté du micro. */
+    headerAction?: React.ReactNode;
+}
+
+const FeedingDashboardContent: React.FC<FeedingDashboardProps> = ({
+    headerAction,
+}) => {
     const {
         isLoading,
         activeSlot,
@@ -63,9 +69,6 @@ const FeedingDashboardContent: React.FC = () => {
             markBatchDone(allPendingIds);
         }
     }, [speciesGroups, markBatchDone]);
-
-    const [searchParams] = useSearchParams();
-    const showVoice = searchParams.get("micro") === "1";
 
     const handleVoiceCommandResult = useCallback(
         async (result: VoiceCommandResult) => {
@@ -144,13 +147,12 @@ const FeedingDashboardContent: React.FC = () => {
                     </p>
                 </div>
 
-                {showVoice && (
-                    <div className="flex-shrink-0 mt-1">
-                        <VoiceCommandButton
-                            onCommandResult={handleVoiceCommandResult}
-                        />
-                    </div>
-                )}
+                <div className="flex flex-shrink-0 items-center gap-2" data-testid="feeding-voice">
+                    <VoiceCommandButton
+                        onCommandResult={handleVoiceCommandResult}
+                    />
+                    {headerAction}
+                </div>
             </div>
 
             {/* Smart suggestion */}
@@ -244,10 +246,12 @@ const FeedingDashboardContent: React.FC = () => {
     );
 };
 
-const FeedingDashboardPage: React.FC = () => {
+const FeedingDashboardPage: React.FC<FeedingDashboardProps> = ({
+    headerAction,
+}) => {
     return (
         <FeedingProvider>
-            <FeedingDashboardContent />
+            <FeedingDashboardContent headerAction={headerAction} />
         </FeedingProvider>
     );
 };

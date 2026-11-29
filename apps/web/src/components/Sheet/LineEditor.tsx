@@ -1,21 +1,18 @@
 import React, { useEffect, useState } from "react";
-import {
-    ArrowDown,
-    ArrowUp,
-    Pause,
-    Play,
-    Trash,
-} from "@phosphor-icons/react";
+import { ArrowDown, ArrowUp, Pause, Play } from "@phosphor-icons/react";
 import BottomSheet from "./BottomSheet";
-import Segmented from "./Segmented";
 import type {
-    FoodType,
-    LineChange,
-    LineDraft,
+    MealSlot,
+    MenuChange,
+    MenuDraft,
     SheetLine,
+    SheetPet,
 } from "../../types/sheet";
 import {
-    FOOD_LABELS,
+    COMMON_FOODS,
+    MEAL_SLOTS,
+    SLOT_LABELS,
+    foodKey,
     formatDay,
     formatGrams,
     formatTime,
@@ -23,43 +20,57 @@ import {
     parseGrams,
 } from "../../utils/sheet";
 
+export interface NewPet {
+    name: string;
+    species: string;
+}
+
 interface LineEditorProps {
-    /** Ligne à modifier ; absente pour une nouvelle ligne. */
+    /** Ligne à modifier ; absente pour un nouveau menu. */
     line?: SheetLine;
+    /** Les animaux du foyer. */
+    pets: SheetPet[];
     canMoveUp?: boolean;
     canMoveDown?: boolean;
     onClose: () => void;
-    onSave: (draft: LineDraft) => void;
+    onSave: (draft: MenuDraft, newPet?: NewPet) => void;
     onMove?: (direction: -1 | 1) => void;
     onToggleActive?: () => void;
-    onRemove?: () => void;
-    loadChanges?: (lineId: number) => Promise<LineChange[]>;
+    loadChanges?: (scheduleIds: number[]) => Promise<MenuChange[]>;
 }
 
 const FIELD_LABELS: Record<string, string> = {
-    label: "Nom",
-    meals_per_day: "Repas par jour",
-    quantity_per_meal: "Quantité par repas",
-    food_type: "Type",
-    note: "Note",
+    quantity: "Quantité",
+    food_type: "Aliment",
+    notes: "Note",
+    unit: "Unité",
+    meal_slot: "Repas",
 };
 
-const describeChange = (change: LineChange): string => {
-    if (change.field === "created") return "Ligne ajoutée";
-    if (change.field === "removed") return "Ligne retirée";
-    if (change.field === "restored") return "Ligne remise";
+const SPECIES = [
+    { value: "dog", label: "Chien" },
+    { value: "cat", label: "Chat" },
+    { value: "other", label: "Autre" },
+];
+
+const describeChange = (change: MenuChange): string => {
+    const meal = change.meal_slot
+        ? ` (${SLOT_LABELS[change.meal_slot].toLowerCase()})`
+        : "";
+    if (change.field === "created") {
+        return `Menu créé${meal} : ${change.new_value ?? ""}`;
+    }
     if (change.field === "is_active") {
-        return change.new_value === "1" ? "Ligne reprise" : "Ligne suspendue";
+        return change.new_value === "1"
+            ? `Menu repris${meal}`
+            : `Menu suspendu${meal}`;
     }
     const show = (value: string | null): string => {
         if (value === null || value === "") return "rien";
-        if (change.field === "quantity_per_meal") return formatGrams(Number(value));
-        if (change.field === "food_type") {
-            return FOOD_LABELS[value as FoodType]?.short ?? value;
-        }
+        if (change.field === "quantity") return formatGrams(Number(value));
         return value;
     };
-    return `${FIELD_LABELS[change.field] ?? change.field} : ${show(change.old_value)} → ${show(change.new_value)}`;
+    return `${FIELD_LABELS[change.field] ?? change.field}${meal} : ${show(change.old_value)} → ${show(change.new_value)}`;
 };
 
 const inputClass =
@@ -68,32 +79,54 @@ const inputClass =
 const actionClass =
     "flex min-h-[48px] items-center justify-center gap-2 rounded-xl border-2 border-feuille-line px-3 text-base font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-sauge disabled:opacity-40";
 
-/** Ajouter une ligne, ou modifier, déplacer, suspendre, retirer une ligne existante. */
+const chipClass = (on: boolean): string =>
+    `min-h-[44px] rounded-full border-2 px-3.5 text-base font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-sauge focus-visible:ring-offset-1 ${
+        on
+            ? "border-feuille-sauge bg-feuille-sauge text-white"
+            : "border-feuille-line bg-white text-feuille-ink"
+    }`;
+
+/**
+ * Ajouter ou modifier un menu depuis la feuille : quels animaux, à quels repas,
+ * combien, de quoi. Ce sont les menus eux-mêmes qui sont écrits.
+ */
 const LineEditor: React.FC<LineEditorProps> = ({
     line,
+    pets,
     canMoveUp,
     canMoveDown,
     onClose,
     onSave,
     onMove,
     onToggleActive,
-    onRemove,
     loadChanges,
 }) => {
-    const [label, setLabel] = useState(line?.label ?? "");
-    const [meals, setMeals] = useState(line?.meals_per_day ?? 2);
-    const [grams, setGrams] = useState(
-        line ? gramsToText(line.quantity_per_meal) : "",
+    const [petIds, setPetIds] = useState<number[]>(line?.pet_ids ?? []);
+    const [newName, setNewName] = useState("");
+    const [newSpecies, setNewSpecies] = useState("dog");
+    const [adding, setAdding] = useState(!line && pets.length === 0);
+    const [slots, setSlots] = useState<MealSlot[]>(
+        line ? line.meals.map((meal) => meal.slot) : ["morning", "evening"],
     );
-    const [type, setType] = useState<FoodType>(line?.food_type ?? "dur");
+    const [grams, setGrams] = useState(
+        line
+            ? gramsToText(line.quantity_per_meal ?? line.meals[0]?.quantity ?? 0)
+            : "",
+    );
+    const known = line
+        ? COMMON_FOODS.find((food) => foodKey(food) === line.food_key)
+        : COMMON_FOODS[0];
+    const [food, setFood] = useState<string>(known ?? "");
+    const [otherFood, setOtherFood] = useState(known ? "" : (line?.food_type ?? ""));
     const [note, setNote] = useState(line?.note ?? "");
     const [tried, setTried] = useState(false);
-    const [changes, setChanges] = useState<LineChange[] | null>(null);
+    const [changes, setChanges] = useState<MenuChange[] | null>(null);
 
     useEffect(() => {
         let alive = true;
-        if (line && loadChanges) {
-            loadChanges(line.id)
+        const ids = line?.schedule_ids ?? [];
+        if (line && loadChanges && ids.length > 0) {
+            loadChanges(ids)
                 .then((items) => alive && setChanges(items))
                 .catch(() => alive && setChanges([]));
         }
@@ -102,69 +135,141 @@ const LineEditor: React.FC<LineEditorProps> = ({
         };
     }, [line, loadChanges]);
 
+    const toggle = <T,>(list: T[], value: T): T[] =>
+        list.includes(value)
+            ? list.filter((item) => item !== value)
+            : [...list, value];
+
     const quantity = parseGrams(grams);
-    const labelError = label.trim() === "" ? "Indiquez qui mange." : null;
-    const gramsError =
-        quantity === null ? "Indiquez les grammes par repas." : null;
+    const foodType = (food === "" ? otherFood : food).trim();
+    const typedPet = adding && newName.trim() !== "";
+    const petCount = petIds.length + (typedPet ? 1 : 0);
+    const petsError = petCount === 0 ? "Indiquez qui mange." : null;
+    const slotsError = slots.length === 0 ? "Choisissez au moins un repas." : null;
+    const gramsError = quantity === null ? "Indiquez les grammes par repas." : null;
+    const foodError = foodType === "" ? "Indiquez l'aliment." : null;
 
     const submit = (event: React.FormEvent) => {
         event.preventDefault();
         setTried(true);
-        if (labelError || quantity === null) return;
-        onSave({
-            label: label.trim(),
-            meals_per_day: meals,
-            quantity_per_meal: quantity,
-            food_type: type,
-            note: note.trim() === "" ? null : note.trim(),
-        });
+        if (petsError || slotsError || foodError || quantity === null) return;
+        onSave(
+            {
+                pet_ids: petIds,
+                meal_slots: MEAL_SLOTS.filter((slot) => slots.includes(slot)),
+                food_type: foodType,
+                quantity_per_meal: quantity,
+                note: note.trim() === "" ? null : note.trim(),
+            },
+            typedPet ? { name: newName.trim(), species: newSpecies } : undefined,
+        );
         onClose();
     };
 
+    const error = (message: string | null) =>
+        tried &&
+        message && (
+            <span className="mt-1 block text-base font-semibold text-feuille-danger">
+                {message}
+            </span>
+        );
+
     return (
         <BottomSheet
-            title={line ? "Modifier la ligne" : "Ajouter une ligne"}
+            title={line ? "Modifier le menu" : "Ajouter un menu"}
             onClose={onClose}
             testId="line-editor"
         >
             <form onSubmit={submit} noValidate className="space-y-3 pt-1">
-                <label className="block text-base font-semibold">
-                    Qui mange ?
-                    <input
-                        className={inputClass}
-                        value={label}
-                        onChange={(event) => setLabel(event.target.value)}
-                        placeholder="Marley, 8 chats…"
-                        maxLength={120}
-                        autoComplete="off"
-                        data-testid="editor-label"
-                        aria-invalid={tried && !!labelError}
-                    />
-                    {tried && labelError && (
-                        <span className="mt-1 block text-base font-semibold text-feuille-danger">
-                            {labelError}
-                        </span>
+                <div>
+                    <span className="mb-1 block text-base font-semibold">
+                        Qui mange ?
+                    </span>
+                    <div className="flex flex-wrap gap-1.5" data-testid="editor-pets">
+                        {pets.map((pet) => (
+                            <button
+                                key={pet.id}
+                                type="button"
+                                aria-pressed={petIds.includes(pet.id)}
+                                data-testid={`editor-pet-${pet.id}`}
+                                data-pet={pet.name}
+                                onClick={() => setPetIds(toggle(petIds, pet.id))}
+                                className={chipClass(petIds.includes(pet.id))}
+                            >
+                                {pet.name}
+                            </button>
+                        ))}
+                        {!line && (
+                            <button
+                                type="button"
+                                aria-pressed={adding}
+                                data-testid="editor-new-pet"
+                                onClick={() => setAdding(!adding)}
+                                className={`${chipClass(adding)} border-dashed`}
+                            >
+                                Nouvel animal
+                            </button>
+                        )}
+                    </div>
+                    {adding && (
+                        <div className="mt-2 flex gap-2">
+                            <label className="min-w-0 flex-1 text-base font-semibold">
+                                <span className="sr-only">Nom du nouvel animal</span>
+                                <input
+                                    className={`${inputClass} mt-0`}
+                                    value={newName}
+                                    onChange={(event) => setNewName(event.target.value)}
+                                    placeholder="Son nom"
+                                    maxLength={120}
+                                    autoComplete="off"
+                                    data-testid="editor-new-pet-name"
+                                />
+                            </label>
+                            <label className="text-base font-semibold">
+                                <span className="sr-only">Espèce</span>
+                                <select
+                                    className={`${inputClass} mt-0`}
+                                    value={newSpecies}
+                                    onChange={(event) => setNewSpecies(event.target.value)}
+                                    data-testid="editor-new-pet-species"
+                                >
+                                    {SPECIES.map((species) => (
+                                        <option key={species.value} value={species.value}>
+                                            {species.label}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                        </div>
                     )}
-                </label>
+                    {error(petsError)}
+                </div>
 
                 <div>
                     <span className="mb-1 block text-base font-semibold">
-                        Combien de repas par jour ?
+                        À quels repas ?
                     </span>
-                    <Segmented
-                        label="Repas par jour"
-                        value={meals}
-                        onChange={setMeals}
-                        options={[1, 2, 3].map((count) => ({
-                            value: count,
-                            label: `${count} repas`,
-                            testId: `editor-meals-${count}`,
-                        }))}
-                    />
+                    <div className="flex gap-1.5" role="group" aria-label="Repas">
+                        {MEAL_SLOTS.map((slot) => (
+                            <button
+                                key={slot}
+                                type="button"
+                                aria-pressed={slots.includes(slot)}
+                                data-testid={`editor-slot-${slot}`}
+                                onClick={() => setSlots(toggle(slots, slot))}
+                                className={`${chipClass(slots.includes(slot))} flex-1`}
+                            >
+                                {SLOT_LABELS[slot]}
+                            </button>
+                        ))}
+                    </div>
+                    {error(slotsError)}
                 </div>
 
                 <label className="block text-base font-semibold">
-                    Grammes par repas
+                    {petCount > 1
+                        ? "Grammes par repas, pour tout le groupe"
+                        : "Grammes par repas"}
                     <input
                         className={inputClass}
                         value={grams}
@@ -177,34 +282,51 @@ const LineEditor: React.FC<LineEditorProps> = ({
                         data-testid="editor-grams"
                         aria-invalid={tried && !!gramsError}
                     />
-                    {tried && gramsError && (
-                        <span className="mt-1 block text-base font-semibold text-feuille-danger">
-                            {gramsError}
-                        </span>
-                    )}
+                    {error(gramsError)}
                 </label>
 
                 <div>
                     <span className="mb-1 block text-base font-semibold">
                         Quel aliment ?
                     </span>
-                    <Segmented<FoodType>
-                        label="Type d'aliment"
-                        value={type}
-                        onChange={setType}
-                        options={[
-                            {
-                                value: "dur",
-                                label: "Dur (croquettes)",
-                                testId: "editor-type-dur",
-                            },
-                            {
-                                value: "mou",
-                                label: "Mou (pâtée)",
-                                testId: "editor-type-mou",
-                            },
-                        ]}
-                    />
+                    <div className="flex flex-wrap gap-1.5" role="group" aria-label="Aliment">
+                        {COMMON_FOODS.map((name) => (
+                            <button
+                                key={name}
+                                type="button"
+                                aria-pressed={food === name}
+                                data-testid={`editor-food-${foodKey(name)}`}
+                                onClick={() => setFood(name)}
+                                className={chipClass(food === name)}
+                            >
+                                {name}
+                            </button>
+                        ))}
+                        <button
+                            type="button"
+                            aria-pressed={food === ""}
+                            data-testid="editor-food-other"
+                            onClick={() => setFood("")}
+                            className={chipClass(food === "")}
+                        >
+                            Autre
+                        </button>
+                    </div>
+                    {food === "" && (
+                        <label className="block text-base font-semibold">
+                            <span className="sr-only">Nom de l'aliment</span>
+                            <input
+                                className={inputClass}
+                                value={otherFood}
+                                onChange={(event) => setOtherFood(event.target.value)}
+                                placeholder="Thon, foin, viande crue…"
+                                maxLength={100}
+                                autoComplete="off"
+                                data-testid="editor-food-name"
+                            />
+                        </label>
+                    )}
+                    {error(foodError)}
                 </div>
 
                 <label className="block text-base font-semibold">
@@ -252,7 +374,7 @@ const LineEditor: React.FC<LineEditorProps> = ({
                         </button>
                         <button
                             type="button"
-                            className={actionClass}
+                            className={`${actionClass} col-span-2`}
                             data-testid="editor-suspend"
                             onClick={() => {
                                 onToggleActive?.();
@@ -262,23 +384,14 @@ const LineEditor: React.FC<LineEditorProps> = ({
                             {line.is_active ? (
                                 <>
                                     <Pause size={20} aria-hidden="true" /> Suspendre
+                                    ce menu
                                 </>
                             ) : (
                                 <>
                                     <Play size={20} aria-hidden="true" /> Reprendre
+                                    ce menu
                                 </>
                             )}
-                        </button>
-                        <button
-                            type="button"
-                            className={`${actionClass} border-feuille-danger text-feuille-danger`}
-                            data-testid="editor-remove"
-                            onClick={() => {
-                                onRemove?.();
-                                onClose();
-                            }}
-                        >
-                            <Trash size={20} aria-hidden="true" /> Retirer
                         </button>
                     </div>
 

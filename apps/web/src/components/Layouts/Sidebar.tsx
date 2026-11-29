@@ -1,4 +1,3 @@
-import { useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "react-redux";
 import { NavLink } from "react-router-dom";
 import { CaretDoubleLeft } from "@phosphor-icons/react";
@@ -11,7 +10,6 @@ const Sidebar = () => {
         (state: IRootState) => state.themeConfig.semidark,
     );
     const dispatch = useDispatch();
-    const { t } = useTranslation();
 
     return (
         <div className={semidark ? "dark" : ""}>
@@ -41,7 +39,7 @@ const Sidebar = () => {
                             type="button"
                             className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-800 dark:text-white transition-colors focus:outline-none focus:ring-2 focus:ring-primary"
                             onClick={() => dispatch(toggleSidebar())}
-                            aria-label="Reduire la barre de navigation"
+                            aria-label="Réduire la barre de navigation"
                         >
                             <CaretDoubleLeft
                                 size={20}
@@ -55,36 +53,42 @@ const Sidebar = () => {
                         <ul className="space-y-1" role="list">
                             {NAV_ITEMS.map((item) => {
                                 const IconComponent = item.icon;
+                                const label = item.longLabel ?? item.label;
+                                const idle = item.featured
+                                    ? "border border-feuille-sauge bg-feuille-sauge-soft font-semibold text-feuille-sauge hover:bg-feuille-sauge hover:text-white"
+                                    : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800";
                                 return (
                                     <li key={item.path}>
                                         <NavLink
                                             to={item.path}
                                             end={item.path === "/"}
+                                            data-testid={`sidebar-${item.testId}`}
+                                            data-featured={
+                                                item.featured ? "true" : undefined
+                                            }
                                             className={({ isActive }) =>
                                                 `flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 min-h-[44px] focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 dark:focus:ring-offset-gray-900 ${
                                                     isActive
                                                         ? "bg-feuille-sauge text-white"
-                                                        : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
+                                                        : idle
                                                 }`
                                             }
-                                            aria-label={t(item.labelKey, item.label)}
+                                            aria-label={label}
                                         >
                                             {({ isActive }) => (
                                                 <>
                                                     <IconComponent
                                                         size={22}
                                                         weight={
-                                                            isActive
-                                                                ? "bold"
+                                                            isActive ||
+                                                            item.featured
+                                                                ? "fill"
                                                                 : "regular"
                                                         }
                                                         aria-hidden="true"
                                                     />
                                                     <span className="font-medium">
-                                                        {t(
-                                                            item.labelKey,
-                                                            item.label,
-                                                        )}
+                                                        {label}
                                                     </span>
                                                 </>
                                             )}

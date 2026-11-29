@@ -33,8 +33,8 @@ const QUICK_ACTIONS: {
     {
         icon: CalendarPlus,
         variant: "mint",
-        labelKey: "Nouvel evenement",
-        descKey: "Planifier une activite",
+        labelKey: "Nouvel événement",
+        descKey: "Planifier une activité",
         route: "/calendar",
     },
     {
@@ -55,7 +55,7 @@ const QUICK_ACTIONS: {
         icon: ListBullets,
         variant: "yellow",
         labelKey: "Mes animaux",
-        descKey: "{{count}} enregistre(s)",
+        descKey: "{{count}} enregistré(s)",
         route: "/content/pets",
     },
 ];
@@ -158,10 +158,10 @@ const Index: React.FC = () => {
                         }}
                     >
                         {todayCount > 0
-                            ? t("{{count}} evenement(s) prevu(s) aujourd'hui", {
+                            ? t("{{count}} événement(s) prévu(s) aujourd'hui", {
                                   count: todayCount,
                               })
-                            : t("Tout est a jour")}
+                            : t("Tout est à jour")}
                     </p>
                 </div>
 
@@ -374,7 +374,9 @@ const Index: React.FC = () => {
                                                     "var(--font-size-body-s)",
                                             }}
                                         >
-                                            {pet.breed || pet.species}
+                                            {pet.breed ||
+                                                ({ dog: "Chien", cat: "Chat" } as Record<string, string>)[pet.species] ||
+                                                pet.species}
                                         </p>
                                     </div>
                                     <CaretRight
@@ -408,7 +410,7 @@ const Index: React.FC = () => {
                             marginBottom: "var(--spacing-16)",
                         }}
                     >
-                        {t("Evenements recents")}
+                        {t("Événements recents")}
                     </h2>
                     <div
                         style={{
@@ -540,7 +542,7 @@ const UpcomingEventsList: React.FC<{ events: EventFormData[]; isLoading: boolean
                     marginBottom: "var(--spacing-16)",
                 }}
             >
-                {t("Prochains evenements")}
+                {t("Prochains événements")}
             </h2>
             <div
                 style={{
@@ -560,7 +562,7 @@ const UpcomingEventsList: React.FC<{ events: EventFormData[]; isLoading: boolean
                 ) : upcomingEvents.length === 0 ? (
                     <div className="text-center py-8 text-gray-400">
                         <CalendarBlank size={40} weight="duotone" className="mx-auto mb-3" />
-                        <p className="text-sm">{t("Aucun evenement a venir")}</p>
+                        <p className="text-sm">{t("Aucun événement à venir")}</p>
                     </div>
                 ) : (
                     <div className="space-y-1">

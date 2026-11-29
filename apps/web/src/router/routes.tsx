@@ -5,6 +5,7 @@ import { AIAssistantProvider } from "../contexts/AIAssistantContext";
 import { AIBridgeProvider } from "../contexts/AIBridgeContext";
 
 const Index = lazy(() => import("../pages/Index"));
+const FeedingHome = lazy(() => import("../pages/Feeding/FeedingHome"));
 const SheetPage = lazy(() => import("../pages/Sheet/SheetPage"));
 const HouseholdPage = lazy(() => import("../pages/Household/HouseholdPage"));
 const JoinPage = lazy(() => import("../pages/Household/JoinPage"));
@@ -84,9 +85,21 @@ const routes = [
         ),
         layout: "blank",
     },
-    // la feuille : écran d'ouverture
+    // l'écran des repas choisi par la personne : la feuille, ou l'écran par animal
     {
         path: "/",
+        element: (
+            <ProtectedRoute>
+                <ErrorBoundary>
+                    <FeedingHome />
+                </ErrorBoundary>
+            </ProtectedRoute>
+        ),
+        layout: "shell",
+    },
+    // la feuille, quel que soit le choix
+    {
+        path: "/feuille",
         element: (
             <ProtectedRoute>
                 <ErrorBoundary>
@@ -96,7 +109,7 @@ const routes = [
         ),
         layout: "shell",
     },
-    // tout le reste est rangé derrière « Plus »
+    // ce qui sert moins souvent
     {
         path: "/plus",
         element: (
@@ -196,7 +209,7 @@ const routes = [
         ),
         layout: "shell",
     },
-    // ancien tableau de bord
+    // santé : alertes et suivi
     {
         path: "/tableau-de-bord",
         element: (
@@ -234,9 +247,9 @@ const routes = [
                 </AIBridgeProvider>
             </ProtectedRoute>
         ),
-        layout: "blank",
+        layout: "shell",
     },
-    // feeding dashboard
+    // les repas par animal, quel que soit le choix
     {
         path: "/feeding",
         element: (

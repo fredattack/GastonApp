@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Backspace } from "@phosphor-icons/react";
 import BottomSheet from "./BottomSheet";
-import Segmented from "./Segmented";
-import type { SheetLine } from "../../types/sheet";
+import type { MealSlot, SheetLine } from "../../types/sheet";
 import {
+    MEAL_SLOTS,
+    SLOT_LABELS,
     formatDay,
     formatGrams,
     gramsToText,
@@ -15,7 +16,7 @@ import {
 interface QuantityPadProps {
     line: SheetLine;
     onClose: () => void;
-    onSave: (patch: { quantity_per_meal: number; meals_per_day: number }) => void;
+    onSave: (patch: { quantity_per_meal: number; meal_slots: MealSlot[] }) => void;
 }
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ",", "0", "back"];
@@ -26,12 +27,22 @@ const STEPS = [-10, -5, 5, 10];
  * Pavé numérique intégré, sans clavier du téléphone.
  */
 const QuantityPad: React.FC<QuantityPadProps> = ({ line, onClose, onSave }) => {
-    const [text, setText] = useState(gramsToText(line.quantity_per_meal));
+    const [text, setText] = useState(
+        gramsToText(line.quantity_per_meal ?? line.meals[0]?.quantity ?? 0),
+    );
     const [fresh, setFresh] = useState(true);
-    const [meals, setMeals] = useState(line.meals_per_day);
+    const [slots, setSlots] = useState<MealSlot[]>(
+        line.meals.map((meal) => meal.slot),
+    );
+    const toggleSlot = (slot: MealSlot) =>
+        setSlots((current) =>
+            current.includes(slot)
+                ? current.filter((item) => item !== slot)
+                : MEAL_SLOTS.filter((item) => item === slot || current.includes(item)),
+        );
 
     const value = parseGrams(text);
-    const valid = value !== null;
+    const valid = value !== null && slots.length > 0;
 
     const press = useCallback(
         (key: string) => {
@@ -47,10 +58,10 @@ const QuantityPad: React.FC<QuantityPadProps> = ({ line, onClose, onSave }) => {
     };
 
     const save = useCallback(() => {
-        if (value === null) return;
-        onSave({ quantity_per_meal: value, meals_per_day: meals });
+        if (value === null || slots.length === 0) return;
+        onSave({ quantity_per_meal: value, meal_slots: slots });
         onClose();
-    }, [meals, onClose, onSave, value]);
+    }, [slots, onClose, onSave, value]);
 
     useEffect(() => {
         const onKey = (event: KeyboardEvent) => {
@@ -76,18 +87,35 @@ const QuantityPad: React.FC<QuantityPadProps> = ({ line, onClose, onSave }) => {
                 </p>
             )}
 
-            <div className="mt-3">
-                <Segmented
-                    label="Repas par jour"
-                    value={meals}
-                    onChange={setMeals}
-                    testId="pad-meals"
-                    options={[1, 2, 3].map((count) => ({
-                        value: count,
-                        label: `${count} repas`,
-                        testId: `pad-meals-${count}`,
-                    }))}
-                />
+            {line.quantity_per_meal === null && (
+                <p className="text-base text-feuille-muted" data-testid="pad-uneven">
+                    Les repas de cette ligne n'ont pas la même quantité. La
+                    nouvelle quantité vaudra pour chaque repas choisi.
+                </p>
+            )}
+
+            <div
+                className="mt-3 flex gap-1 rounded-2xl bg-feuille-bg p-1"
+                role="group"
+                aria-label="Repas concernés"
+                data-testid="pad-meals"
+            >
+                {MEAL_SLOTS.map((slot) => (
+                    <button
+                        key={slot}
+                        type="button"
+                        aria-pressed={slots.includes(slot)}
+                        data-testid={`pad-slot-${slot}`}
+                        onClick={() => toggleSlot(slot)}
+                        className={`min-h-[44px] flex-1 rounded-xl text-base font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-sauge ${
+                            slots.includes(slot)
+                                ? "bg-feuille-sauge text-white"
+                                : "text-feuille-muted"
+                        }`}
+                    >
+                        {SLOT_LABELS[slot]}
+                    </button>
+                ))}
             </div>
 
             <div
@@ -101,7 +129,7 @@ const QuantityPad: React.FC<QuantityPadProps> = ({ line, onClose, onSave }) => {
                     {text === "" ? "0" : text}
                 </span>
                 <span className="text-2xl font-semibold text-feuille-muted">
-                    g par repas
+                    {line.pet_ids.length > 1 ? "g par repas, en tout" : "g par repas"}
                 </span>
             </div>
 

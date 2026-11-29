@@ -21,7 +21,7 @@ test.describe('Phase 0 : captures', () => {
 
     await page.goto('/feeding');
     await page.waitForLoadState('networkidle');
-    await capture(page, testInfo, 'phase-0/navigation', 'ancien-suivi');
+    await capture(page, testInfo, 'phase-0/navigation', 'repas-par-animal');
     await expectNoHorizontalOverflow(page);
 
     await page.goto('/content/pets');

@@ -1,19 +1,16 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import {
-    PawPrint,
     Monitor,
     Suitcase,
     ClockCounterClockwise,
     Package,
     UsersThree,
     ForkKnife,
-    Calendar,
-    Sparkle,
     Microphone,
-    Heartbeat,
     SquaresFour,
     User,
+    IdentificationCard,
     CaretRight,
 } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
@@ -27,7 +24,7 @@ export interface PlusEntry {
 }
 
 /**
- * Tout ce qui ne sert pas au quotidien est rangé ici. Rien n'est supprimé.
+ * Ce qui n'est pas dans la barre de navigation. Aucune entrée ne double la barre.
  */
 export const PLUS_ENTRIES: PlusEntry[] = [
     {
@@ -67,45 +64,10 @@ export const PLUS_ENTRIES: PlusEntry[] = [
     },
     {
         to: "/feeding",
-        label: "Ancien suivi des repas",
-        hint: "L'écran précédent, par animal et par créneau",
+        label: "Repas par animal",
+        hint: "L'autre écran des repas, par animal et par créneau",
         icon: ForkKnife,
-        testId: "plus-ancien-suivi",
-    },
-    {
-        to: "/content/pets",
-        label: "Animaux",
-        hint: "Les fiches des animaux du foyer",
-        icon: PawPrint,
-        testId: "plus-animaux",
-    },
-    {
-        to: "/calendar",
-        label: "Calendrier",
-        hint: "Rendez-vous et événements",
-        icon: Calendar,
-        testId: "plus-calendrier",
-    },
-    {
-        to: "/tableau-de-bord",
-        label: "Santé et rappels",
-        hint: "Alertes de santé et événements récents",
-        icon: Heartbeat,
-        testId: "plus-sante",
-    },
-    {
-        to: "/ai-assistant",
-        label: "Assistant",
-        hint: "Poser une question ou dicter une demande",
-        icon: Sparkle,
-        testId: "plus-assistant",
-    },
-    {
-        to: "/feeding?micro=1",
-        label: "Commande vocale",
-        hint: "Dire « c'est fait » au micro",
-        icon: Microphone,
-        testId: "plus-micro",
+        testId: "plus-repas-par-animal",
     },
     {
         to: "/compte",
@@ -113,6 +75,13 @@ export const PLUS_ENTRIES: PlusEntry[] = [
         hint: "Se déconnecter, supprimer son compte",
         icon: User,
         testId: "plus-compte",
+    },
+    {
+        to: "/profile",
+        label: "Mon profil",
+        hint: "Nom, adresse e-mail, conditions et confidentialité",
+        icon: IdentificationCard,
+        testId: "plus-profil",
     },
     {
         to: "/components-showcase",

@@ -1,5 +1,5 @@
 import axiosClient from "../providers/apiClientProvider/axiosClient";
-import type { FoodType, SheetLine, SheetTotals } from "../types/sheet";
+import type { SheetLine, SheetTotals } from "../types/sheet";
 
 export interface SitterLink {
     id: number;
@@ -32,7 +32,8 @@ export interface HistoryDay {
 }
 
 export interface StockEstimate {
-    food_type: FoodType;
+    key: string;
+    food_type: string;
     daily: number;
     measured: number | null;
     measured_on: string | null;
@@ -59,21 +60,21 @@ export const comfortService = {
     async sitterSheet(token: string): Promise<SitterSheet> {
         return (await axiosClient.get<SitterSheet>(`/public/sheet/${token}`)).data;
     },
-    async sitterCheck(token: string, lineId: number, meal: number, done: boolean): Promise<SitterSheet> {
-        const payload = { line_id: lineId, meal };
+    async sitterCheck(token: string, scheduleIds: number[], done: boolean): Promise<SitterSheet> {
+        const payload = { schedule_ids: scheduleIds };
         const response = done
             ? await axiosClient.post<SitterSheet>(`/public/sheet/${token}/checks`, payload)
             : await axiosClient.delete<SitterSheet>(`/public/sheet/${token}/checks`, { data: payload });
         return response.data;
     },
     async history(days = 30): Promise<HistoryDay[]> {
-        return (await axiosClient.get<{ days: HistoryDay[] }>("/sheet/history", { params: { days } })).data.days;
+        return (await axiosClient.get<{ days: HistoryDay[] }>("/feeding/sheet/history", { params: { days } })).data.days;
     },
     async stock(): Promise<StockEstimate[]> {
-        return (await axiosClient.get<{ stock: StockEstimate[] }>("/sheet/stock")).data.stock;
+        return (await axiosClient.get<{ stock: StockEstimate[] }>("/feeding/stock")).data.stock;
     },
-    async setStock(foodType: FoodType, grams: number): Promise<StockEstimate[]> {
-        return (await axiosClient.put<{ stock: StockEstimate[] }>("/sheet/stock", { food_type: foodType, quantity: grams })).data.stock;
+    async setStock(foodType: string, grams: number): Promise<StockEstimate[]> {
+        return (await axiosClient.put<{ stock: StockEstimate[] }>("/feeding/stock", { food_type: foodType, quantity: grams })).data.stock;
     },
 };
 

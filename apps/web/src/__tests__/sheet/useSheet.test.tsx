@@ -1,19 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { makeSheet } from "./fixtures";
+import type { MenuPayload, Sheet } from "../../types/sheet";
+import { computeTotals } from "../../utils/sheet";
+import { IDS, makeLine, makeSheet, paperLines } from "./fixtures";
 
 const api = vi.hoisted(() => ({
     getSheet: vi.fn(),
-    updateLine: vi.fn(),
+    saveMenu: vi.fn(),
     check: vi.fn(),
     uncheck: vi.fn(),
-    createLine: vi.fn(),
-    removeLine: vi.fn(),
-    restoreLine: vi.fn(),
-    reorder: vi.fn(),
-    checkSlot: vi.fn(),
-    updateSettings: vi.fn(),
     changes: vi.fn(),
+    getSettings: vi.fn(),
+    updateSettings: vi.fn(),
+    createPet: vi.fn(),
 }));
 
 vi.mock("../../services/SheetService", () => ({
@@ -28,14 +27,55 @@ vi.mock("../../services/SheetService", () => ({
 // eslint-disable-next-line import/first
 import { useSheet } from "../../hooks/useSheet";
 // eslint-disable-next-line import/first
-import { loadQueue, saveCachedSheet } from "../../utils/sheetStore";
+import { loadCachedSheet, loadQueue, saveCachedSheet } from "../../utils/sheetStore";
+// eslint-disable-next-line import/first
+import { readFeedingScreen } from "../../utils/feedingScreen";
 
 const networkDown = () => Object.assign(new Error("Network Error"), { code: "ERR_NETWORK" });
 const refused = (message: string) =>
     Object.assign(new Error("422"), { response: { status: 422, data: { errors: { x: [message] } } } });
 
-const mount = () =>
-    renderHook(() => useSheet({ userName: "Alex", autoRefresh: false }));
+const mount = (date?: string) =>
+    renderHook(() => useSheet({ userName: "Alex", date, autoRefresh: false }));
+
+const ready = async (date?: string) => {
+    const hook = mount(date);
+    await waitFor(() => expect(hook.result.current.status).toBe("ready"));
+    return hook;
+};
+
+const same = (a: number[] = [], b: number[] = []): boolean =>
+    [...a].sort().join() === [...b].sort().join();
+
+/** Un serveur de menus tenu en mémoire : ce qui est enregistré se relit ensuite. */
+const serve = (initial: Sheet = makeSheet()) => {
+    const state = { sheet: initial };
+    api.getSheet.mockImplementation(async () => state.sheet);
+    api.saveMenu.mockImplementation(async (payload: MenuPayload) => {
+        const lines = state.sheet.lines.map((line) => {
+            if (!same(line.schedule_ids, payload.replaces)) return line;
+            const quantity = payload.group_quantity;
+            const meals =
+                quantity === undefined
+                    ? line.meals
+                    : line.meals.map((meal) => ({ ...meal, quantity }));
+            return {
+                ...line,
+                meals,
+                quantity_per_meal: quantity ?? line.quantity_per_meal,
+                note: payload.notes === undefined ? line.note : payload.notes,
+                is_active: payload.is_active ?? line.is_active,
+            };
+        });
+        state.sheet = { ...state.sheet, lines, totals: computeTotals(lines) };
+    });
+    return state;
+};
+
+const total = (sheet: Sheet | null, key: string): number | undefined =>
+    sheet?.totals.by_food.find((item) => item.key === key)?.quantity;
+
+const PABLO_MENUS = { pet_ids: [4], meal_slots: ["morning", "evening"], replaces: [7, 8] };
 
 describe("état de la feuille", () => {
     beforeEach(() => {
@@ -44,13 +84,30 @@ describe("état de la feuille", () => {
     });
 
     it("charge la feuille et ses totaux", async () => {
-        api.getSheet.mockResolvedValue(makeSheet());
+        serve();
         const { result } = mount();
 
         expect(result.current.status).toBe("loading");
         await waitFor(() => expect(result.current.status).toBe("ready"));
-        expect(result.current.sheet?.totals).toEqual({ dur: 1180, mou: 600, all: 1780 });
+        expect(total(result.current.sheet, "croquettes")).toBe(1180);
+        expect(total(result.current.sheet, "patee")).toBe(600);
+        expect(result.current.sheet?.totals.all).toBe(1780);
         expect(result.current.offline).toBe(false);
+    });
+
+    it("garde la feuille du jour sur l'appareil pour la relire sans réseau", async () => {
+        serve();
+        await ready();
+
+        expect(loadCachedSheet()?.sheet.lines).toHaveLength(7);
+    });
+
+    it("la feuille d'un autre jour est demandée pour ce jour et ne remplace pas celle gardée sur l'appareil", async () => {
+        serve();
+        await ready("2026-11-27");
+
+        expect(api.getSheet).toHaveBeenCalledWith("2026-11-27");
+        expect(loadCachedSheet()).toBeNull();
     });
 
     it("une panne de réseau sans feuille connue est une erreur, jamais une liste vide", async () => {
@@ -82,76 +139,311 @@ describe("état de la feuille", () => {
     });
 
     it("une feuille vide est un état à part, sans erreur", async () => {
-        api.getSheet.mockResolvedValue(makeSheet([]));
-        const { result } = mount();
+        serve(makeSheet([]));
+        const { result } = await ready();
 
-        await waitFor(() => expect(result.current.status).toBe("ready"));
         expect(result.current.sheet?.lines).toEqual([]);
+        expect(result.current.sheet?.totals).toEqual({ by_food: [], all: 0 });
+    });
+});
+
+describe("modifier un menu depuis la feuille", () => {
+    beforeEach(() => {
+        localStorage.clear();
+        Object.values(api).forEach((mock) => mock.mockReset());
     });
 
-    it("change une quantité : les totaux suivent tout de suite, puis l'annulation remet l'ancienne valeur", async () => {
-        const sheet = makeSheet();
-        api.getSheet.mockResolvedValue(sheet);
-        api.updateLine.mockImplementation(async (id: number, patch: object) => ({
-            line: { ...sheet.lines.find((line) => line.id === id)!, ...patch },
-        }));
-        const { result } = mount();
-        await waitFor(() => expect(result.current.status).toBe("ready"));
+    it("change une quantité : les totaux suivent tout de suite et le menu part vers le serveur", async () => {
+        serve();
+        const { result } = await ready();
 
-        act(() => result.current.updateLine(3, { quantity_per_meal: 380 }));
+        act(() => result.current.updateLine(IDS.pablo, { quantity_per_meal: 380 }));
 
-        expect(result.current.sheet?.totals.dur).toBe(1140);
+        expect(total(result.current.sheet, "croquettes")).toBe(1140);
         expect(result.current.notice?.message).toBe("Pablo : 2 × 380 g.");
-        await waitFor(() => expect(api.updateLine).toHaveBeenCalledWith(3, { quantity_per_meal: 380 }));
+        await waitFor(() =>
+            expect(api.saveMenu).toHaveBeenCalledWith({ ...PABLO_MENUS, group_quantity: 380 }),
+        );
+        await waitFor(() => expect(result.current.pendingCount).toBe(0));
+        expect(total(result.current.sheet, "croquettes")).toBe(1140);
+    });
+
+    it("l'annulation remet l'ancienne quantité", async () => {
+        serve();
+        const { result } = await ready();
+        act(() => result.current.updateLine(IDS.pablo, { quantity_per_meal: 380 }));
+        await waitFor(() => expect(result.current.pendingCount).toBe(0));
 
         act(() => result.current.notice?.undo?.());
 
-        expect(result.current.sheet?.totals.dur).toBe(1180);
-        await waitFor(() => expect(api.updateLine).toHaveBeenLastCalledWith(3, { quantity_per_meal: 400 }));
+        expect(total(result.current.sheet, "croquettes")).toBe(1180);
+        await waitFor(() =>
+            expect(api.saveMenu).toHaveBeenLastCalledWith({ ...PABLO_MENUS, group_quantity: 400 }),
+        );
+    });
+
+    it("relit la feuille après un changement de menu, car les lignes peuvent se regrouper autrement", async () => {
+        serve();
+        const { result } = await ready();
+        expect(api.getSheet).toHaveBeenCalledTimes(1);
+
+        act(() => result.current.updateLine(IDS.pablo, { quantity_per_meal: 380 }));
+
+        await waitFor(() => expect(api.getSheet).toHaveBeenCalledTimes(2));
     });
 
     it("ne dit rien et n'envoie rien si la valeur ne change pas", async () => {
-        api.getSheet.mockResolvedValue(makeSheet());
-        const { result } = mount();
-        await waitFor(() => expect(result.current.status).toBe("ready"));
+        serve();
+        const { result } = await ready();
 
-        act(() => result.current.updateLine(3, { quantity_per_meal: 400, meals_per_day: 2 }));
+        act(() =>
+            result.current.updateLine(IDS.pablo, {
+                quantity_per_meal: 400,
+                meal_slots: ["morning", "evening"],
+            }),
+        );
 
-        expect(api.updateLine).not.toHaveBeenCalled();
+        expect(api.saveMenu).not.toHaveBeenCalled();
         expect(result.current.notice).toBeNull();
     });
 
-    it("un refus du serveur retire le changement de l'écran et l'explique", async () => {
-        api.getSheet.mockResolvedValue(makeSheet());
-        api.updateLine.mockRejectedValue(refused("La quantité est trop grande."));
-        const { result } = mount();
-        await waitFor(() => expect(result.current.status).toBe("ready"));
+    it("ajouter un repas envoie le menu complet, pour que le nouveau repas ait son aliment et sa quantité", async () => {
+        serve();
+        const { result } = await ready();
 
-        act(() => result.current.updateLine(3, { quantity_per_meal: 999999 }));
+        act(() =>
+            result.current.updateLine(IDS.pablo, {
+                quantity_per_meal: 400,
+                meal_slots: ["morning", "noon", "evening"],
+            }),
+        );
+
+        expect(result.current.sheet?.lines[2].daily_quantity).toBe(1200);
+        expect(result.current.notice?.message).toBe("Pablo : 3 × 400 g.");
+        await waitFor(() =>
+            expect(api.saveMenu).toHaveBeenCalledWith({
+                pet_ids: [4],
+                meal_slots: ["morning", "noon", "evening"],
+                replaces: [7, 8],
+                food_type: "Croquettes",
+                group_quantity: 400,
+                notes: null,
+                is_active: true,
+            }),
+        );
+    });
+
+    it("fixer la quantité d'une ligne aux repas inégaux l'envoie même si elle vaut déjà celle du premier repas, sans proposer d'annuler", async () => {
+        const lines = paperLines();
+        lines[2].meals[1].quantity = 450;
+        lines[2].quantity_per_meal = null;
+        serve(makeSheet(lines));
+        const { result } = await ready();
+
+        act(() => result.current.updateLine(IDS.pablo, { quantity_per_meal: 400 }));
+
+        await waitFor(() =>
+            expect(api.saveMenu).toHaveBeenCalledWith({ ...PABLO_MENUS, group_quantity: 400 }),
+        );
+        expect(result.current.notice?.undo).toBeUndefined();
+    });
+
+    it("un refus du serveur retire le changement de l'écran et l'explique", async () => {
+        serve();
+        api.saveMenu.mockRejectedValue(refused("La quantité est trop grande."));
+        const { result } = await ready();
+
+        act(() => result.current.updateLine(IDS.pablo, { quantity_per_meal: 99999 }));
 
         await waitFor(() => expect(result.current.notice?.tone).toBe("error"));
         expect(result.current.notice?.message).toBe("La quantité est trop grande.");
-        expect(result.current.sheet?.totals.dur).toBe(1180);
+        expect(total(result.current.sheet, "croquettes")).toBe(1180);
+        expect(result.current.pendingCount).toBe(0);
+    });
+
+    it("deux changements rapprochés sur la même ligne arrivent tous les deux au serveur", async () => {
+        serve();
+        const record = api.saveMenu.getMockImplementation()!;
+        let release: () => void = () => undefined;
+        api.saveMenu.mockImplementationOnce(
+            (payload: MenuPayload) =>
+                new Promise<void>((resolve) => {
+                    release = () => resolve(record(payload));
+                }),
+        );
+        const { result } = await ready();
+
+        act(() => result.current.updateLine(IDS.pablo, { quantity_per_meal: 365 }));
+        act(() => result.current.updateLine(IDS.pablo, { note: "Séparer Pablo" }));
+        await act(async () => release());
+
+        await waitFor(() => expect(result.current.pendingCount).toBe(0));
+        expect(api.saveMenu).toHaveBeenNthCalledWith(1, { ...PABLO_MENUS, group_quantity: 365 });
+        expect(api.saveMenu).toHaveBeenNthCalledWith(2, { ...PABLO_MENUS, notes: "Séparer Pablo" });
+        expect(result.current.sheet?.lines[2].note).toBe("Séparer Pablo");
+        expect(result.current.sheet?.lines[2].quantity_per_meal).toBe(365);
+    });
+
+    it("un geste fait pendant la relecture qui suit un changement de menu part sans attendre", async () => {
+        const server = serve();
+        const { result } = await ready();
+        let release: () => void = () => undefined;
+        api.getSheet.mockImplementationOnce(
+            () =>
+                new Promise<Sheet>((resolve) => {
+                    release = () => resolve(server.sheet);
+                }),
+        );
+
+        act(() => result.current.updateLine(IDS.pablo, { quantity_per_meal: 380 }));
+        await waitFor(() => expect(api.getSheet).toHaveBeenCalledTimes(2));
+        act(() => result.current.notice?.undo?.());
+        await act(async () => release());
+
+        await waitFor(() => expect(result.current.pendingCount).toBe(0));
+        expect(api.saveMenu).toHaveBeenLastCalledWith({ ...PABLO_MENUS, group_quantity: 400 });
+        expect(server.sheet.lines[2].quantity_per_meal).toBe(400);
+        expect(total(result.current.sheet, "croquettes")).toBe(1180);
+    });
+
+    it("suspendre une ligne la sort des totaux tout de suite, sans la retirer, et peut s'annuler", async () => {
+        serve();
+        const { result } = await ready();
+
+        act(() =>
+            result.current.updateLine(
+                IDS.lewis,
+                { is_active: false },
+                (after) => `${after.label} est suspendu, hors des totaux.`,
+            ),
+        );
+
+        expect(result.current.sheet?.lines).toHaveLength(7);
+        expect(result.current.sheet?.lines[3].is_active).toBe(false);
+        expect(total(result.current.sheet, "patee")).toBe(440);
+        expect(result.current.notice?.message).toBe("Lewis est suspendu, hors des totaux.");
+        await waitFor(() =>
+            expect(api.saveMenu).toHaveBeenCalledWith({
+                pet_ids: [5],
+                meal_slots: ["morning"],
+                replaces: [9],
+                is_active: false,
+            }),
+        );
+        await waitFor(() => expect(result.current.pendingCount).toBe(0));
+
+        act(() => result.current.notice?.undo?.());
+
+        expect(total(result.current.sheet, "patee")).toBe(600);
+        await waitFor(() =>
+            expect(api.saveMenu).toHaveBeenLastCalledWith({
+                pet_ids: [5],
+                meal_slots: ["morning"],
+                replaces: [9],
+                is_active: true,
+            }),
+        );
+    });
+
+    it("un changement fait sans réseau reste à l'écran, marqué en attente", async () => {
+        serve();
+        api.saveMenu.mockRejectedValue(networkDown());
+        const { result } = await ready();
+
+        act(() => result.current.updateLine(IDS.pablo, { quantity_per_meal: 380 }));
+
+        await waitFor(() => expect(result.current.offline).toBe(true));
+        expect(total(result.current.sheet, "croquettes")).toBe(1140);
+        expect(result.current.pending.has(`line:${IDS.pablo}`)).toBe(true);
+        expect(result.current.pendingCount).toBe(1);
+    });
+
+    it("un geste fait sans réseau survit à la fermeture de l'application et repart avec les repas de la ligne", async () => {
+        const server = serve();
+        const record = api.saveMenu.getMockImplementation()!;
+        api.saveMenu.mockRejectedValue(networkDown());
+        const first = await ready();
+        act(() => first.result.current.updateLine(IDS.pablo, { quantity_per_meal: 380 }));
+        await waitFor(() => expect(first.result.current.offline).toBe(true));
+        first.unmount();
+
+        api.saveMenu.mockReset();
+        api.saveMenu.mockImplementation(record);
+        const second = await ready();
+
+        expect(api.saveMenu).toHaveBeenCalledTimes(1);
+        expect(api.saveMenu).toHaveBeenCalledWith({ ...PABLO_MENUS, group_quantity: 380 });
+        expect(second.result.current.pendingCount).toBe(0);
+        expect(total(second.result.current.sheet, "croquettes")).toBe(1140);
+        expect(server.sheet.lines[2].quantity_per_meal).toBe(380);
+    });
+});
+
+describe("cocher les repas", () => {
+    beforeEach(() => {
+        localStorage.clear();
+        Object.values(api).forEach((mock) => mock.mockReset());
+    });
+
+    it("cocher un repas envoie les menus de la ligne pour ce repas, au nom de la personne", async () => {
+        serve();
+        api.check.mockResolvedValue(undefined);
+        const { result } = await ready();
+
+        act(() => result.current.toggleCheck(IDS.pepperSalt, "evening"));
+
+        expect(result.current.sheet?.lines[0].meals[1]).toMatchObject({ done: 2, check: { by: "Alex" } });
+        await waitFor(() => expect(result.current.pendingCount).toBe(0));
+        expect(api.check).toHaveBeenCalledWith({
+            schedule_ids: [2, 4],
+            date: "2026-11-28",
+            fed_at: expect.any(String),
+        });
+        expect(result.current.sheet?.lines[0].meals[1].check?.by).toBe("Alex");
+    });
+
+    it("décocher un repas l'annule sur le serveur", async () => {
+        const lines = paperLines();
+        lines[1].meals[0].check = { by: "Camille", at: "2026-11-28T07:40:00+01:00" };
+        lines[1].meals[0].done = 1;
+        serve(makeSheet(lines));
+        api.uncheck.mockResolvedValue(undefined);
+        const { result } = await ready();
+
+        act(() => result.current.toggleCheck(IDS.marley, "morning"));
+
+        expect(result.current.sheet?.lines[1].meals[0].check).toBeNull();
+        await waitFor(() =>
+            expect(api.uncheck).toHaveBeenCalledWith({ schedule_ids: [5], date: "2026-11-28" }),
+        );
+    });
+
+    it("ne coche rien pour un repas que la ligne n'a pas", async () => {
+        serve();
+        const { result } = await ready();
+
+        act(() => result.current.toggleCheck(IDS.lewis, "evening"));
+
+        expect(api.check).not.toHaveBeenCalled();
         expect(result.current.pendingCount).toBe(0);
     });
 
     it("sans réseau, une coche reste visible « en attente » puis part une seule fois au retour du réseau", async () => {
-        api.getSheet.mockResolvedValue(makeSheet());
+        serve();
         api.check.mockRejectedValue(networkDown());
-        const { result } = mount();
-        await waitFor(() => expect(result.current.status).toBe("ready"));
+        const { result } = await ready();
 
-        act(() => result.current.toggleCheck(2, 1));
-        act(() => result.current.toggleCheck(2, 1));
-        act(() => result.current.toggleCheck(2, 1));
+        act(() => result.current.toggleCheck(IDS.marley, "morning"));
+        act(() => result.current.toggleCheck(IDS.marley, "morning"));
+        act(() => result.current.toggleCheck(IDS.marley, "morning"));
 
         await waitFor(() => expect(result.current.offline).toBe(true));
         expect(result.current.sheet?.lines[1].meals[0].check?.by).toBe("Alex");
-        expect(result.current.pending.has("check:2:1")).toBe(true);
+        expect(result.current.pending.has(`check:${IDS.marley}:morning`)).toBe(true);
         expect(loadQueue()).toHaveLength(1);
 
         api.check.mockReset();
-        api.check.mockResolvedValue({ check: { by: "Alex", at: "2026-11-28T07:41:00+01:00" } });
+        api.check.mockResolvedValue(undefined);
         await act(async () => {
             await result.current.reload();
         });
@@ -162,106 +454,277 @@ describe("état de la feuille", () => {
         expect(loadQueue()).toEqual([]);
     });
 
-    it("un geste fait sans réseau survit à la fermeture de l'application", async () => {
-        api.getSheet.mockResolvedValue(makeSheet());
-        api.updateLine.mockRejectedValue(networkDown());
-        const first = mount();
-        await waitFor(() => expect(first.result.current.status).toBe("ready"));
-        act(() => first.result.current.updateLine(3, { quantity_per_meal: 380 }));
-        await waitFor(() => expect(first.result.current.offline).toBe(true));
-        first.unmount();
-
-        api.updateLine.mockReset();
-        api.updateLine.mockImplementation(async (id: number, patch: object) => ({
-            line: { ...makeSheet().lines[2], ...patch },
-        }));
-        const second = mount();
-
-        await waitFor(() => expect(second.result.current.status).toBe("ready"));
-        expect(api.updateLine).toHaveBeenCalledWith(3, { quantity_per_meal: 380 });
-        expect(second.result.current.pendingCount).toBe(0);
-    });
-
     it("garde la première personne qui a coché quand deux personnes cochent le même repas", async () => {
-        api.getSheet.mockResolvedValue(makeSheet());
-        api.check.mockResolvedValue({ check: { by: "Camille", at: "2026-11-28T07:40:00+01:00" } });
-        const { result } = mount();
-        await waitFor(() => expect(result.current.status).toBe("ready"));
-
-        act(() => result.current.toggleCheck(2, 1));
-
-        await waitFor(() => expect(result.current.pendingCount).toBe(0));
-        expect(result.current.sheet?.lines[1].meals[0].check?.by).toBe("Camille");
-    });
-
-    it("deux changements rapprochés sur la même ligne arrivent tous les deux au serveur", async () => {
-        const sheet = makeSheet();
-        api.getSheet.mockResolvedValue(sheet);
-        let release: (value: unknown) => void = () => undefined;
-        api.updateLine.mockImplementationOnce(
-            () => new Promise((resolve) => { release = resolve; }),
+        const server = serve();
+        let release: () => void = () => undefined;
+        api.check.mockImplementation(
+            () =>
+                new Promise<void>((resolve) => {
+                    release = resolve;
+                }),
         );
-        api.updateLine.mockImplementation(async (id: number, patch: object) => ({
-            line: { ...sheet.lines[2], quantity_per_meal: 365, ...patch },
-        }));
-        const { result } = mount();
-        await waitFor(() => expect(result.current.status).toBe("ready"));
+        const { result } = await ready();
 
-        act(() => result.current.updateLine(3, { quantity_per_meal: 365 }));
-        act(() => result.current.updateLine(3, { note: "Séparer Pablo" }));
+        act(() => result.current.toggleCheck(IDS.marley, "morning"));
+        expect(result.current.sheet?.lines[1].meals[0].check?.by).toBe("Alex");
+
+        const lines = paperLines();
+        lines[1].meals[0].check = { by: "Camille", at: "2026-11-28T07:39:00+01:00" };
+        lines[1].meals[0].done = 1;
+        server.sheet = makeSheet(lines);
         await act(async () => {
-            release({ line: { ...sheet.lines[2], quantity_per_meal: 365 } });
+            await result.current.reload();
         });
+        expect(result.current.sheet?.lines[1].meals[0].check?.by).toBe("Camille");
+
+        await act(async () => release());
 
         await waitFor(() => expect(result.current.pendingCount).toBe(0));
-        expect(api.updateLine).toHaveBeenNthCalledWith(1, 3, { quantity_per_meal: 365 });
-        expect(api.updateLine).toHaveBeenNthCalledWith(2, 3, { note: "Séparer Pablo" });
-        expect(result.current.sheet?.lines[2].note).toBe("Séparer Pablo");
+        expect(result.current.sheet?.lines[1].meals[0].check).toEqual({
+            by: "Camille",
+            at: "2026-11-28T07:39:00+01:00",
+        });
     });
 
-    it("retirer une ligne se fait tout de suite et peut s'annuler", async () => {
-        api.getSheet.mockResolvedValue(makeSheet());
-        api.removeLine.mockResolvedValue(undefined);
-        api.restoreLine.mockResolvedValue({ line: makeSheet().lines[3] });
-        const { result } = mount();
-        await waitFor(() => expect(result.current.status).toBe("ready"));
+    it("« tout est donné » envoie en une fois les menus du repas encore à cocher", async () => {
+        const lines = paperLines();
+        lines[1].meals[1].check = { by: "Camille", at: "2026-11-28T18:40:00+01:00" };
+        lines[1].meals[1].done = 1;
+        serve(makeSheet(lines));
+        api.check.mockResolvedValue(undefined);
+        const { result } = await ready();
 
         await act(async () => {
-            await result.current.removeLine(4);
+            await result.current.checkSlot("evening");
         });
-        expect(result.current.sheet?.lines).toHaveLength(6);
-        expect(result.current.sheet?.totals.mou).toBe(440);
-        expect(result.current.notice?.message).toBe("Lewis est retiré de la feuille.");
 
-        await act(async () => {
-            result.current.notice?.undo?.();
-        });
-        await waitFor(() => expect(api.restoreLine).toHaveBeenCalledWith(4));
+        expect(api.check).toHaveBeenCalledTimes(1);
+        expect(api.check).toHaveBeenCalledWith({ schedule_ids: [2, 4, 8, 20, 22], date: "2026-11-28" });
+        expect(result.current.notice?.message).toBe("Tout le repas est marqué comme donné.");
     });
 
-    it("ajouter une ligne sans réseau est refusé clairement, sans rien inventer à l'écran", async () => {
-        api.getSheet.mockResolvedValue(makeSheet());
-        api.createLine.mockRejectedValue(networkDown());
-        const { result } = mount();
-        await waitFor(() => expect(result.current.status).toBe("ready"));
+    it("annuler « tout est donné » décoche seulement ce qui venait d'être coché", async () => {
+        const lines = paperLines();
+        lines[1].meals[1].check = { by: "Camille", at: "2026-11-28T18:40:00+01:00" };
+        serve(makeSheet(lines));
+        api.check.mockResolvedValue(undefined);
+        api.uncheck.mockResolvedValue(undefined);
+        const { result } = await ready();
+        await act(async () => {
+            await result.current.checkSlot("evening");
+        });
+
+        act(() => result.current.notice?.undo?.());
+
+        await waitFor(() => expect(result.current.pendingCount).toBe(0));
+        expect(api.uncheck.mock.calls.map(([payload]) => payload.schedule_ids)).toEqual([
+            [2, 4],
+            [8],
+            [20, 22],
+        ]);
+    });
+
+    it("« tout est donné » n'envoie rien quand tout est déjà coché", async () => {
+        const lines = [makeLine({ pets: [5], label: "Lewis", slots: ["morning"], grams: 160, food: "Pâtée", firstSchedule: 9 })];
+        lines[0].meals[0].check = { by: "Camille", at: "2026-11-28T07:40:00+01:00" };
+        serve(makeSheet(lines));
+        const { result } = await ready();
+
+        await act(async () => {
+            await result.current.checkSlot("morning");
+        });
+
+        expect(api.check).not.toHaveBeenCalled();
+    });
+
+    it("« tout est donné » sans réseau est refusé clairement et ne coche rien", async () => {
+        serve();
+        api.check.mockRejectedValue(networkDown());
+        const { result } = await ready();
+
+        await act(async () => {
+            await result.current.checkSlot("morning");
+        });
+
+        expect(result.current.notice?.tone).toBe("error");
+        expect(result.current.offline).toBe(true);
+        expect(result.current.sheet?.lines.every((line) => line.meals[0].check === null)).toBe(true);
+    });
+});
+
+describe("ajouter un menu", () => {
+    const draft = {
+        pet_ids: [6],
+        meal_slots: ["evening" as const],
+        food_type: "Pâtée",
+        quantity_per_meal: 120,
+        note: "Après la promenade",
+    };
+
+    beforeEach(() => {
+        localStorage.clear();
+        Object.values(api).forEach((mock) => mock.mockReset());
+    });
+
+    it("enregistre le menu pour les animaux choisis puis relit la feuille", async () => {
+        const server = serve();
+        api.saveMenu.mockImplementation(async () => {
+            server.sheet = makeSheet([
+                ...paperLines(),
+                makeLine({ pets: [6], label: "Athos", slots: ["evening"], grams: 120, food: "Pâtée", firstSchedule: 30 }),
+            ]);
+        });
+        const { result } = await ready();
+
+        let created = false;
+        await act(async () => {
+            created = await result.current.createLine(draft);
+        });
+
+        expect(created).toBe(true);
+        expect(api.createPet).not.toHaveBeenCalled();
+        expect(api.saveMenu).toHaveBeenCalledWith({
+            pet_ids: [6],
+            meal_slots: ["evening"],
+            food_type: "Pâtée",
+            group_quantity: 120,
+            notes: "Après la promenade",
+        });
+        expect(result.current.sheet?.lines).toHaveLength(8);
+        expect(total(result.current.sheet, "patee")).toBe(720);
+        expect(result.current.notice?.message).toBe("Le menu est ajouté à la feuille.");
+    });
+
+    it("crée d'abord le nouvel animal, puis son menu", async () => {
+        serve();
+        api.saveMenu.mockResolvedValue(undefined);
+        api.createPet.mockResolvedValue(17);
+        const { result } = await ready();
+
+        await act(async () => {
+            await result.current.createLine(
+                { ...draft, pet_ids: [] },
+                { name: "Zorro", species: "dog" },
+            );
+        });
+
+        expect(api.createPet).toHaveBeenCalledWith("Zorro", "dog");
+        expect(api.saveMenu).toHaveBeenCalledWith(expect.objectContaining({ pet_ids: [17] }));
+        expect(api.createPet.mock.invocationCallOrder[0]).toBeLessThan(
+            api.saveMenu.mock.invocationCallOrder[0],
+        );
+    });
+
+    it("ajoute le nouvel animal aux animaux déjà choisis", async () => {
+        serve();
+        api.saveMenu.mockResolvedValue(undefined);
+        api.createPet.mockResolvedValue(17);
+        const { result } = await ready();
+
+        await act(async () => {
+            await result.current.createLine(draft, { name: "Zorro", species: "dog" });
+        });
+
+        expect(api.saveMenu).toHaveBeenCalledWith(expect.objectContaining({ pet_ids: [6, 17] }));
+    });
+
+    it("sans réseau, l'ajout est refusé clairement, sans rien inventer à l'écran", async () => {
+        serve();
+        api.saveMenu.mockRejectedValue(networkDown());
+        const { result } = await ready();
 
         let created = true;
         await act(async () => {
-            created = await result.current.createLine({
-                label: "Nouveau", meals_per_day: 1, quantity_per_meal: 10, food_type: "dur", note: null,
-            });
+            created = await result.current.createLine(draft);
         });
 
         expect(created).toBe(false);
         expect(result.current.sheet?.lines).toHaveLength(7);
         expect(result.current.notice?.tone).toBe("error");
+        expect(result.current.notice?.message).toContain("Pas de réseau");
+        expect(result.current.pendingCount).toBe(0);
+    });
+
+    it("un refus du serveur est expliqué avec ses mots", async () => {
+        serve();
+        api.saveMenu.mockRejectedValue(refused("Cet animal n'est pas de votre foyer."));
+        const { result } = await ready();
+
+        let created = true;
+        await act(async () => {
+            created = await result.current.createLine(draft);
+        });
+
+        expect(created).toBe(false);
+        expect(result.current.notice?.message).toBe("Cet animal n'est pas de votre foyer.");
+    });
+});
+
+describe("ordre des lignes et réglages de la personne", () => {
+    beforeEach(() => {
+        localStorage.clear();
+        Object.values(api).forEach((mock) => mock.mockReset());
+    });
+
+    it("descendre une ligne l'échange tout de suite avec la suivante et enregistre l'ordre des animaux", async () => {
+        serve();
+        api.updateSettings.mockImplementation(async (patch: object) => ({ ...makeSheet().settings, ...patch }));
+        const { result } = await ready();
+
+        act(() => result.current.moveLine(IDS.marley, 1));
+
+        const positions = Object.fromEntries(
+            (result.current.sheet?.lines ?? []).map((line) => [line.label, line.position]),
+        );
+        expect(positions.Pablo).toBe(2);
+        expect(positions.Marley).toBe(3);
+        await waitFor(() =>
+            expect(api.updateSettings).toHaveBeenCalledWith({
+                order: [1, 2, 4, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+                sort: "manual",
+            }),
+        );
+    });
+
+    it("monter une ligne enregistre l'ordre inverse", async () => {
+        serve();
+        api.updateSettings.mockImplementation(async (patch: object) => ({ ...makeSheet().settings, ...patch }));
+        const { result } = await ready();
+
+        act(() => result.current.moveLine(IDS.minaSuki, -1));
+
+        await waitFor(() =>
+            expect(api.updateSettings).toHaveBeenCalledWith({
+                order: [1, 2, 3, 4, 5, 6, 15, 16, 7, 8, 9, 10, 11, 12, 13, 14],
+                sort: "manual",
+            }),
+        );
+    });
+
+    it("la première ligne ne monte pas, la dernière ne descend pas", async () => {
+        serve();
+        const { result } = await ready();
+
+        act(() => result.current.moveLine(IDS.pepperSalt, -1));
+        act(() => result.current.moveLine(IDS.minaSuki, 1));
+
+        expect(api.updateSettings).not.toHaveBeenCalled();
+    });
+
+    it("après l'enregistrement de l'ordre, la feuille est relue", async () => {
+        serve();
+        api.updateSettings.mockImplementation(async (patch: object) => ({ ...makeSheet().settings, ...patch }));
+        const { result } = await ready();
+
+        act(() => result.current.moveLine(IDS.marley, 1));
+
+        await waitFor(() => expect(api.getSheet).toHaveBeenCalledTimes(2));
     });
 
     it("enregistre les réglages d'affichage de la personne", async () => {
-        api.getSheet.mockResolvedValue(makeSheet());
+        serve();
         api.updateSettings.mockImplementation(async (patch: object) => ({ ...makeSheet().settings, ...patch }));
-        const { result } = mount();
-        await waitFor(() => expect(result.current.status).toBe("ready"));
+        const { result } = await ready();
 
         await act(async () => {
             await result.current.updateSettings({ group_by: "type", text_size: "xlarge" });
@@ -269,5 +732,56 @@ describe("état de la feuille", () => {
 
         expect(api.updateSettings).toHaveBeenCalledWith({ group_by: "type", text_size: "xlarge" });
         expect(result.current.sheet?.settings.group_by).toBe("type");
+        expect(loadCachedSheet()?.sheet.settings.text_size).toBe("xlarge");
+    });
+
+    it("choisir l'écran par animal l'enregistre sur le compte et le retient sur l'appareil", async () => {
+        serve();
+        api.updateSettings.mockImplementation(async (patch: object) => ({ ...makeSheet().settings, ...patch }));
+        const { result } = await ready();
+
+        await act(async () => {
+            await result.current.updateSettings({ screen: "dashboard" });
+        });
+
+        expect(api.updateSettings).toHaveBeenCalledWith({ screen: "dashboard" });
+        expect(result.current.sheet?.settings.screen).toBe("dashboard");
+        expect(readFeedingScreen()).toBe("dashboard");
+    });
+
+    it("un réglage d'affichage ne touche pas à l'écran retenu sur l'appareil", async () => {
+        serve();
+        api.updateSettings.mockImplementation(async (patch: object) => ({ ...makeSheet().settings, ...patch }));
+        const { result } = await ready();
+
+        await act(async () => {
+            await result.current.updateSettings({ show_totals: false });
+        });
+
+        expect(readFeedingScreen()).toBeNull();
+    });
+
+    it("ne plus réunir les animaux au même menu fait relire la feuille", async () => {
+        serve();
+        api.updateSettings.mockImplementation(async (patch: object) => ({ ...makeSheet().settings, ...patch }));
+        const { result } = await ready();
+
+        await act(async () => {
+            await result.current.updateSettings({ merge_same_menu: false });
+        });
+
+        await waitFor(() => expect(api.getSheet).toHaveBeenCalledTimes(2));
+    });
+
+    it("un réglage refusé par le serveur est expliqué", async () => {
+        serve();
+        api.updateSettings.mockRejectedValue(refused("Ce réglage n'existe pas."));
+        const { result } = await ready();
+
+        await act(async () => {
+            await result.current.updateSettings({ group_by: "type" });
+        });
+
+        expect(result.current.notice).toMatchObject({ tone: "error", message: "Ce réglage n'existe pas." });
     });
 });

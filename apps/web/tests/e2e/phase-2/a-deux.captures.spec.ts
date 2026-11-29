@@ -3,10 +3,14 @@ import {
   api,
   capture,
   expectNoHorizontalOverflow,
+  houseDay,
   legibilityProblems,
   line,
+  lineOf,
+  markMeal,
   openAs,
   resetDemo,
+  sheetOf,
   sheetReady,
 } from '../support/demo';
 
@@ -48,19 +52,25 @@ test.describe('Phase 2 : captures', () => {
   });
 
   test('c\'est fait, la veille, la trace des modifications, l\'attente sans réseau, le rappel', async ({ page }, testInfo) => {
-    const yesterday = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Brussels' }).format(new Date(Date.now() - 24 * 3600 * 1000));
-    const sheet = await api<{ lines: Array<{ id: number; label: string; meals_per_day: number }> }>('alex', 'GET', '/sheet');
-    for (const item of sheet.body.lines) {
-      await api('alex', 'POST', '/sheet/checks', { line_id: item.id, meal: 1, date: yesterday, checked_at: `${yesterday}T07:35:00+01:00` });
+    const yesterday = houseDay(1);
+    const sheet = await sheetOf('alex');
+    for (const item of sheet.lines) {
+      await markMeal('alex', item.label, 'morning', { date: yesterday, at: `${yesterday}T07:35:00+01:00` });
     }
-    const id = (label: string) => sheet.body.lines.find((item) => item.label === label)!.id;
-    await api('alex', 'POST', '/sheet/checks', { line_id: id('Pepper & Salt'), meal: 1 });
-    await api('alex', 'POST', '/sheet/checks', { line_id: id('Athos'), meal: 1 });
-    await api('camille', 'PATCH', `/sheet/lines/${id('Pablo')}`, { quantity_per_meal: 365, note: 'Séparer Pablo' });
+    await markMeal('alex', 'Pepper & Salt', 'morning');
+    await markMeal('alex', 'Athos', 'morning');
+    const pablo = lineOf(sheet, 'Pablo');
+    await api('camille', 'PUT', '/feeding/menus', {
+      pet_ids: pablo.pet_ids,
+      meal_slots: ['morning', 'evening'],
+      replaces: pablo.schedule_ids,
+      group_quantity: 365,
+      notes: 'Séparer Pablo',
+    });
 
     await openAs(page, 'camille', '/');
     await sheetReady(page);
-    await page.getByTestId('slot-matin').click();
+    await page.getByTestId('slot-morning').click();
     await line(page, 'Marley').getByTestId('line-check').click();
     await expect(line(page, 'Marley').getByTestId('line-done')).toContainText('Camille');
     await capture(page, testInfo, 'phase-2/cest-fait', '1-coches-avec-prenom-et-heure');
@@ -71,13 +81,13 @@ test.describe('Phase 2 : captures', () => {
     await expect(page.getByTestId('sheet-notice')).toBeVisible();
     await capture(page, testInfo, 'phase-2/cest-fait', '2-tout-est-donne-annulable');
 
-    await page.getByTestId('slot-soir').click();
+    await page.getByTestId('slot-evening').click();
     await page.getByRole('button', { name: 'Fermer le message' }).click();
     await capture(page, testInfo, 'phase-2/cest-fait', '3-repas-suivant-remis-a-zero');
 
     await page.getByTestId('sheet-day-toggle').click();
     await expect(page.getByTestId('sheet-date')).toContainText('Hier');
-    await page.getByTestId('slot-matin').click();
+    await page.getByTestId('slot-morning').click();
     await expect(line(page, 'Marley').getByTestId('line-done')).toContainText('Alex');
     await capture(page, testInfo, 'phase-2/cest-fait', '4-la-veille-en-lecture');
     await page.getByTestId('sheet-day-toggle').click();
@@ -94,10 +104,10 @@ test.describe('Phase 2 : captures', () => {
     await page.keyboard.press('Escape');
 
     // Sans réseau : les gestes restent visibles « en attente ».
-    await page.getByTestId('slot-soir').click();
+    await page.getByTestId('slot-evening').click();
     await page.route('**/api/v1-0-0/**', (route) => route.abort('internetdisconnected'));
     await line(page, 'Marley').getByTestId('line-check').click();
-    await line(page, '2 chats').getByTestId('line-quantity').click();
+    await line(page, 'Mina & Suki').getByTestId('line-quantity').click();
     await page.getByTestId('pad-step-5').click();
     await page.getByTestId('pad-save').click();
     await expect(page.getByTestId('sheet-offline')).toContainText('2 changements en attente');

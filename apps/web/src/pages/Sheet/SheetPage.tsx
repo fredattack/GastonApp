@@ -6,6 +6,7 @@ import {
     Checks,
     CloudSlash,
     GearSix,
+    Microphone,
     Plus,
     WarningCircle,
 } from "@phosphor-icons/react";
@@ -19,6 +20,7 @@ import {
     formatDay,
     formatGrams,
     formatLongDate,
+    formatShortDate,
     formatRation,
     formatTime,
     groupLines,
@@ -32,6 +34,7 @@ import QuantityPad from "../../components/Sheet/QuantityPad";
 import SettingsSheet from "../../components/Sheet/SettingsSheet";
 import SheetRow from "../../components/Sheet/SheetRow";
 import TotalsBar from "../../components/Sheet/TotalsBar";
+import VoiceSheet from "../../components/Sheet/VoiceSheet";
 
 const TEXT_SIZES = { normal: 16, large: 18.5, xlarge: 21 } as const;
 
@@ -45,15 +48,16 @@ const headerButton =
     "flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full border-2 border-feuille-line bg-feuille-surface px-2.5 text-base font-semibold text-feuille-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-sauge";
 
 type Dialog =
-    | { kind: "quantity"; lineId: number }
-    | { kind: "edit"; lineId: number }
+    | { kind: "quantity"; lineId: string }
+    | { kind: "edit"; lineId: string }
     | { kind: "create" }
     | { kind: "settings" }
+    | { kind: "voice" }
     | null;
 
 /**
  * La feuille de nourrissage : qui mange quoi, combien, et est-ce déjà fait.
- * C'est l'écran d'ouverture de l'application.
+ * C'est une vue des menus du foyer, créés à la voix ou ici même.
  */
 const SheetPage: React.FC = () => {
     const { user } = useAuthContext();
@@ -77,7 +81,7 @@ const SheetPage: React.FC = () => {
 
     const settings = sheet?.settings ?? DEFAULT_SETTINGS;
     const lines = useMemo(() => sheet?.lines ?? [], [sheet]);
-    const slots = useMemo(() => slotsOf(lines).filter((slot) => slot !== "jour"), [lines]);
+    const slots = useMemo(() => slotsOf(lines), [lines]);
     const groups = useMemo(() => groupLines(lines, settings), [lines, settings]);
     const suspended = useMemo(
         () => sortLines(lines.filter((line) => !line.is_active), "manual"),
@@ -87,10 +91,10 @@ const SheetPage: React.FC = () => {
 
     const readOnly = !!sheet && !sheet.is_today;
     const defaultSlot: MealSlot = useMemo(() => {
-        if (!sheet) return "matin";
+        if (!sheet) return "morning";
         if (slots.includes(sheet.current_slot)) return sheet.current_slot;
-        if (sheet.current_slot === "midi" && slots.includes("matin")) return "matin";
-        return slots[slots.length - 1] ?? "jour";
+        if (sheet.current_slot === "noon" && slots.includes("morning")) return "morning";
+        return slots[slots.length - 1] ?? "morning";
     }, [sheet, slots]);
     const activeSlot = chosenSlot && slots.includes(chosenSlot) ? chosenSlot : defaultSlot;
     const byMeal = settings.group_by === "meal";
@@ -98,9 +102,7 @@ const SheetPage: React.FC = () => {
     const slotProgress = useMemo(() => {
         const meals = lines
             .filter((line) => line.is_active)
-            .flatMap((line) =>
-                line.meals.filter((meal) => meal.slot === activeSlot || meal.slot === "jour"),
-            );
+            .flatMap((line) => line.meals.filter((meal) => meal.slot === activeSlot));
         return { total: meals.length, done: meals.filter((meal) => meal.check).length };
     }, [lines, activeSlot]);
 
@@ -110,7 +112,7 @@ const SheetPage: React.FC = () => {
             : undefined;
 
     const onToggle = useCallback(
-        (line: SheetLine, meal: SheetMeal) => controller.toggleCheck(line.id, meal.meal),
+        (line: SheetLine, meal: SheetMeal) => controller.toggleCheck(line.id, meal.slot),
         [controller],
     );
     const onQuantity = useCallback(
@@ -226,8 +228,9 @@ const SheetPage: React.FC = () => {
             >
                 <h2 className="text-xl font-bold">Votre feuille est vide</h2>
                 <p className="mt-1 text-lg text-feuille-muted">
-                    Ajoutez une première ligne : qui mange, combien de fois par
-                    jour, combien de grammes.
+                    Dites à l'assistant vocal ce que mange chaque animal, ou
+                    ajoutez un premier menu ici : qui mange, à quels repas,
+                    combien de grammes.
                 </p>
                 <button
                     type="button"
@@ -236,7 +239,7 @@ const SheetPage: React.FC = () => {
                     className="mt-4 inline-flex min-h-[52px] items-center gap-2 rounded-full bg-feuille-sauge px-6 text-lg font-bold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-sauge focus-visible:ring-offset-2"
                 >
                     <Plus size={22} weight="bold" aria-hidden="true" />
-                    Ajouter une ligne
+                    Ajouter un menu
                 </button>
             </div>
         );
@@ -254,7 +257,9 @@ const SheetPage: React.FC = () => {
                                 >
                                     {settings.group_by === "type"
                                         ? `${formatGrams(group.totals.all)} par jour`
-                                        : `dur ${formatGrams(group.totals.dur)} · mou ${formatGrams(group.totals.mou)}`}
+                                        : group.totals.by_food
+                                              .map((total) => `${total.food_type.toLowerCase()} ${formatGrams(total.quantity)}`)
+                                              .join(" · ")}
                                 </span>
                             </h2>
                         )}
@@ -282,7 +287,8 @@ const SheetPage: React.FC = () => {
                                         data-testid="line-open"
                                         className="min-h-[48px] min-w-0 flex-1 truncate rounded-lg text-left text-[1.1em] font-semibold text-feuille-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-sauge"
                                     >
-                                        {line.label}, {formatRation(line)}
+                                        {line.label}, {formatRation(line)} de{" "}
+                                        {line.food_type.toLowerCase()}
                                     </button>
                                     {!readOnly && (
                                         <button
@@ -314,7 +320,7 @@ const SheetPage: React.FC = () => {
                         className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-feuille-sauge text-lg font-bold text-feuille-sauge focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-sauge"
                     >
                         <Plus size={22} weight="bold" aria-hidden="true" />
-                        Ajouter une ligne
+                        Ajouter un menu
                     </button>
                 )}
 
@@ -341,13 +347,23 @@ const SheetPage: React.FC = () => {
         >
             <header className="flex flex-shrink-0 items-center gap-2 px-3 pb-1 pt-3">
                 <div className="min-w-0 flex-1">
-                    <h1 className="truncate text-2xl font-bold leading-tight">La feuille</h1>
+                    <h1 className="truncate text-2xl font-bold leading-tight">Les repas</h1>
                     <p className="truncate text-base leading-tight text-feuille-muted" data-testid="sheet-date">
-                        {sheet
-                            ? readOnly
-                                ? `Hier, ${formatLongDate(sheet.date).split(" ").slice(1).join(" ")}`
-                                : formatLongDate(sheet.date)
-                            : " "}
+                        {sheet ? (
+                            <>
+                                {readOnly && "Hier, "}
+                                <span className="min-[480px]:hidden">
+                                    {formatShortDate(sheet.date)}
+                                </span>
+                                <span className="hidden min-[480px]:inline">
+                                    {readOnly
+                                        ? formatLongDate(sheet.date).split(" ").slice(1).join(" ")
+                                        : formatLongDate(sheet.date)}
+                                </span>
+                            </>
+                        ) : (
+                            " "
+                        )}
                     </p>
                 </div>
                 {sheet && status === "ready" && (
@@ -359,6 +375,18 @@ const SheetPage: React.FC = () => {
                     >
                         <CalendarBlank size={22} aria-hidden="true" />
                         {readOnly ? "Aujourd'hui" : "Hier"}
+                    </button>
+                )}
+                {!readOnly && (
+                    <button
+                        type="button"
+                        className="flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full bg-feuille-sauge px-3 text-base font-bold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-sauge focus-visible:ring-offset-2"
+                        aria-label="Assistant vocal : dire ce qui a été donné ou ce qui change"
+                        data-testid="sheet-voice"
+                        onClick={() => setDialog({ kind: "voice" })}
+                    >
+                        <Microphone size={24} weight="fill" aria-hidden="true" />
+                        <span className="hidden min-[480px]:inline">Dicter</span>
                     </button>
                 )}
                 <button
@@ -460,9 +488,10 @@ const SheetPage: React.FC = () => {
                     onSave={(patch) => controller.updateLine(dialogLine.id, patch)}
                 />
             )}
-            {dialog?.kind === "edit" && dialogLine && (
+            {dialog?.kind === "edit" && dialogLine && sheet && (
                 <LineEditor
                     line={dialogLine}
+                    pets={sheet.pets}
                     canMoveUp={ordered[0]?.id !== dialogLine.id}
                     canMoveDown={ordered[ordered.length - 1]?.id !== dialogLine.id}
                     onClose={closeDialog}
@@ -478,12 +507,18 @@ const SheetPage: React.FC = () => {
                                     : `${after.label} est suspendu, hors des totaux.`,
                         )
                     }
-                    onRemove={() => controller.removeLine(dialogLine.id)}
                     loadChanges={sheetService.changes}
                 />
             )}
-            {dialog?.kind === "create" && (
-                <LineEditor onClose={closeDialog} onSave={(draft) => controller.createLine(draft)} />
+            {dialog?.kind === "create" && sheet && (
+                <LineEditor
+                    pets={sheet.pets}
+                    onClose={closeDialog}
+                    onSave={(draft, newPet) => controller.createLine(draft, newPet)}
+                />
+            )}
+            {dialog?.kind === "voice" && (
+                <VoiceSheet onClose={closeDialog} onDone={reload} />
             )}
             {dialog?.kind === "settings" && sheet && (
                 <SettingsSheet

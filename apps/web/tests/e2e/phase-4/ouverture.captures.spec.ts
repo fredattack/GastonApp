@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { addLine, capture, expectNoHorizontalOverflow, legibilityProblems, openAs, resetDemo } from '../support/demo';
+import { addMenu, capture, expectNoHorizontalOverflow, legibilityProblems, openAs, resetDemo } from '../support/demo';
 
 test.describe('Phase 4 : captures', () => {
   test.beforeEach(() => resetDemo());
@@ -23,9 +23,15 @@ test.describe('Phase 4 : captures', () => {
     await expect(page.getByTestId('sheet-empty')).toBeVisible();
     await capture(page, testInfo, 'phase-4/inscription', '4-feuille-vide');
 
-    await addLine(page, { label: 'Filou', meals: 2, grams: '120', type: 'dur' });
-    await addLine(page, { label: 'Mistigri', meals: 2, grams: '40', type: 'mou' });
-    await addLine(page, { label: 'Les poules', meals: 1, grams: '300', type: 'dur', note: 'Grain dans le seau bleu' });
+    await page.getByTestId('sheet-add-first').click();
+    await page.getByTestId('editor-new-pet-name').fill('Filou');
+    await page.getByTestId('editor-new-pet-species').selectOption('cat');
+    await page.getByTestId('editor-grams').fill('120');
+    await capture(page, testInfo, 'phase-4/inscription', '4b-premier-menu-avec-un-nouvel-animal');
+    await page.keyboard.press('Escape');
+    await addMenu(page, { label: 'Filou', newPet: { name: 'Filou', species: 'cat' }, slots: ['morning', 'evening'], grams: '120', food: 'croquettes' });
+    await addMenu(page, { label: 'Mistigri', newPet: { name: 'Mistigri', species: 'cat' }, slots: ['morning', 'evening'], grams: '40', food: 'patee' });
+    await addMenu(page, { label: 'Les poules', newPet: { name: 'Les poules', species: 'other' }, slots: ['morning'], grams: '300', food: 'croquettes', note: 'Grain dans le seau bleu' });
     await page.getByRole('button', { name: 'Fermer le message' }).click();
     await capture(page, testInfo, 'phase-4/inscription', '5-premiere-feuille-de-trois-lignes');
     await expectNoHorizontalOverflow(page);

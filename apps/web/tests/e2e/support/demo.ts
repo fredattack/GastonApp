@@ -31,6 +31,18 @@ export function resetDemo(): void {
     cwd: API_DIR,
     stdio: 'pipe',
   });
+  sessions.clear();
+}
+
+/** Sessions gardées pour les appels directs à l'API : la connexion est limitée par minute. */
+const sessions = new Map<Person, { token: string; userId: string }>();
+
+async function apiSession(person: Person, fresh = false): Promise<{ token: string; userId: string }> {
+  const known = sessions.get(person);
+  if (known && !fresh) return known;
+  const session = await apiLogin(person);
+  sessions.set(person, session);
+  return session;
 }
 
 export async function apiLogin(person: Person): Promise<{ token: string; userId: string }> {
@@ -52,16 +64,20 @@ export async function api<T = unknown>(
   url: string,
   data?: unknown,
 ): Promise<{ status: number; body: T }> {
-  const { token } = await apiLogin(person);
-  const response = await fetch(`${API_URL}${url}`, {
-    method,
-    headers: {
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
-    body: data === undefined ? undefined : JSON.stringify(data),
-  });
+  const call = async (fresh: boolean) => {
+    const { token } = await apiSession(person, fresh);
+    return fetch(`${API_URL}${url}`, {
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: data === undefined ? undefined : JSON.stringify(data),
+    });
+  };
+  let response = await call(false);
+  if (response.status === 401) response = await call(true);
   const text = await response.text();
   let body: unknown = text;
   try {
@@ -167,20 +183,132 @@ export async function sheetReady(page: Page): Promise<void> {
 
 export const line = (page: Page, label: string) => page.locator(`[data-testid^="line-"][data-label="${label}"]`);
 
-/** Ajoute une ligne par l'écran, comme une vraie personne. */
-export async function addLine(
-  page: Page,
-  data: { label: string; meals: 1 | 2 | 3; grams: string; type: 'dur' | 'mou'; note?: string },
-): Promise<void> {
+export type Slot = 'morning' | 'noon' | 'evening';
+
+export interface MenuInput {
+  /** Le libellé attendu de la ligne une fois le menu enregistré. */
+  label: string;
+  /** Animaux déjà connus du foyer, par leur nom. */
+  pets?: string[];
+  /** Un animal créé en même temps que son menu. */
+  newPet?: { name: string; species?: 'dog' | 'cat' | 'other' };
+  slots: Slot[];
+  /** Grammes par repas, pour toute la ligne. */
+  grams: string;
+  /** « croquettes », « patee », ou le nom libre d'un autre aliment. */
+  food: string;
+  note?: string;
+}
+
+/** Ajoute un menu par l'écran, comme une vraie personne. */
+export async function addMenu(page: Page, data: MenuInput): Promise<void> {
   const first = page.getByTestId('sheet-add-first');
   await (await first.isVisible() ? first : page.getByTestId('sheet-add')).click();
-  await page.getByTestId('editor-label').fill(data.label);
-  await page.getByTestId(`editor-meals-${data.meals}`).click();
+  const editor = page.getByTestId('line-editor');
+  for (const name of data.pets ?? []) {
+    await editor.locator(`[data-pet="${name}"]`).click();
+  }
+  if (data.newPet) {
+    const chip = page.getByTestId('editor-new-pet');
+    if ((await chip.getAttribute('aria-pressed')) !== 'true') await chip.click();
+    await page.getByTestId('editor-new-pet-name').fill(data.newPet.name);
+    await page.getByTestId('editor-new-pet-species').selectOption(data.newPet.species ?? 'dog');
+  }
+  for (const slot of ['morning', 'noon', 'evening'] as const) {
+    const chip = page.getByTestId(`editor-slot-${slot}`);
+    const pressed = (await chip.getAttribute('aria-pressed')) === 'true';
+    if (pressed !== data.slots.includes(slot)) await chip.click();
+  }
   await page.getByTestId('editor-grams').fill(data.grams);
-  await page.getByTestId(`editor-type-${data.type}`).click();
+  if (data.food === 'croquettes' || data.food === 'patee') {
+    await page.getByTestId(`editor-food-${data.food}`).click();
+  } else {
+    await page.getByTestId('editor-food-other').click();
+    await page.getByTestId('editor-food-name').fill(data.food);
+  }
   if (data.note) await page.getByTestId('editor-note').fill(data.note);
   await page.getByTestId('editor-save').click();
   await expect(line(page, data.label)).toBeVisible();
+}
+
+export interface ApiMeal {
+  slot: Slot;
+  quantity: number;
+  schedule_ids: number[];
+  total: number;
+  done: number;
+  check: { by: string; at: string } | null;
+}
+
+export interface ApiLine {
+  id: string;
+  label: string;
+  pet_ids: number[];
+  food_type: string;
+  food_key: string;
+  note: string | null;
+  is_active: boolean;
+  meals_per_day: number;
+  quantity_per_meal: number | null;
+  schedule_ids: number[];
+  meals: ApiMeal[];
+}
+
+export interface ApiSheet {
+  date: string;
+  current_slot: Slot;
+  lines: ApiLine[];
+  totals: { by_food: Array<{ key: string; food_type: string; quantity: number }>; all: number };
+  settings: Record<string, unknown>;
+}
+
+export const houseDay = (back = 0): string =>
+  new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Brussels' }).format(new Date(Date.now() - back * 24 * 3600 * 1000));
+
+/** La feuille telle que l'API la calcule pour cette personne. */
+export async function sheetOf(person: Person, date?: string): Promise<ApiSheet> {
+  const response = await api<ApiSheet>(person, 'GET', `/feeding/sheet${date ? `?date=${date}` : ''}`);
+  if (response.status !== 200) throw new Error(`Feuille illisible pour ${person} : ${response.status}`);
+  return response.body;
+}
+
+/** Le repas que la feuille et le mode mur montrent d'office à cette heure (le foyer de démonstration n'a pas de repas de midi). */
+export const shownSlot = (sheet: ApiSheet): Slot => (sheet.current_slot === 'evening' ? 'evening' : 'morning');
+
+export const lineOf = (sheet: ApiSheet, label: string): ApiLine => {
+  const found = sheet.lines.find((item) => item.label === label);
+  if (!found) throw new Error(`Ligne « ${label} » absente de la feuille`);
+  return found;
+};
+
+export const totalOf = (sheet: ApiSheet, key: string): number | undefined =>
+  sheet.totals.by_food.find((item) => item.key === key)?.quantity;
+
+/** Marque un repas comme donné par l'API, au nom de la personne (pour préparer un parcours). */
+export async function markMeal(
+  person: Person,
+  label: string,
+  slot: Slot,
+  options: { date?: string; at?: string } = {},
+): Promise<number> {
+  const date = options.date ?? houseDay();
+  const meal = lineOf(await sheetOf(person, date), label).meals.find((item) => item.slot === slot);
+  if (!meal) throw new Error(`« ${label} » n'a pas de repas ${slot}`);
+  const response = await api(person, 'POST', '/feeding/mark-batch', {
+    schedule_ids: meal.schedule_ids,
+    date,
+    ...(options.at ? { fed_at: options.at } : {}),
+  });
+  return response.status;
+}
+
+/** Marque tous les repas d'un jour comme donnés. */
+export async function markWholeDay(person: Person, date: string): Promise<void> {
+  const sheet = await sheetOf(person, date);
+  await api(person, 'POST', '/feeding/mark-batch', {
+    schedule_ids: sheet.lines.filter((item) => item.is_active).flatMap((item) => item.schedule_ids),
+    date,
+  });
 }
 
 /**

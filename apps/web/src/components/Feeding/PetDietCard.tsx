@@ -148,7 +148,7 @@ const PetDietCard: React.FC<PetDietCardProps> = ({
                                     </p>
                                     <p className="text-sm text-gray-600 dark:text-gray-400">
                                         {schedule.food_type} ·{" "}
-                                        {schedule.quantity}
+                                        {Number(schedule.quantity)}
                                         {schedule.unit}
                                     </p>
                                     {schedule.notes && (

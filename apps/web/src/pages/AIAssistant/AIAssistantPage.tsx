@@ -39,7 +39,7 @@ const AIAssistantPage: React.FC = () => {
     };
 
     return (
-        <div className="h-screen flex flex-col overflow-hidden bg-white dark:bg-gray-900" data-testid="ai-assistant-page">
+        <div className="h-full min-h-0 flex-1 flex flex-col overflow-hidden bg-white dark:bg-gray-900" data-testid="ai-assistant-page">
             {/* Header */}
             <header className="flex-shrink-0 border-b border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 px-4 py-3">
                 <div className="flex items-center justify-between">
@@ -47,7 +47,8 @@ const AIAssistantPage: React.FC = () => {
                         <button
                             onClick={handleBack}
                             className="p-2 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors lg:hidden"
-                            aria-label="Go back"
+                            aria-label="Retour aux repas"
+                            data-testid="ai-assistant-back"
                         >
                             <ArrowLeft size={20} />
                         </button>

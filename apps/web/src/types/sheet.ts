@@ -1,7 +1,5 @@
-export type FoodType = "dur" | "mou";
-
-/** Moment de la journée d'un repas. */
-export type MealSlot = "matin" | "midi" | "soir" | "jour" | string;
+/** Repas de la journée, tels que les menus les enregistrent. */
+export type MealSlot = "morning" | "noon" | "evening";
 
 export interface SheetCheck {
     by: string;
@@ -9,26 +7,42 @@ export interface SheetCheck {
 }
 
 export interface SheetMeal {
-    meal: number;
     slot: MealSlot;
     label: string;
+    /** Quantité de ce repas pour toute la ligne (tous ses animaux). */
+    quantity: number;
+    /** Les menus (un par animal) que ce repas recouvre. */
+    schedule_ids: number[];
+    total: number;
+    done: number;
     check: SheetCheck | null;
 }
 
+/**
+ * Une ligne de la feuille : les animaux qui ont le même menu pour un aliment.
+ * Elle n'existe pas en base, elle est calculée à partir des menus.
+ */
 export interface SheetLine {
-    id: number;
+    id: string;
     label: string;
-    meals_per_day: number;
-    quantity_per_meal: number;
-    daily_quantity: number;
-    food_type: FoodType;
+    pet_ids: number[];
+    pet_names?: string[];
+    species?: string | null;
+    food_type: string;
+    food_key: string;
+    unit: string;
     note: string | null;
     position: number;
     is_active: boolean;
-    pet_ids: number[];
-    updated_at: string | null;
-    updated_by: string | null;
-    previous_quantity: {
+    meals_per_day: number;
+    /** Quantité par repas pour toute la ligne ; vide si les repas n'ont pas la même. */
+    quantity_per_meal: number | null;
+    quantity_per_pet: number | null;
+    daily_quantity: number;
+    schedule_ids?: number[];
+    updated_at?: string | null;
+    updated_by?: string | null;
+    previous_quantity?: {
         value: number;
         changed_at: string;
         changed_by: string;
@@ -36,17 +50,30 @@ export interface SheetLine {
     meals: SheetMeal[];
 }
 
+export interface FoodTotal {
+    key: string;
+    food_type: string;
+    unit: string;
+    quantity: number;
+}
+
 export interface SheetTotals {
-    dur: number;
-    mou: number;
+    by_food: FoodTotal[];
     all: number;
 }
 
+export type FeedingScreen = "sheet" | "dashboard";
 export type GroupBy = "animal" | "type" | "meal";
 export type SortBy = "manual" | "alpha" | "quantity";
 export type TextSize = "normal" | "large" | "xlarge";
 
 export interface SheetSettings {
+    /** L'écran de nourrissage choisi par la personne. */
+    screen: FeedingScreen;
+    /** Ordre des animaux choisi par la personne. */
+    order: number[];
+    /** Réunir sur une ligne les animaux qui ont le même menu. */
+    merge_same_menu: boolean;
     group_by: GroupBy;
     sort: SortBy;
     text_size: TextSize;
@@ -54,6 +81,12 @@ export interface SheetSettings {
     show_checks: boolean;
     /** Prévenir si un repas n'est pas coché. Désactivé par défaut. */
     remind_unchecked: boolean;
+}
+
+export interface SheetPet {
+    id: number;
+    name: string;
+    species: string | null;
 }
 
 export interface Sheet {
@@ -65,19 +98,35 @@ export interface Sheet {
     lines: SheetLine[];
     totals: SheetTotals;
     last_change: { at: string; by: string | null } | null;
+    pets: SheetPet[];
     settings: SheetSettings;
 }
 
-export interface LineDraft {
-    label: string;
-    meals_per_day: number;
+/** Ce que la personne saisit pour une ligne : « ces animaux mangent ceci à ces repas ». */
+export interface MenuDraft {
+    pet_ids: number[];
+    meal_slots: MealSlot[];
+    food_type: string;
+    /** Grammes par repas pour toute la ligne. */
     quantity_per_meal: number;
-    food_type: FoodType;
     note: string | null;
+    is_active?: boolean;
 }
 
-export interface LineChange {
-    id: number;
+/** Ce qui part vers l'API des menus. */
+export interface MenuPayload {
+    pet_ids: number[];
+    meal_slots: MealSlot[];
+    food_type?: string;
+    group_quantity?: number;
+    notes?: string | null;
+    is_active?: boolean;
+    replaces?: number[];
+}
+
+export interface MenuChange {
+    id: string;
+    meal_slot: MealSlot | null;
     field: string;
     old_value: string | null;
     new_value: string | null;

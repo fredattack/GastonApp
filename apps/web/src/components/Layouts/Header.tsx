@@ -10,6 +10,7 @@ import {
     Sun,
     CaretLeft,
     CaretDoubleRight,
+    MagnifyingGlass,
 } from "@phosphor-icons/react";
 
 import { IRootState } from "../../store";
@@ -88,7 +89,27 @@ const Header = () => {
                         </button>
                     )}
 
-                    <div className="flex-1" />
+                    {/* Center: AI Search trigger */}
+                    <div className="flex min-w-0 flex-1 justify-center lg:ml-0 lg:justify-start">
+                        <button
+                            type="button"
+                            data-testid="header-command-bar"
+                            onClick={() =>
+                                window.dispatchEvent(
+                                    new CustomEvent("open-command-bar"),
+                                )
+                            }
+                            className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-feuille-muted dark:text-gray-300 transition-colors text-sm min-h-[44px] min-w-0 flex-1 sm:flex-initial max-w-xs sm:max-w-none"
+                        >
+                            <MagnifyingGlass size={16} className="flex-shrink-0" />
+                            <span className="truncate">
+                                {t("Rechercher ou poser une question...")}
+                            </span>
+                            <kbd className="hidden sm:inline ml-2 px-1.5 py-0.5 text-[10px] bg-white dark:bg-gray-700 rounded border border-gray-200 dark:border-gray-600 font-mono">
+                                ⌘K
+                            </kbd>
+                        </button>
+                    </div>
 
                     {/* Right: User avatar + dropdown */}
                     <div className="relative" ref={menuRef}>

@@ -2,12 +2,14 @@ import React from "react";
 import { Check, ClockCountdown, NotePencil } from "@phosphor-icons/react";
 import type { MealSlot, SheetLine, SheetMeal } from "../../types/sheet";
 import {
-    FOOD_LABELS,
+    foodTone,
     formatGrams,
     formatRation,
     formatTime,
     mealForSlot,
+    SLOT_LABELS,
 } from "../../utils/sheet";
+import { TONE_STYLES } from "./TotalsBar";
 
 interface SheetRowProps {
     line: SheetLine;
@@ -23,11 +25,6 @@ interface SheetRowProps {
     onToggle: (line: SheetLine, meal: SheetMeal) => void;
 }
 
-const TYPE_STYLES = {
-    dur: "bg-feuille-dur-soft text-feuille-dur",
-    mou: "bg-feuille-mou-soft text-feuille-mou",
-} as const;
-
 /** Une ligne de la feuille : qui mange, combien, quoi, et si c'est fait. */
 const SheetRow: React.FC<SheetRowProps> = ({
     line,
@@ -42,11 +39,15 @@ const SheetRow: React.FC<SheetRowProps> = ({
 }) => {
     const meal = mealForSlot(line, slot);
     const check = meal?.check ?? null;
-    const waitingCheck = meal ? pending.has(`check:${line.id}:${meal.meal}`) : false;
+    const waitingCheck = meal ? pending.has(`check:${line.id}:${meal.slot}`) : false;
     const waitingLine = pending.has(`line:${line.id}`);
     const ration = perMeal
-        ? formatGrams(line.quantity_per_meal)
-        : formatRation(line);
+        ? formatGrams(meal?.quantity ?? 0)
+        : formatRation(line, slot);
+    const partly = !!meal && !check && meal.done > 0;
+    const elsewhere = !meal
+        ? line.meals.map((item) => SLOT_LABELS[item.slot].toLowerCase()).join(" et ")
+        : null;
 
     return (
         <li
@@ -70,12 +71,40 @@ const SheetRow: React.FC<SheetRowProps> = ({
                 </span>
                 <span className="mt-0.5 flex w-full min-w-0 items-center gap-1.5 text-[1em] leading-tight">
                     <span
-                        className={`flex-shrink-0 rounded-md px-1.5 py-0.5 font-bold ${TYPE_STYLES[line.food_type]}`}
+                        className={`max-w-[9em] flex-shrink-0 truncate rounded-md px-1.5 py-0.5 font-bold ${TONE_STYLES[foodTone(line.food_key)]} ${
+                            check && showChecks
+                                ? "max-[429px]:h-[1em] max-[429px]:w-[1em] max-[429px]:overflow-hidden max-[429px]:rounded-full max-[429px]:p-0 max-[429px]:text-transparent"
+                                : ""
+                        }`}
                         data-testid="line-type"
-                        title={FOOD_LABELS[line.food_type].long}
+                        title={line.food_type}
                     >
-                        {FOOD_LABELS[line.food_type].short}
+                        {line.food_type.toLowerCase()}
                     </span>
+                    {line.quantity_per_pet !== null && !check && !partly && !line.note && (
+                        <span
+                            className="hidden min-w-0 truncate text-feuille-muted min-[430px]:inline"
+                            data-testid="line-per-pet"
+                        >
+                            {formatGrams(line.quantity_per_pet, 2)} chacun
+                        </span>
+                    )}
+                    {partly && showChecks && (
+                        <span
+                            className="min-w-0 truncate font-semibold text-feuille-dur"
+                            data-testid="line-partly"
+                        >
+                            {meal.done} sur {meal.total} donnés
+                        </span>
+                    )}
+                    {elsewhere && showChecks && (
+                        <span
+                            className="min-w-0 truncate text-feuille-muted"
+                            data-testid="line-elsewhere"
+                        >
+                            le {elsewhere}
+                        </span>
+                    )}
                     {check && showChecks ? (
                         <span
                             className="min-w-0 truncate font-semibold text-feuille-sauge"
@@ -98,7 +127,9 @@ const SheetRow: React.FC<SheetRowProps> = ({
                             )}
                         </span>
                     ) : (
-                        line.note && (
+                        line.note &&
+                        !partly &&
+                        !elsewhere && (
                             <span
                                 className="min-w-0 truncate text-feuille-muted"
                                 data-testid="line-note"

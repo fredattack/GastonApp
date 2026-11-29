@@ -5,18 +5,20 @@ import {
     sheetService,
 } from "../services/SheetService";
 import type {
-    LineDraft,
     MealSlot,
+    MenuDraft,
     Sheet,
     SheetLine,
     SheetSettings,
 } from "../types/sheet";
-import { computeTotals, formatRation } from "../utils/sheet";
+import { rememberFeedingScreen } from "../utils/feedingScreen";
+import { applyDraft, formatRation } from "../utils/sheet";
 import {
     applyPending,
     enqueue,
     loadCachedSheet,
     loadQueue,
+    menuPayload,
     PendingAction,
     pendingKeys,
     saveCachedSheet,
@@ -35,10 +37,29 @@ export interface SheetNotice {
 const REFRESH_MS = 15_000;
 const NO_NETWORK = "Pas de réseau : ce changement attendra le retour du réseau.";
 
-const withTotals = (sheet: Sheet, lines: SheetLine[]): Sheet => ({
+const setMealCheck = (
+    sheet: Sheet,
+    lineId: string,
+    slot: MealSlot,
+    check: { by: string; at: string } | null,
+): Sheet => ({
     ...sheet,
-    lines,
-    totals: computeTotals(lines),
+    lines: sheet.lines.map((line) =>
+        line.id === lineId
+            ? {
+                  ...line,
+                  meals: line.meals.map((meal) =>
+                      meal.slot === slot
+                          ? {
+                                ...meal,
+                                check: check ? (meal.check ?? check) : null,
+                                done: check ? meal.total : 0,
+                            }
+                          : meal,
+                  ),
+              }
+            : line,
+    ),
 });
 
 interface Options {
@@ -63,6 +84,8 @@ export const useSheet = ({ userName, date, autoRefresh = true }: Options) => {
     const flushing = useRef(false);
     const inFlight = useRef<PendingAction | null>(null);
     const noticeId = useRef(0);
+    const dateRef = useRef<string | undefined>(date);
+    dateRef.current = date;
 
     const commitServer = useCallback((next: Sheet | null) => {
         serverRef.current = next;
@@ -85,110 +108,98 @@ export const useSheet = ({ userName, date, autoRefresh = true }: Options) => {
 
     const dismissNotice = useCallback(() => setNotice(null), []);
 
-    /** Envoie les gestes en attente, dans l'ordre. Retourne faux si le réseau manque. */
+    /**
+     * Envoie les gestes en attente, dans l'ordre. Retourne faux si le réseau manque.
+     * Une modification de menu peut changer le regroupement des lignes : la feuille
+     * est alors relue en entier.
+     */
     const flush = useCallback(async (): Promise<boolean> => {
         if (flushing.current) return true;
         flushing.current = true;
         try {
-            while (queueRef.current.length > 0) {
-                const action = queueRef.current[0];
-                inFlight.current = action;
-                try {
-                    if (action.kind === "check") {
-                        const { check } = await sheetService.check({
-                            line_id: action.line_id,
-                            meal: action.meal,
-                            date: action.date,
-                            checked_at: action.checked_at,
-                        });
-                        const current = serverRef.current;
-                        if (current && current.date === action.date) {
-                            commitServer({
-                                ...current,
-                                lines: current.lines.map((line) =>
-                                    line.id === action.line_id
-                                        ? {
-                                              ...line,
-                                              meals: line.meals.map((meal) =>
-                                                  meal.meal === action.meal
-                                                      ? { ...meal, check }
-                                                      : meal,
-                                              ),
-                                          }
-                                        : line,
-                                ),
+            // Un geste fait pendant la relecture qui suit un changement de menu doit partir aussi.
+            do {
+                let menusChanged = false;
+                while (queueRef.current.length > 0) {
+                    const action = queueRef.current[0];
+                    inFlight.current = action;
+                    try {
+                        if (action.kind === "check") {
+                            await sheetService.check({
+                                schedule_ids: action.schedule_ids,
+                                date: action.date,
+                                fed_at: action.checked_at,
                             });
-                        }
-                    } else if (action.kind === "uncheck") {
-                        await sheetService.uncheck({
-                            line_id: action.line_id,
-                            meal: action.meal,
-                            date: action.date,
-                        });
-                        const current = serverRef.current;
-                        if (current && current.date === action.date) {
-                            commitServer({
-                                ...current,
-                                lines: current.lines.map((line) =>
-                                    line.id === action.line_id
-                                        ? {
-                                              ...line,
-                                              meals: line.meals.map((meal) =>
-                                                  meal.meal === action.meal
-                                                      ? { ...meal, check: null }
-                                                      : meal,
-                                              ),
-                                          }
-                                        : line,
-                                ),
+                            const current = serverRef.current;
+                            if (current && current.date === action.date) {
+                                commitServer(
+                                    setMealCheck(current, action.line_id, action.slot, {
+                                        by: action.by,
+                                        at: action.checked_at,
+                                    }),
+                                );
+                            }
+                        } else if (action.kind === "uncheck") {
+                            await sheetService.uncheck({
+                                schedule_ids: action.schedule_ids,
+                                date: action.date,
                             });
-                        }
-                    } else {
-                        const { line } = await sheetService.updateLine(
-                            action.line_id,
-                            action.patch,
-                        );
-                        const current = serverRef.current;
-                        if (current) {
-                            commitServer(
-                                withTotals(
-                                    current,
-                                    current.lines.map((item) =>
+                            const current = serverRef.current;
+                            if (current && current.date === action.date) {
+                                commitServer(
+                                    setMealCheck(current, action.line_id, action.slot, null),
+                                );
+                            }
+                        } else {
+                            const current = serverRef.current;
+                            const line = current?.lines.find(
+                                (item) => item.id === action.line_id,
+                            );
+                            await sheetService.saveMenu(menuPayload(action, line));
+                            if (current && line) {
+                                commitServer({
+                                    ...current,
+                                    lines: current.lines.map((item) =>
                                         item.id === line.id
-                                            ? {
-                                                  ...line,
-                                                  meals: current.is_today
-                                                      ? line.meals
-                                                      : item.meals,
-                                              }
+                                            ? applyDraft(item, action.draft)
                                             : item,
                                     ),
-                                ),
-                            );
+                                });
+                            }
+                            menusChanged = true;
                         }
+                        commitQueue(
+                            queueRef.current.filter((item) => item !== action),
+                        );
+                    } catch (error) {
+                        if (isNetworkError(error)) {
+                            setOffline(true);
+                            return false;
+                        }
+                        commitQueue(
+                            queueRef.current.filter((item) => item !== action),
+                        );
+                        say(
+                            apiErrorMessage(
+                                error,
+                                "Ce changement n'a pas pu être enregistré.",
+                            ),
+                            "error",
+                        );
                     }
-                    commitQueue(
-                        queueRef.current.filter((item) => item !== action),
-                    );
-                } catch (error) {
-                    if (isNetworkError(error)) {
-                        setOffline(true);
-                        return false;
-                    }
-                    // Refus du serveur : on abandonne ce geste et on le dit.
-                    commitQueue(
-                        queueRef.current.filter((item) => item !== action),
-                    );
-                    say(
-                        apiErrorMessage(
-                            error,
-                            "Ce changement n'a pas pu être enregistré.",
-                        ),
-                        "error",
-                    );
                 }
+                if (menusChanged) {
+                    try {
+                        const fresh = await sheetService.getSheet(dateRef.current);
+                        commitServer(fresh);
+                    } catch {
+                        // la prochaine lecture automatique rattrapera
+                    }
+                }
+            } while (queueRef.current.length > 0);
+            if (serverRef.current && !dateRef.current) {
+                saveCachedSheet(serverRef.current);
             }
-            if (serverRef.current) saveCachedSheet(serverRef.current);
             return true;
         } finally {
             inFlight.current = null;
@@ -264,7 +275,7 @@ export const useSheet = ({ userName, date, autoRefresh = true }: Options) => {
     );
 
     const findLine = useCallback(
-        (id: number): SheetLine | undefined =>
+        (id: string): SheetLine | undefined =>
             serverRef.current
                 ? applyPending(serverRef.current, queueRef.current).lines.find(
                       (line) => line.id === id,
@@ -273,52 +284,91 @@ export const useSheet = ({ userName, date, autoRefresh = true }: Options) => {
         [],
     );
 
+    const draftOf = (line: SheetLine): MenuDraft => ({
+        pet_ids: line.pet_ids,
+        meal_slots: line.meals.map((meal) => meal.slot),
+        food_type: line.food_type,
+        quantity_per_meal: line.quantity_per_meal ?? line.meals[0]?.quantity ?? 0,
+        note: line.note,
+        is_active: line.is_active,
+    });
+
+    /** Modifie les menus d'une ligne : appliqué tout de suite, annulable, envoyé dès que possible. */
     const updateLine = useCallback(
         (
-            id: number,
-            patch: Partial<LineDraft> & { is_active?: boolean },
+            id: string,
+            draft: Partial<MenuDraft>,
             message?: (line: SheetLine) => string,
         ) => {
             const before = findLine(id);
             if (!before) return;
-            const changed = (Object.keys(patch) as (keyof typeof patch)[]).filter(
-                (key) => patch[key] !== before[key],
+            const current = draftOf(before);
+            const changed = (Object.keys(draft) as (keyof MenuDraft)[]).filter(
+                (key) =>
+                    JSON.stringify(draft[key]) !== JSON.stringify(current[key]) ||
+                    (key === "quantity_per_meal" && before.quantity_per_meal === null),
             );
             if (changed.length === 0) return;
-            const previous = Object.fromEntries(
-                changed.map((key) => [key, before[key]]),
-            ) as typeof patch;
-            perform({ kind: "update", line_id: id, patch });
-            const after = { ...before, ...patch };
+            const previous: Partial<MenuDraft> = Object.fromEntries(
+                changed.map((key) => [key, current[key]]),
+            );
+            const base = {
+                kind: "update" as const,
+                line_id: id,
+                pet_ids: before.pet_ids,
+                meal_slots: current.meal_slots,
+                replaces: before.schedule_ids ?? [],
+            };
+            // Un repas ou un animal ajouté crée un menu : il lui faut tout (aliment, quantité, note).
+            const creates = changed.includes("meal_slots") || changed.includes("pet_ids");
+            const next = creates
+                ? { ...current, ...draft }
+                : (Object.fromEntries(
+                      changed.map((key) => [key, draft[key]]),
+                  ) as Partial<MenuDraft>);
+            perform({ ...base, draft: next });
+            const after = applyDraft(before, next);
             say(
                 message
                     ? message(after)
                     : `${after.label} : ${formatRation(after)}.`,
                 "info",
-                () => perform({ kind: "update", line_id: id, patch: previous }),
+                before.quantity_per_meal === null && changed.includes("quantity_per_meal")
+                    ? undefined
+                    : () => {
+                          const now = findLine(id);
+                          perform({
+                              ...base,
+                              pet_ids: previous.pet_ids ?? before.pet_ids,
+                              replaces: now?.schedule_ids ?? base.replaces,
+                              draft: creates ? current : previous,
+                          });
+                      },
             );
         },
         [findLine, perform, say],
     );
 
     const toggleCheck = useCallback(
-        (lineId: number, meal: number) => {
+        (lineId: string, slot: MealSlot) => {
             const current = serverRef.current;
             const line = findLine(lineId);
-            if (!current || !line) return;
-            const done = line.meals.find((item) => item.meal === meal)?.check;
-            if (done) {
+            const meal = line?.meals.find((item) => item.slot === slot);
+            if (!current || !line || !meal) return;
+            if (meal.check) {
                 perform({
                     kind: "uncheck",
                     line_id: lineId,
-                    meal,
+                    slot,
+                    schedule_ids: meal.schedule_ids,
                     date: current.date,
                 });
             } else {
                 perform({
                     kind: "check",
                     line_id: lineId,
-                    meal,
+                    slot,
+                    schedule_ids: meal.schedule_ids,
                     date: current.date,
                     checked_at: new Date().toISOString(),
                     by: userName,
@@ -328,7 +378,7 @@ export const useSheet = ({ userName, date, autoRefresh = true }: Options) => {
         [findLine, perform, userName],
     );
 
-    /** Gestes qui demandent le réseau : ajout, retrait, ordre, « tout est donné ». */
+    /** Gestes qui demandent le réseau : nouvelle ligne, ordre, « tout est donné ». */
     const online = useCallback(
         async <T,>(work: () => Promise<T>, fallback: string): Promise<T | null> => {
             try {
@@ -348,93 +398,69 @@ export const useSheet = ({ userName, date, autoRefresh = true }: Options) => {
         [say],
     );
 
-    const restoreLine = useCallback(
-        async (id: number) => {
-            const result = await online(
-                () => sheetService.restoreLine(id),
-                "La ligne n'a pas pu être remise.",
-            );
-            if (result) await load();
-        },
-        [load, online],
-    );
-
-    const removeLine = useCallback(
-        async (id: number) => {
-            const line = findLine(id);
-            const current = serverRef.current;
-            if (!line || !current) return;
-            const result = await online(async () => {
-                await sheetService.removeLine(id);
-                return true;
-            }, "La ligne n'a pas pu être retirée.");
-            if (!result) return;
-            commitServer(
-                withTotals(
-                    current,
-                    current.lines.filter((item) => item.id !== id),
-                ),
-            );
-            say(`${line.label} est retiré de la feuille.`, "info", () => {
-                restoreLine(id);
-            });
-        },
-        [commitServer, findLine, online, restoreLine, say],
-    );
-
+    /** Nouvelle ligne : crée au besoin l'animal, puis ses menus. */
     const createLine = useCallback(
-        async (draft: LineDraft): Promise<boolean> => {
-            const result = await online(
-                () => sheetService.createLine(draft),
-                "La ligne n'a pas pu être ajoutée.",
-            );
-            const current = serverRef.current;
-            if (!result || !current) return false;
-            commitServer(withTotals(current, [...current.lines, result.line]));
-            say(`${result.line.label} est ajouté à la feuille.`, "info", () => {
-                removeLine(result.line.id);
-            });
+        async (
+            draft: MenuDraft,
+            newPet?: { name: string; species: string },
+        ): Promise<boolean> => {
+            const result = await online(async () => {
+                const petIds = [...draft.pet_ids];
+                if (newPet) {
+                    petIds.push(
+                        await sheetService.createPet(newPet.name, newPet.species),
+                    );
+                }
+                await sheetService.saveMenu({
+                    pet_ids: petIds,
+                    meal_slots: draft.meal_slots,
+                    food_type: draft.food_type,
+                    group_quantity: draft.quantity_per_meal,
+                    notes: draft.note,
+                });
+                return sheetService.getSheet(dateRef.current);
+            }, "La ligne n'a pas pu être ajoutée.");
+            if (!result) return false;
+            commitServer(result);
+            say("Le menu est ajouté à la feuille.");
             return true;
         },
-        [commitServer, online, removeLine, say],
+        [commitServer, online, say],
     );
 
-    const reorder = useCallback(
-        async (ids: number[]) => {
-            const current = serverRef.current;
-            if (!current) return;
-            const position = new Map(ids.map((id, index) => [id, index + 1]));
-            commitServer({
-                ...current,
-                lines: current.lines.map((line) => ({
-                    ...line,
-                    position: position.get(line.id) ?? line.position,
-                })),
-            });
-            const result = await online(
-                () => sheetService.reorder(ids),
-                "L'ordre n'a pas pu être enregistré.",
-            );
+    const saveOrder = useCallback(
+        async (petIds: number[]) => {
+            const result = await online(async () => {
+                await sheetService.updateSettings({ order: petIds, sort: "manual" });
+                return sheetService.getSheet(dateRef.current);
+            }, "L'ordre n'a pas pu être enregistré.");
             if (result) commitServer(result);
-            else commitServer(current);
         },
         [commitServer, online],
     );
 
+    /** Monte ou descend une ligne dans l'ordre propre à la personne. */
     const moveLine = useCallback(
-        (id: number, direction: -1 | 1) => {
+        (id: string, direction: -1 | 1) => {
             const current = serverRef.current;
             if (!current) return;
-            const ordered = [...current.lines]
-                .sort((a, b) => a.position - b.position || a.id - b.id)
-                .map((line) => line.id);
-            const index = ordered.indexOf(id);
+            const ordered = [...current.lines].sort(
+                (a, b) => a.position - b.position || a.id.localeCompare(b.id),
+            );
+            const index = ordered.findIndex((line) => line.id === id);
             const target = index + direction;
             if (index === -1 || target < 0 || target >= ordered.length) return;
             [ordered[index], ordered[target]] = [ordered[target], ordered[index]];
-            reorder(ordered);
+            commitServer({
+                ...current,
+                lines: ordered.map((line, position) => ({
+                    ...line,
+                    position: position + 1,
+                })),
+            });
+            saveOrder([...new Set(ordered.flatMap((line) => line.pet_ids))]);
         },
-        [reorder],
+        [commitServer, saveOrder],
     );
 
     const checkSlot = useCallback(
@@ -447,18 +473,21 @@ export const useSheet = ({ userName, date, autoRefresh = true }: Options) => {
                 .filter((line) => line.is_active)
                 .flatMap((line) =>
                     line.meals
-                        .filter(
-                            (meal) =>
-                                (meal.slot === slot || meal.slot === "jour") &&
-                                !meal.check,
-                        )
-                        .map((meal) => ({ line_id: line.id, meal: meal.meal })),
+                        .filter((meal) => meal.slot === slot && !meal.check)
+                        .map((meal) => ({
+                            line_id: line.id,
+                            slot: meal.slot,
+                            schedule_ids: meal.schedule_ids,
+                        })),
                 );
             if (missing.length === 0) return;
-            const result = await online(
-                () => sheetService.checkSlot(slot),
-                "Le repas n'a pas pu être marqué.",
-            );
+            const result = await online(async () => {
+                await sheetService.check({
+                    schedule_ids: missing.flatMap((item) => item.schedule_ids),
+                    date: before.date,
+                });
+                return sheetService.getSheet(dateRef.current);
+            }, "Le repas n'a pas pu être marqué.");
             if (!result) return;
             commitServer(result);
             say("Tout le repas est marqué comme donné.", "info", () => {
@@ -474,6 +503,7 @@ export const useSheet = ({ userName, date, autoRefresh = true }: Options) => {
         async (patch: Partial<SheetSettings>) => {
             const current = serverRef.current;
             if (!current) return;
+            if (patch.screen) rememberFeedingScreen(patch.screen);
             commitServer({
                 ...current,
                 settings: { ...current.settings, ...patch },
@@ -487,9 +517,10 @@ export const useSheet = ({ userName, date, autoRefresh = true }: Options) => {
                 const next = { ...latest, settings: saved };
                 commitServer(next);
                 if (!date) saveCachedSheet(next);
+                if (patch.merge_same_menu !== undefined) load();
             }
         },
-        [commitServer, date, online],
+        [commitServer, date, load, online],
     );
 
     return {
@@ -507,8 +538,6 @@ export const useSheet = ({ userName, date, autoRefresh = true }: Options) => {
         reload: load,
         updateLine,
         createLine,
-        removeLine,
-        restoreLine,
         moveLine,
         toggleCheck,
         checkSlot,

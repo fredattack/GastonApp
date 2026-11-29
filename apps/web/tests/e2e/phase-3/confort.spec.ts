@@ -2,11 +2,17 @@ import { test, expect, Page } from '@playwright/test';
 import {
   api,
   expectNoHorizontalOverflow,
+  houseDay,
   legibilityProblems,
   line,
+  lineOf,
+  markMeal,
+  markWholeDay,
   openAs,
   resetDemo,
+  sheetOf,
   sheetReady,
+  shownSlot,
   watchForCrashes,
 } from '../support/demo';
 
@@ -37,7 +43,8 @@ test.describe('Phase 3 : confort', () => {
     await expect(wall.locator('[data-testid^="wall-line-"]')).toHaveCount(7);
     const scroll = await wall.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
     expect(scroll).toBeLessThanOrEqual(1);
-    await expect(wall.getByTestId('wall-totals')).toContainText('dur 1180 g');
+    await expect(wall.getByTestId('wall-total-croquettes')).toHaveText('croquettes 1180 g');
+    await expect(wall.getByTestId('wall-total-patee')).toHaveText('pâtée 600 g');
     await expect(wall.getByTestId('wall-totals')).toBeInViewport({ ratio: 1 });
 
     // Lisible à trois mètres : le texte des lignes fait au moins 36 px sur une tablette.
@@ -46,19 +53,17 @@ test.describe('Phase 3 : confort', () => {
     await expectNoHorizontalOverflow(wall);
 
     // Se met à jour seul : une coche faite ailleurs apparaît sans rien toucher.
-    const sheet = await api<{ lines: Array<{ id: number; label: string }> }>('alex', 'GET', '/sheet');
-    await api('alex', 'POST', '/sheet/checks', { line_id: sheet.body.lines.find((item) => item.label === 'Marley')!.id, meal: 1 });
-    await api('alex', 'POST', '/sheet/checks', { line_id: sheet.body.lines.find((item) => item.label === 'Lewis')!.id, meal: 1 });
-    await expect(wall.locator('[data-label="Lewis"]').getByTestId('wall-check')).toHaveAttribute('aria-pressed', 'true', { timeout: 30_000 });
-    await expect(wall.locator('[data-label="Lewis"]').getByTestId('wall-done')).toContainText('Alex');
+    const slot = shownSlot(await sheetOf('alex'));
+    await markMeal('alex', 'Marley', slot);
+    await markMeal('alex', 'Pepper & Salt', slot);
+    await expect(wall.locator('[data-label="Pepper & Salt"]').getByTestId('wall-check')).toHaveAttribute('aria-pressed', 'true', { timeout: 30_000 });
+    await expect(wall.locator('[data-label="Pepper & Salt"]').getByTestId('wall-done')).toContainText('Alex');
+    await expect(wall.locator('[data-label="Marley"]').getByTestId('wall-check')).toHaveAttribute('aria-pressed', 'true');
 
     // Les coches se font au doigt.
-    await wall.locator('[data-label="Athos"]').getByTestId('wall-check').click();
-    await expect(wall.locator('[data-label="Athos"]').getByTestId('wall-check')).toHaveAttribute('aria-pressed', 'true');
-    await expect.poll(async () => {
-      const fresh = await api<{ lines: Array<{ label: string; meals: Array<{ check: { by: string } | null }> }> }>('alex', 'GET', '/sheet');
-      return fresh.body.lines.find((item) => item.label === 'Athos')?.meals[0].check?.by;
-    }).toBe('Camille');
+    await wall.locator('[data-label="Pablo"]').getByTestId('wall-check').click();
+    await expect(wall.locator('[data-label="Pablo"]').getByTestId('wall-check')).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(async () => lineOf(await sheetOf('alex'), 'Pablo').meals.find((meal) => meal.slot === slot)?.check?.by).toBe('Camille');
 
     await wall.getByTestId('wall-exit').click();
     await sheetReady(wall);
@@ -79,9 +84,12 @@ test.describe('Phase 3 : confort', () => {
     await expect(sitter.locator('[data-testid^="sitter-line-"]')).toHaveCount(7);
     await expect(sitter.locator('[data-label="Marley"]')).toContainText('Matin : 220 g');
     await expect(sitter.locator('[data-label="Marley"]')).toContainText('Soir : 220 g');
-    await expect(sitter.locator('[data-label="Marley"]')).toContainText('pâtée (mou)');
+    await expect(sitter.locator('[data-label="Marley"]')).toContainText('pâtée');
     await expect(sitter.getByTestId('sitter-notes')).toContainText('Pablo mange à part.');
-    await expect(sitter.getByTestId('total-dur')).toHaveText('1180 g');
+    await expect(sitter.locator('[data-label="Lewis"]').getByTestId('sitter-meal')).toHaveText([/Matin : 160\sg/]);
+    await expect(sitter.locator('[data-label="8 chats"]')).toContainText(/Matin : 50\sg \(6,25\sg chacun\)/);
+    await expect(sitter.getByTestId('total-croquettes')).toHaveText('1180 g');
+    await expect(sitter.getByTestId('total-patee')).toHaveText('600 g');
 
     // Lecture seule par défaut : aucune coche possible, aucune navigation vers le reste.
     await expect(sitter.getByTestId('sitter-check')).toHaveCount(0);
@@ -118,7 +126,7 @@ test.describe('Phase 3 : confort', () => {
     const alex = await (await browser.newContext()).newPage();
     await openAs(alex, 'alex', '/');
     await sheetReady(alex);
-    await alex.getByTestId('slot-matin').click();
+    await alex.getByTestId('slot-morning').click();
     await expect(line(alex, 'Marley').getByTestId('line-done')).toContainText('La voisine');
 
     // Le foyer retire le droit de cocher : le gardien repasse en lecture seule.
@@ -130,27 +138,24 @@ test.describe('Phase 3 : confort', () => {
   });
 
   test('historique des 30 derniers jours et estimation des réserves', async ({ page }) => {
-    const day = (back: number) => new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Brussels' }).format(new Date(Date.now() - back * 24 * 3600 * 1000));
-    const sheet = await api<{ lines: Array<{ id: number; meals_per_day: number }> }>('alex', 'GET', '/sheet');
-    for (const item of sheet.body.lines) {
-      for (let meal = 1; meal <= item.meals_per_day; meal += 1) {
-        await api('alex', 'POST', '/sheet/checks', { line_id: item.id, meal, date: day(1) });
-      }
-    }
-    await api('camille', 'POST', '/sheet/checks', { line_id: sheet.body.lines[0].id, meal: 1 });
+    const day = houseDay;
+    await markWholeDay('alex', day(1));
+    await markMeal('camille', 'Pepper & Salt', 'morning');
 
     await openAs(page, 'camille', '/plus');
     await page.getByTestId('plus-historique').click();
     await expect(page.getByTestId('history-days').locator('li')).toHaveCount(30);
     await expect(page.getByTestId(`history-${day(0)}`)).toHaveAttribute('data-status', 'partial');
-    await expect(page.getByTestId(`history-${day(0)}`)).toContainText('Donné en partie : 1 repas sur 11, par Camille');
-    await expect(page.getByTestId(`history-${day(1)}`)).toContainText('Tout a été donné : 11 repas sur 11, par Alex');
+    await expect(page.getByTestId(`history-${day(0)}`)).toContainText('Donné en partie : 2 repas sur 22, par Camille');
+    await expect(page.getByTestId(`history-${day(1)}`)).toContainText('Tout a été donné : 22 repas sur 22, par Alex');
     await expect(page.getByTestId(`history-${day(2)}`)).toContainText('Rien de coché');
     expect(await legibilityProblems(page)).toEqual([]);
 
     await page.goto('/plus');
     await page.getByTestId('plus-reserves').click();
-    const dur = page.getByTestId('stock-dur');
+    const dur = page.getByTestId('stock-croquettes');
+    await expect(dur).toContainText('Croquettes');
+    await expect(page.getByTestId('stock-patee')).toContainText('600 g par jour');
     await expect(dur).toContainText('1180 g par jour');
     await expect(dur.getByTestId('stock-unknown')).toHaveText('Réserve pas encore notée.');
     await dur.getByTestId('stock-save').click();
@@ -160,11 +165,12 @@ test.describe('Phase 3 : confort', () => {
     await expect(dur.getByTestId('stock-estimate')).toContainText('Il reste environ 10 jours');
     await expect(dur.getByTestId('stock-estimate')).toContainText(/environ 12,5\skg, noté aujourd'hui/);
 
-    // L'estimation suit la feuille : si Pablo mange moins, les réserves durent plus longtemps.
-    const pablo = (await api<{ lines: Array<{ id: number; label: string }> }>('camille', 'GET', '/sheet')).body.lines.find((item) => item.label === 'Pablo')!;
-    await api('camille', 'PATCH', `/sheet/lines/${pablo.id}`, { quantity_per_meal: 200 });
+    // L'estimation suit les menus : si Pablo mange moins, les réserves durent plus longtemps.
+    const pablo = lineOf(await sheetOf('camille'), 'Pablo');
+    await api('camille', 'PUT', '/feeding/menus', { pet_ids: pablo.pet_ids, meal_slots: ['morning', 'evening'], replaces: pablo.schedule_ids, group_quantity: 200 });
     await page.reload();
-    await expect(page.getByTestId('stock-dur').getByTestId('stock-estimate')).toContainText('Il reste environ 16 jours');
+    await expect(page.getByTestId('stock-croquettes')).toContainText('780 g par jour');
+    await expect(page.getByTestId('stock-croquettes').getByTestId('stock-estimate')).toContainText('Il reste environ 16 jours');
     expect(await legibilityProblems(page)).toEqual([]);
   });
 
@@ -234,8 +240,7 @@ test.describe('Phase 3 : confort', () => {
     await expect(page.getByText('Cette demande modifie une ration : Pablo, repas du matin : 400 g → 380 g. Confirmes-tu ?').first()).toBeVisible();
 
     // Rien n'a changé sur la feuille tant que la personne n'a pas confirmé.
-    const sheet = await api<{ lines: Array<{ label: string; quantity_per_meal: number }> }>('camille', 'GET', '/sheet');
-    expect(sheet.body.lines.find((item) => item.label === 'Pablo')?.quantity_per_meal).toBe(400);
+    expect(lineOf(await sheetOf('camille'), 'Pablo').quantity_per_meal).toBe(400);
 
     // « Ne rien changer » : aucun appel de confirmation ne part.
     await expect(page.getByTestId('ai-confirm')).toBeVisible();

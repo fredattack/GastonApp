@@ -5,7 +5,7 @@ import { useAuthContext } from "../../contexts/AuthContext";
 import { useSheet } from "../../hooks/useSheet";
 import type { MealSlot } from "../../types/sheet";
 import {
-    FOOD_LABELS,
+    foodTone,
     formatGrams,
     formatLongDate,
     formatRation,
@@ -16,10 +16,7 @@ import {
     sortLines,
 } from "../../utils/sheet";
 
-const TYPE_STYLES = {
-    dur: "bg-feuille-dur-soft text-feuille-dur",
-    mou: "bg-feuille-mou-soft text-feuille-mou",
-} as const;
+import { TONE_STYLES } from "../../components/Sheet/TotalsBar";
 
 /**
  * Mode mur : la feuille en plein écran sur une tablette, lisible à trois mètres,
@@ -54,12 +51,12 @@ const WallPage: React.FC = () => {
     }, []);
 
     const lines = useMemo(() => sortLines((sheet?.lines ?? []).filter((line) => line.is_active), "manual"), [sheet]);
-    const slots = useMemo(() => slotsOf(lines).filter((slot) => slot !== "jour"), [lines]);
+    const slots = useMemo(() => slotsOf(lines), [lines]);
     const slot: MealSlot = useMemo(() => {
-        if (!sheet) return "matin";
+        if (!sheet) return "morning";
         if (slots.includes(sheet.current_slot)) return sheet.current_slot;
-        if (sheet.current_slot === "midi" && slots.includes("matin")) return "matin";
-        return slots[slots.length - 1] ?? "jour";
+        if (sheet.current_slot === "noon" && slots.includes("morning")) return "morning";
+        return slots[slots.length - 1] ?? "morning";
     }, [sheet, slots]);
 
     // La taille du texte suit la hauteur de l'écran et le nombre de lignes : tout tient sans défiler.
@@ -115,7 +112,7 @@ const WallPage: React.FC = () => {
                 </p>
             )}
             {status === "ready" && lines.length === 0 && (
-                <p className="p-[2vw] text-3xl" data-testid="wall-empty">La feuille est vide. Ajoutez des lignes depuis « La feuille ».</p>
+                <p className="p-[2vw] text-3xl" data-testid="wall-empty">Aucun menu pour l'instant. Créez-les à la voix ou depuis l'écran des repas.</p>
             )}
 
             {status === "ready" && sheet && lines.length > 0 && (
@@ -131,16 +128,19 @@ const WallPage: React.FC = () => {
                                             {meal.check.by}, {formatTime(meal.check.at)}
                                         </span>
                                     )}
-                                    <span className={`flex-shrink-0 rounded-[0.25em] px-[0.35em] text-[0.7em] font-bold ${TYPE_STYLES[line.food_type]}`}>
-                                        {FOOD_LABELS[line.food_type].short}
+                                    <span className={`hidden max-w-[9em] flex-shrink-0 truncate rounded-[0.25em] px-[0.35em] text-[0.7em] font-bold sm:inline ${TONE_STYLES[foodTone(line.food_key)]}`}>
+                                        {line.food_type.toLowerCase()}
+                                    </span>
+                                    <span className={`h-[0.7em] w-[0.7em] flex-shrink-0 rounded-full sm:hidden ${TONE_STYLES[foodTone(line.food_key)]}`} title={line.food_type}>
+                                        <span className="sr-only">{line.food_type.toLowerCase()}</span>
                                     </span>
                                     <span className="flex-shrink-0 whitespace-nowrap font-bold tabular-nums leading-none" data-testid="wall-ration">
-                                        {formatRation(line)}
+                                        {formatRation(line, slot)}
                                     </span>
                                     {meal ? (
                                         <button
                                             type="button"
-                                            onClick={() => toggleCheck(line.id, meal.meal)}
+                                            onClick={() => toggleCheck(line.id, meal.slot)}
                                             aria-pressed={!!meal.check}
                                             data-testid="wall-check"
                                             aria-label={`${line.label} : ${meal.check ? `donné par ${meal.check.by}, annuler` : "marquer comme donné"}`}
@@ -159,8 +159,11 @@ const WallPage: React.FC = () => {
                     </ul>
                     <footer className="flex flex-shrink-0 items-center justify-end gap-[2vw] px-[2vw] pb-[2.2vh] pt-[0.4vh] text-[clamp(1.25rem,3vw,2.75rem)] font-bold leading-snug" data-testid="wall-totals">
                         <span className="mr-auto text-feuille-muted">Total<span className="hidden sm:inline"> par jour</span></span>
-                        <span className="rounded-xl bg-feuille-dur-soft px-[0.5em] text-feuille-dur">dur {formatGrams(sheet.totals.dur)}</span>
-                        <span className="rounded-xl bg-feuille-mou-soft px-[0.5em] text-feuille-mou">mou {formatGrams(sheet.totals.mou)}</span>
+                        {sheet.totals.by_food.map((total) => (
+                            <span key={total.key} className={`rounded-xl px-[0.5em] ${TONE_STYLES[foodTone(total.key)]}`} data-testid={`wall-total-${total.key}`}>
+                                {total.food_type.toLowerCase()} {formatGrams(total.quantity)}
+                            </span>
+                        ))}
                     </footer>
                 </>
             )}

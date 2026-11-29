@@ -4,15 +4,10 @@ import { Check, Info } from "@phosphor-icons/react";
 import { comfortService, SitterSheet } from "../../services/ComfortService";
 import { isNetworkError } from "../../services/SheetService";
 import type { SheetMeal } from "../../types/sheet";
-import { FOOD_LABELS, formatGrams, formatLongDate, formatTime } from "../../utils/sheet";
-import TotalsBar from "../../components/Sheet/TotalsBar";
+import { foodTone, formatGrams, formatLongDate, formatTime } from "../../utils/sheet";
+import TotalsBar, { TONE_STYLES } from "../../components/Sheet/TotalsBar";
 
 type State = "loading" | "ready" | "invalid" | "offline";
-
-const TYPE_STYLES = {
-    dur: "bg-feuille-dur-soft text-feuille-dur",
-    mou: "bg-feuille-mou-soft text-feuille-mou",
-} as const;
 
 /**
  * La feuille vue par le gardien : sans compte, tout est écrit en clair,
@@ -42,10 +37,10 @@ const SitterPage: React.FC = () => {
         return () => window.clearInterval(timer);
     }, [load]);
 
-    const toggle = async (lineId: number, meal: SheetMeal) => {
+    const toggle = async (meal: SheetMeal) => {
         setError(null);
         try {
-            setSheet(await comfortService.sitterCheck(token, lineId, meal.meal, !meal.check));
+            setSheet(await comfortService.sitterCheck(token, meal.schedule_ids, !meal.check));
         } catch {
             setError("La coche n'a pas pu être enregistrée. Vérifiez le réseau et réessayez.");
         }
@@ -103,16 +98,17 @@ const SitterPage: React.FC = () => {
                                 <li key={line.id} data-testid={`sitter-line-${line.id}`} data-label={line.label} className="rounded-2xl border border-feuille-line bg-feuille-surface p-3">
                                     <div className="flex items-baseline justify-between gap-2">
                                         <h2 className="min-w-0 text-xl font-bold leading-tight">{line.label}</h2>
-                                        <span className={`flex-shrink-0 rounded-md px-2 py-0.5 text-lg font-bold ${TYPE_STYLES[line.food_type]}`}>
-                                            {FOOD_LABELS[line.food_type].long.toLowerCase()} ({FOOD_LABELS[line.food_type].short})
+                                        <span className={`flex-shrink-0 rounded-md px-2 py-0.5 text-lg font-bold ${TONE_STYLES[foodTone(line.food_key)]}`}>
+                                            {line.food_type.toLowerCase()}
                                         </span>
                                     </div>
                                     {line.note && <p className="mt-0.5 text-lg text-feuille-muted">{line.note}</p>}
                                     <ul className="mt-2 space-y-1.5">
                                         {line.meals.map((meal) => (
-                                            <li key={meal.meal} className="flex min-h-[52px] items-center gap-3" data-testid="sitter-meal">
+                                            <li key={meal.slot} className="flex min-h-[52px] items-center gap-3" data-testid="sitter-meal">
                                                 <span className="min-w-0 flex-1 text-lg leading-tight">
-                                                    <strong>{meal.label}</strong> : {formatGrams(line.quantity_per_meal)}
+                                                    <strong>{meal.label}</strong> : {formatGrams(meal.quantity)}
+                                                    {line.quantity_per_pet !== null && ` (${formatGrams(line.quantity_per_pet, 2)} chacun)`}
                                                     {meal.check && (
                                                         <span className="block font-semibold text-feuille-sauge" data-testid="sitter-done">
                                                             Donné par {meal.check.by} à {formatTime(meal.check.at)}
@@ -122,7 +118,7 @@ const SitterPage: React.FC = () => {
                                                 {sheet.can_check ? (
                                                     <button
                                                         type="button"
-                                                        onClick={() => toggle(line.id, meal)}
+                                                        onClick={() => toggle(meal)}
                                                         aria-pressed={!!meal.check}
                                                         data-testid="sitter-check"
                                                         aria-label={`${line.label}, ${meal.label.toLowerCase()} : ${meal.check ? "donné, annuler" : "marquer comme donné"}`}

@@ -1,12 +1,19 @@
-import type { LineDraft, Sheet, SheetLine } from "../types/sheet";
-import { computeTotals, dailyQuantity, mealsFor } from "./sheet";
+import type {
+    MealSlot,
+    MenuDraft,
+    MenuPayload,
+    Sheet,
+    SheetLine,
+} from "../types/sheet";
+import { forgetFeedingScreen } from "./feedingScreen";
+import { applyDraft, computeTotals } from "./sheet";
 
 /**
  * Mémoire locale de la feuille : la dernière version connue (lisible sans réseau)
  * et la file des gestes faits sans réseau, à envoyer au retour du réseau.
  */
-const SHEET_KEY = "gaston.feuille.derniere";
-const QUEUE_KEY = "gaston.feuille.attente";
+const SHEET_KEY = "gaston.feuille.menus.derniere";
+const QUEUE_KEY = "gaston.feuille.menus.attente";
 
 export interface CachedSheet {
     sheet: Sheet;
@@ -16,17 +23,29 @@ export interface CachedSheet {
 export type PendingAction =
     | {
           kind: "check";
-          line_id: number;
-          meal: number;
+          line_id: string;
+          slot: MealSlot;
+          schedule_ids: number[];
           date: string;
           checked_at: string;
           by: string;
       }
-    | { kind: "uncheck"; line_id: number; meal: number; date: string }
+    | {
+          kind: "uncheck";
+          line_id: string;
+          slot: MealSlot;
+          schedule_ids: number[];
+          date: string;
+      }
     | {
           kind: "update";
-          line_id: number;
-          patch: Partial<LineDraft> & { is_active?: boolean };
+          line_id: string;
+          /** Les animaux et les menus de la ligne au moment du geste. */
+          pet_ids: number[];
+          /** Les repas de la ligne au moment du geste : la file peut partir avant que la feuille soit relue. */
+          meal_slots?: MealSlot[];
+          replaces: number[];
+          draft: Partial<MenuDraft>;
       };
 
 const read = <T>(key: string): T | null => {
@@ -56,6 +75,7 @@ export const clearSheetStore = (): void => {
     try {
         localStorage.removeItem(SHEET_KEY);
         localStorage.removeItem(QUEUE_KEY);
+        forgetFeedingScreen();
     } catch {
         // rien à faire
     }
@@ -69,13 +89,13 @@ export const saveQueue = (queue: PendingAction[]): void =>
 
 const sameMeal = (
     a: PendingAction,
-    lineId: number,
-    meal: number,
+    lineId: string,
+    slot: MealSlot,
     date: string,
 ): boolean =>
     (a.kind === "check" || a.kind === "uncheck") &&
     a.line_id === lineId &&
-    a.meal === meal &&
+    a.slot === slot &&
     a.date === date;
 
 /**
@@ -100,7 +120,7 @@ export const enqueue = (
         if (existing && existing.kind === "update") {
             return queue.map((item) =>
                 item === existing
-                    ? { ...existing, patch: { ...existing.patch, ...action.patch } }
+                    ? { ...existing, draft: { ...existing.draft, ...action.draft } }
                     : item,
             );
         }
@@ -111,7 +131,7 @@ export const enqueue = (
     const pendingOpposite = queue.find(
         (item) =>
             item.kind === opposite &&
-            sameMeal(item, action.line_id, action.meal, action.date),
+            sameMeal(item, action.line_id, action.slot, action.date),
     );
     if (pendingOpposite) {
         return queue.filter((item) => item !== pendingOpposite);
@@ -119,7 +139,7 @@ export const enqueue = (
     const duplicate = queue.some(
         (item) =>
             item.kind === action.kind &&
-            sameMeal(item, action.line_id, action.meal, action.date),
+            sameMeal(item, action.line_id, action.slot, action.date),
     );
     return duplicate ? queue : [...queue, action];
 };
@@ -128,26 +148,46 @@ export const enqueue = (
 const applyToLine = (line: SheetLine, action: PendingAction): SheetLine => {
     if (action.line_id !== line.id) return line;
 
-    if (action.kind === "update") {
-        const next = { ...line, ...action.patch };
-        return {
-            ...next,
-            daily_quantity: dailyQuantity(next),
-            meals: mealsFor(next.meals_per_day, line.meals),
-        };
-    }
+    if (action.kind === "update") return applyDraft(line, action.draft);
 
     return {
         ...line,
         meals: line.meals.map((meal) => {
-            if (meal.meal !== action.meal) return meal;
-            if (action.kind === "uncheck") return { ...meal, check: null };
+            if (meal.slot !== action.slot) return meal;
+            if (action.kind === "uncheck") {
+                return { ...meal, check: null, done: 0 };
+            }
             return {
                 ...meal,
+                done: meal.total,
                 check: meal.check ?? { by: action.by, at: action.checked_at },
             };
         }),
     };
+};
+
+/** Ce qu'une modification de ligne envoie à l'API des menus. */
+export const menuPayload = (
+    action: Extract<PendingAction, { kind: "update" }>,
+    line?: SheetLine,
+): MenuPayload => {
+    const { draft } = action;
+    const payload: MenuPayload = {
+        pet_ids: draft.pet_ids ?? action.pet_ids,
+        meal_slots:
+            draft.meal_slots ??
+            action.meal_slots ??
+            line?.meals.map((meal) => meal.slot) ??
+            [],
+        replaces: action.replaces,
+    };
+    if (draft.food_type !== undefined) payload.food_type = draft.food_type;
+    if (draft.quantity_per_meal !== undefined) {
+        payload.group_quantity = draft.quantity_per_meal;
+    }
+    if (draft.note !== undefined) payload.notes = draft.note;
+    if (draft.is_active !== undefined) payload.is_active = draft.is_active;
+    return payload;
 };
 
 /** La feuille telle que la personne doit la voir : serveur + gestes en attente. */
@@ -174,6 +214,6 @@ export const pendingKeys = (queue: PendingAction[]): Set<string> =>
         queue.map((action) =>
             action.kind === "update"
                 ? `line:${action.line_id}`
-                : `check:${action.line_id}:${action.meal}`,
+                : `check:${action.line_id}:${action.slot}`,
         ),
     );

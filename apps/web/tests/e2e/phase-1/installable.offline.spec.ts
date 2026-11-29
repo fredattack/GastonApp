@@ -30,7 +30,7 @@ test.describe('Phase 1 : installable et lisible sans réseau', () => {
   test('sans réseau : la session reste ouverte et la dernière feuille connue s\'affiche avec sa date', async ({ page, context }) => {
     await openAs(page, 'camille', '/');
     await sheetReady(page);
-    await expect(page.getByTestId('total-dur')).toHaveText('1180 g');
+    await expect(page.getByTestId('total-croquettes')).toHaveText('1180 g');
     await page.evaluate(async () => {
       await navigator.serviceWorker.ready;
     });
@@ -45,8 +45,8 @@ test.describe('Phase 1 : installable et lisible sans réseau', () => {
     await sheetReady(page);
     await expect(page.getByTestId('sheet-offline')).toContainText('Pas de réseau. Feuille enregistrée aujourd\'hui à');
     await expect(page.getByTestId('line-label')).toHaveCount(7);
-    await expect(page.getByTestId('total-dur')).toHaveText('1180 g');
-    await expect(page.getByTestId('total-mou')).toHaveText('600 g');
+    await expect(page.getByTestId('total-croquettes')).toHaveText('1180 g');
+    await expect(page.getByTestId('total-patee')).toHaveText('600 g');
     await expect(page.getByTestId('sheet-empty')).toHaveCount(0);
 
     await context.setOffline(false);

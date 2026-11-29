@@ -48,9 +48,9 @@ const AIInsightsPanel: React.FC<AIInsightsPanelProps> = ({
             result.push({
                 id: "pending-events",
                 icon: Warning,
-                title: t("Evenements en retard"),
+                title: t("Événements en retard"),
                 description: t(
-                    "{{count}} evenement(s) necessite(nt) votre attention",
+                    "{{count}} événement(s) nécessite(nt) votre attention",
                     { count: pendingEvents.length },
                 ),
                 type: "warning",
@@ -70,7 +70,7 @@ const AIInsightsPanel: React.FC<AIInsightsPanelProps> = ({
                 id: "today-events",
                 icon: CalendarBlank,
                 title: t("Programme du jour"),
-                description: t("{{count}} evenement(s) prevu(s) aujourd'hui", {
+                description: t("{{count}} événement(s) prévu(s) aujourd'hui", {
                     count: todayEvents.length,
                 }),
                 type: "info",
@@ -126,7 +126,7 @@ const AIInsightsPanel: React.FC<AIInsightsPanelProps> = ({
                 id: "week-events",
                 icon: CalendarCheck,
                 title: t("Cette semaine"),
-                description: t("{{count}} evenement(s) a venir", {
+                description: t("{{count}} événement(s) à venir", {
                     count: weekEvents.length,
                 }),
                 type: "info",
