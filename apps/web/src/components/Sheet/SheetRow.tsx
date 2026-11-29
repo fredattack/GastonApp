@@ -99,7 +99,7 @@ const SheetRow: React.FC<SheetRowProps> = ({
                     )}
                     {elsewhere && showChecks && (
                         <span
-                            className="min-w-0 truncate text-feuille-muted"
+                            className="flex-shrink-0 text-feuille-muted"
                             data-testid="line-elsewhere"
                         >
                             le {elsewhere}
@@ -128,8 +128,7 @@ const SheetRow: React.FC<SheetRowProps> = ({
                         </span>
                     ) : (
                         line.note &&
-                        !partly &&
-                        !elsewhere && (
+                        !partly && (
                             <span
                                 className="min-w-0 truncate text-feuille-muted"
                                 data-testid="line-note"

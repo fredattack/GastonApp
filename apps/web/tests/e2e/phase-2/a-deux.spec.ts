@@ -186,9 +186,7 @@ test.describe('Phase 2 : usage quotidien à deux', () => {
     expect(await legibilityProblems(alex, '[data-testid="line-editor"]')).toEqual([]);
   });
 
-  // En attente d'une correction de l'API : GET /feeding/schedules/changes ne rend aucune ligne pour une
-  // note modifiée (le journal des menus ne suit pas le champ « notes »), alors que l'écran sait l'afficher.
-  test.fixme('trace des modifications : une note changée est racontée aussi', async ({ page }) => {
+  test('trace des modifications : une note changée est racontée aussi', async ({ page }) => {
     await openAs(page, 'camille', '/');
     await sheetReady(page);
     await line(page, 'Pablo').getByTestId('line-open').click();

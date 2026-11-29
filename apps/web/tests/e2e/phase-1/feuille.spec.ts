@@ -242,9 +242,7 @@ test.describe('Phase 1 : la feuille', () => {
     await expect(alex.getByTestId('line-label')).toHaveCount(7);
   });
 
-  // En attente d'une correction de l'API : avec une ligne par animal, GET /feeding/sheet arrondit
-  // chaque part (6,25 g devient 6,3 g) avant d'additionner et annonce 1180,4 g de croquettes.
-  test.fixme('une ligne par animal ne change pas les totaux du jour', async ({ page }) => {
+  test('une ligne par animal ne change pas les totaux du jour', async ({ page }) => {
     await api('camille', 'PUT', '/feeding/settings', { merge_same_menu: false });
     await openAs(page, 'camille', '/');
     await sheetReady(page);
