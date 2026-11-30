@@ -97,7 +97,7 @@ test.describe('Acceptation : remplacer la feuille papier', () => {
       await expect(line(page, 'Pablo').getByTestId('line-type')).toHaveText('croquettes');
       await page.getByTestId('sheet-add').click();
       const foods = page.getByTestId('line-editor').getByRole('group', { name: 'Aliment' }).getByRole('button');
-      await expect(foods).toHaveText(['Croquettes', 'Pâtée', 'Autre']);
+      await expect(foods).toHaveText(['Croquettes', 'Pâtée', 'Ajouter un aliment']);
       await expect(page.getByTestId('editor-food-name')).toHaveCount(0);
       await page.getByTestId('editor-food-other').click();
       await expect(page.getByTestId('editor-food-name')).toBeVisible();
