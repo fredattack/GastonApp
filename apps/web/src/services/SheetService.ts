@@ -11,9 +11,13 @@ import type {
  * Toutes les écritures passent par l'API des menus et des repas.
  */
 export const sheetService = {
-    async getSheet(date?: string): Promise<Sheet> {
+    async getSheet(date?: string, petId?: number): Promise<Sheet> {
+        const params = {
+            ...(date ? { date } : {}),
+            ...(petId !== undefined ? { pet_id: petId } : {}),
+        };
         const response = await axiosClient.get<Sheet>("/feeding/sheet", {
-            params: date ? { date } : undefined,
+            params: Object.keys(params).length > 0 ? params : undefined,
         });
         return response.data;
     },

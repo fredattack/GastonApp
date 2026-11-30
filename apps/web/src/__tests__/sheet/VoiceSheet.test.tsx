@@ -32,6 +32,24 @@ describe("assistant vocal de la feuille", () => {
         expect(screen.getByTestId("voice-unsupported")).toHaveTextContent("Écrivez votre phrase");
     });
 
+    it("ouvert depuis la fiche d'un animal, propose ses phrases et son libellé de retour", async () => {
+        http.post.mockResolvedValue({ data: { status: "executed", conversationResponse: "C'est noté." } });
+        render(
+            <VoiceSheet
+                onClose={vi.fn()}
+                onDone={vi.fn()}
+                examples={["Zorro mange 120 grammes de croquettes le matin"]}
+                closeLabel="Voir le menu de Zorro"
+            />,
+        );
+
+        expect(screen.getByTestId("voice-examples")).toHaveTextContent("Zorro mange 120 grammes de croquettes le matin");
+        expect(screen.getByTestId("voice-examples")).not.toHaveTextContent("J'ai nourri les chiens ce matin");
+        say("Zorro mange 120 grammes de croquettes le matin");
+
+        expect(await screen.findByTestId("voice-close")).toHaveTextContent("Voir le menu de Zorro");
+    });
+
     it("n'envoie pas une phrase vide", () => {
         open();
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { useParams, useNavigate, Link } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
     Info,
@@ -12,6 +12,7 @@ import {
 
 import { useToast } from "../../../providers/ToastProvider";
 import PetForm from "../../../components/Pets/form/PetForm";
+import PetMenuTab from "../../../components/Pets/PetMenuTab";
 import { usePets } from "../../../contexts/PetsContext";
 import { modelService } from "../../../services";
 import { logger } from "@/utils/logger";
@@ -31,6 +32,7 @@ const ThePetFormPage = ({ pet }: { pet?: Pet }) => {
     const { id } = useParams();
     const navigate = useNavigate();
     const { pets } = usePets();
+    const [searchParams] = useSearchParams();
 
     const [formData, setFormData] = useState<PetFormData>({
         birthDate: pet?.birthDate ?? "",
@@ -44,7 +46,9 @@ const ThePetFormPage = ({ pet }: { pet?: Pet }) => {
         breed: "",
     });
 
-    const [activeTab, setActiveTab] = useState("infos");
+    const [activeTab, setActiveTab] = useState(
+        searchParams.get("onglet") === "alimentation" ? "fooding" : "infos",
+    );
 
     useEffect(() => {
         if (id) {
@@ -109,13 +113,6 @@ const ThePetFormPage = ({ pet }: { pet?: Pet }) => {
                         <p className="text-sm">{t("pets.tab_cares")} - Bientôt disponible</p>
                     </div>
                 );
-            case "fooding":
-                return (
-                    <div className="py-12 text-center text-feuille-muted">
-                        <BowlFood size={40} className="mx-auto mb-3 text-feuille-muted" />
-                        <p className="text-sm">{t("pets.tab_fooding")} - Bientôt disponible</p>
-                    </div>
-                );
             case "galleries":
                 return (
                     <div className="py-12 text-center text-feuille-muted">
@@ -170,6 +167,9 @@ const ThePetFormPage = ({ pet }: { pet?: Pet }) => {
                         return (
                             <button
                                 key={tab.key}
+                                type="button"
+                                data-testid={`pet-tab-${tab.key}`}
+                                aria-pressed={isActive}
                                 onClick={() => setActiveTab(tab.key)}
                                 className={`flex items-center gap-2 px-4 py-2.5 rounded-full text-sm font-semibold whitespace-nowrap transition-all ${
                                     isActive
@@ -185,18 +185,25 @@ const ThePetFormPage = ({ pet }: { pet?: Pet }) => {
                 </div>
             )}
 
-            {/* Formulaire */}
-            <div className="bg-white rounded-xl shadow-ds-sm p-6 md:p-8">
-                <form
-                    noValidate
-                    onSubmit={(e) => {
-                        e.preventDefault();
-                        petFormRef.current?.handleSubmit();
-                    }}
-                >
-                    {renderTabContent()}
-                </form>
-            </div>
+            {id && activeTab === "fooding" ? (
+                <PetMenuTab
+                    petId={Number(id)}
+                    petName={formData.name}
+                    species={formData.species}
+                />
+            ) : (
+                <div className="bg-white rounded-xl shadow-ds-sm p-6 md:p-8">
+                    <form
+                        noValidate
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            petFormRef.current?.handleSubmit();
+                        }}
+                    >
+                        {renderTabContent()}
+                    </form>
+                </div>
+            )}
         </div>
     );
 };

@@ -30,6 +30,7 @@ interface LineEditorProps {
     line?: SheetLine;
     /** Les animaux du foyer. */
     pets: SheetPet[];
+    forPet?: SheetPet;
     canMoveUp?: boolean;
     canMoveDown?: boolean;
     onClose: () => void;
@@ -93,6 +94,7 @@ const chipClass = (on: boolean): string =>
 const LineEditor: React.FC<LineEditorProps> = ({
     line,
     pets,
+    forPet,
     canMoveUp,
     canMoveDown,
     onClose,
@@ -101,10 +103,14 @@ const LineEditor: React.FC<LineEditorProps> = ({
     onToggleActive,
     loadChanges,
 }) => {
-    const [petIds, setPetIds] = useState<number[]>(line?.pet_ids ?? []);
+    const [petIds, setPetIds] = useState<number[]>(
+        forPet ? [forPet.id] : (line?.pet_ids ?? []),
+    );
     const [newName, setNewName] = useState("");
     const [newSpecies, setNewSpecies] = useState("dog");
-    const [adding, setAdding] = useState(!line && pets.length === 0);
+    const [adding, setAdding] = useState(
+        !forPet && !line && pets.length === 0,
+    );
     const [slots, setSlots] = useState<MealSlot[]>(
         line ? line.meals.map((meal) => meal.slot) : ["morning", "evening"],
     );
@@ -181,69 +187,76 @@ const LineEditor: React.FC<LineEditorProps> = ({
             testId="line-editor"
         >
             <form onSubmit={submit} noValidate className="space-y-3 pt-1">
-                <div>
-                    <span className="mb-1 block text-base font-semibold">
-                        Qui mange ?
-                    </span>
-                    <div className="flex flex-wrap gap-1.5" data-testid="editor-pets">
-                        {pets.map((pet) => (
-                            <button
-                                key={pet.id}
-                                type="button"
-                                aria-pressed={petIds.includes(pet.id)}
-                                data-testid={`editor-pet-${pet.id}`}
-                                data-pet={pet.name}
-                                onClick={() => setPetIds(toggle(petIds, pet.id))}
-                                className={chipClass(petIds.includes(pet.id))}
-                            >
-                                {pet.name}
-                            </button>
-                        ))}
-                        {!line && (
-                            <button
-                                type="button"
-                                aria-pressed={adding}
-                                data-testid="editor-new-pet"
-                                onClick={() => setAdding(!adding)}
-                                className={`${chipClass(adding)} border-dashed`}
-                            >
-                                Nouvel animal
-                            </button>
-                        )}
-                    </div>
-                    {adding && (
-                        <div className="mt-2 flex gap-2">
-                            <label className="min-w-0 flex-1 text-base font-semibold">
-                                <span className="sr-only">Nom du nouvel animal</span>
-                                <input
-                                    className={`${inputClass} mt-0`}
-                                    value={newName}
-                                    onChange={(event) => setNewName(event.target.value)}
-                                    placeholder="Son nom"
-                                    maxLength={120}
-                                    autoComplete="off"
-                                    data-testid="editor-new-pet-name"
-                                />
-                            </label>
-                            <label className="text-base font-semibold">
-                                <span className="sr-only">Espèce</span>
-                                <select
-                                    className={`${inputClass} mt-0`}
-                                    value={newSpecies}
-                                    onChange={(event) => setNewSpecies(event.target.value)}
-                                    data-testid="editor-new-pet-species"
+                {forPet && (
+                    <p className="text-lg font-semibold" data-testid="editor-for-pet">
+                        Pour {forPet.name}
+                    </p>
+                )}
+                {!forPet && (
+                    <div>
+                        <span className="mb-1 block text-base font-semibold">
+                            Qui mange ?
+                        </span>
+                        <div className="flex flex-wrap gap-1.5" data-testid="editor-pets">
+                            {pets.map((pet) => (
+                                <button
+                                    key={pet.id}
+                                    type="button"
+                                    aria-pressed={petIds.includes(pet.id)}
+                                    data-testid={`editor-pet-${pet.id}`}
+                                    data-pet={pet.name}
+                                    onClick={() => setPetIds(toggle(petIds, pet.id))}
+                                    className={chipClass(petIds.includes(pet.id))}
                                 >
-                                    {SPECIES.map((species) => (
-                                        <option key={species.value} value={species.value}>
-                                            {species.label}
-                                        </option>
-                                    ))}
-                                </select>
-                            </label>
+                                    {pet.name}
+                                </button>
+                            ))}
+                            {!line && (
+                                <button
+                                    type="button"
+                                    aria-pressed={adding}
+                                    data-testid="editor-new-pet"
+                                    onClick={() => setAdding(!adding)}
+                                    className={`${chipClass(adding)} border-dashed`}
+                                >
+                                    Nouvel animal
+                                </button>
+                            )}
                         </div>
-                    )}
-                    {error(petsError)}
-                </div>
+                        {adding && (
+                            <div className="mt-2 flex gap-2">
+                                <label className="min-w-0 flex-1 text-base font-semibold">
+                                    <span className="sr-only">Nom du nouvel animal</span>
+                                    <input
+                                        className={`${inputClass} mt-0`}
+                                        value={newName}
+                                        onChange={(event) => setNewName(event.target.value)}
+                                        placeholder="Son nom"
+                                        maxLength={120}
+                                        autoComplete="off"
+                                        data-testid="editor-new-pet-name"
+                                    />
+                                </label>
+                                <label className="text-base font-semibold">
+                                    <span className="sr-only">Espèce</span>
+                                    <select
+                                        className={`${inputClass} mt-0`}
+                                        value={newSpecies}
+                                        onChange={(event) => setNewSpecies(event.target.value)}
+                                        data-testid="editor-new-pet-species"
+                                    >
+                                        {SPECIES.map((species) => (
+                                            <option key={species.value} value={species.value}>
+                                                {species.label}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </label>
+                            </div>
+                        )}
+                        {error(petsError)}
+                    </div>
+                )}
 
                 <div>
                     <span className="mb-1 block text-base font-semibold">
@@ -347,31 +360,36 @@ const LineEditor: React.FC<LineEditorProps> = ({
                     data-testid="editor-save"
                     className="min-h-[52px] w-full rounded-full bg-feuille-sauge text-lg font-bold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-sauge focus-visible:ring-offset-2"
                 >
-                    {line ? "Enregistrer" : "Ajouter à la feuille"}
+                    {line && "Enregistrer"}
+                    {!line && (forPet ? `Ajouter au menu de ${forPet.name}` : "Ajouter à la feuille")}
                 </button>
             </form>
 
             {line && (
                 <div className="mt-4 border-t border-feuille-line pt-4">
                     <div className="grid grid-cols-2 gap-2">
-                        <button
-                            type="button"
-                            className={actionClass}
-                            disabled={!canMoveUp}
-                            data-testid="editor-up"
-                            onClick={() => onMove?.(-1)}
-                        >
-                            <ArrowUp size={20} aria-hidden="true" /> Monter
-                        </button>
-                        <button
-                            type="button"
-                            className={actionClass}
-                            disabled={!canMoveDown}
-                            data-testid="editor-down"
-                            onClick={() => onMove?.(1)}
-                        >
-                            <ArrowDown size={20} aria-hidden="true" /> Descendre
-                        </button>
+                        {onMove && (
+                            <>
+                                <button
+                                    type="button"
+                                    className={actionClass}
+                                    disabled={!canMoveUp}
+                                    data-testid="editor-up"
+                                    onClick={() => onMove(-1)}
+                                >
+                                    <ArrowUp size={20} aria-hidden="true" /> Monter
+                                </button>
+                                <button
+                                    type="button"
+                                    className={actionClass}
+                                    disabled={!canMoveDown}
+                                    data-testid="editor-down"
+                                    onClick={() => onMove(1)}
+                                >
+                                    <ArrowDown size={20} aria-hidden="true" /> Descendre
+                                </button>
+                            </>
+                        )}
                         <button
                             type="button"
                             className={`${actionClass} col-span-2`}

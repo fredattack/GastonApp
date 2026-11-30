@@ -15,6 +15,8 @@ interface VoiceSheetProps {
     onClose: () => void;
     /** Appelé quand l'assistant a écrit quelque chose : l'écran doit se relire. */
     onDone: () => void;
+    examples?: string[];
+    closeLabel?: string;
 }
 
 type Phase = "idle" | "recording" | "sending";
@@ -60,7 +62,12 @@ const outcomeOf = (prompt: string, data: AIResponse): Outcome => {
  * L'assistant vocal, ouvert depuis l'écran des repas : on parle (ou on écrit),
  * les menus et les repas sont mis à jour, et l'écran se relit.
  */
-const VoiceSheet: React.FC<VoiceSheetProps> = ({ onClose, onDone }) => {
+const VoiceSheet: React.FC<VoiceSheetProps> = ({
+    onClose,
+    onDone,
+    examples = EXAMPLES,
+    closeLabel = "Voir la feuille",
+}) => {
     const [phase, setPhase] = useState<Phase>("idle");
     const [text, setText] = useState("");
     const [outcome, setOutcome] = useState<Outcome | null>(null);
@@ -259,7 +266,7 @@ const VoiceSheet: React.FC<VoiceSheetProps> = ({ onClose, onDone }) => {
                             onClick={onClose}
                             className="mt-3 min-h-[48px] w-full rounded-full bg-feuille-sauge text-lg font-bold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-sauge focus-visible:ring-offset-2"
                         >
-                            Voir la feuille
+                            {closeLabel}
                         </button>
                     )}
                 </div>
@@ -269,7 +276,7 @@ const VoiceSheet: React.FC<VoiceSheetProps> = ({ onClose, onDone }) => {
                 <div className="mt-3" data-testid="voice-examples">
                     <h3 className="text-base font-bold">Par exemple</h3>
                     <ul className="mt-1 space-y-1">
-                        {EXAMPLES.map((example) => (
+                        {examples.map((example) => (
                             <li key={example}>
                                 <button
                                     type="button"

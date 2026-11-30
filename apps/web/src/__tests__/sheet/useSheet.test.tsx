@@ -102,6 +102,24 @@ describe("état de la feuille", () => {
         expect(loadCachedSheet()?.sheet.lines).toHaveLength(7);
     });
 
+    it("le menu d'un seul animal est demandé pour lui et ne remplace pas la feuille gardée sur l'appareil", async () => {
+        serve();
+        const hook = renderHook(() => useSheet({ userName: "Alex", petId: 3, autoRefresh: false }));
+        await waitFor(() => expect(hook.result.current.status).toBe("ready"));
+
+        expect(api.getSheet).toHaveBeenCalledWith(undefined, 3);
+        expect(loadCachedSheet()).toBeNull();
+    });
+
+    it("sans réseau, le menu d'un seul animal ne se rabat pas sur la feuille entière gardée sur l'appareil", async () => {
+        saveCachedSheet(makeSheet());
+        api.getSheet.mockRejectedValue(networkDown());
+        const hook = renderHook(() => useSheet({ userName: "Alex", petId: 3, autoRefresh: false }));
+
+        await waitFor(() => expect(hook.result.current.status).toBe("error"));
+        expect(hook.result.current.sheet).toBeNull();
+    });
+
     it("la feuille d'un autre jour est demandée pour ce jour et ne remplace pas celle gardée sur l'appareil", async () => {
         serve();
         await ready("2026-11-27");

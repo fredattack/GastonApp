@@ -34,6 +34,7 @@ export const SLOT_LABELS: Record<string, string> = {
 export const COMMON_FOODS = ["Croquettes", "Pâtée"];
 
 const round1 = (value: number): number => Math.round(value * 10) / 10;
+const round2 = (value: number): number => Math.round(value * 100) / 100;
 
 /** Clé d'un aliment, la même que côté serveur : sans accent, en minuscules. */
 export const foodKey = (foodType: string): string =>
@@ -334,11 +335,11 @@ export const pressKey = (
 export const parseGrams = (text: string): number | null => {
     if (text.trim() === "") return null;
     const value = Number(text.replace(",", "."));
-    return Number.isFinite(value) && value >= 0 ? round1(value) : null;
+    return Number.isFinite(value) && value >= 0 ? round2(value) : null;
 };
 
 export const gramsToText = (grams: number): string =>
-    String(round1(grams)).replace(".", ",");
+    String(round2(grams)).replace(".", ",");
 
 /** Applique un pas (+5, -10...) sans jamais passer sous zéro. */
 export const stepGrams = (text: string, step: number): string =>

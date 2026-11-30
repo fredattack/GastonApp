@@ -312,3 +312,33 @@ describe("modifier un menu", () => {
         expect(screen.queryByTestId("editor-history")).not.toBeInTheDocument();
     });
 });
+
+describe("le menu d'un seul animal, depuis sa fiche", () => {
+    const marley = pets[2];
+
+    it("ne demande pas qui mange et enregistre pour cet animal", () => {
+        const onSave = vi.fn();
+        render(<LineEditor pets={pets} forPet={marley} onClose={vi.fn()} onSave={onSave} />);
+
+        expect(screen.getByTestId("editor-for-pet")).toHaveTextContent("Pour Marley");
+        expect(screen.queryByTestId("editor-pets")).not.toBeInTheDocument();
+        expect(screen.queryByTestId("editor-new-pet")).not.toBeInTheDocument();
+        expect(screen.getByTestId("editor-save")).toHaveTextContent("Ajouter au menu de Marley");
+        type("editor-grams", "90");
+        save();
+
+        expect(onSave).toHaveBeenCalledWith(
+            { pet_ids: [3], meal_slots: ["morning", "evening"], food_type: "Croquettes", quantity_per_meal: 90, note: null },
+            undefined,
+        );
+    });
+
+    it("ne propose pas de changer l'ordre de la feuille", () => {
+        const line = paperLines()[1];
+        render(<LineEditor line={line} pets={pets} forPet={marley} onClose={vi.fn()} onSave={vi.fn()} onToggleActive={vi.fn()} />);
+
+        expect(screen.queryByTestId("editor-up")).not.toBeInTheDocument();
+        expect(screen.queryByTestId("editor-down")).not.toBeInTheDocument();
+        expect(screen.getByTestId("editor-suspend")).toBeInTheDocument();
+    });
+});

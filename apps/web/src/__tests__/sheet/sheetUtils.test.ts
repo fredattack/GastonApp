@@ -356,6 +356,10 @@ describe("pavé numérique", () => {
         expect(parseGrams("")).toBeNull();
         expect(gramsToText(220)).toBe("220");
         expect(gramsToText(7.5)).toBe("7,5");
+        expect(parseGrams("6,25")).toBe(6.25);
+        expect(parseGrams("6,254")).toBe(6.25);
+        expect(gramsToText(6.25)).toBe("6,25");
+        expect(stepGrams("6,25", 5)).toBe("11,25");
     });
 });
 

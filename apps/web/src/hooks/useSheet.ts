@@ -67,11 +67,12 @@ interface Options {
     userName: string;
     /** Jour consulté (AAAA-MM-JJ). Vide : aujourd'hui. */
     date?: string;
+    petId?: number;
     /** Rafraîchissement automatique (désactivé dans les tests). */
     autoRefresh?: boolean;
 }
 
-export const useSheet = ({ userName, date, autoRefresh = true }: Options) => {
+export const useSheet = ({ userName, date, petId, autoRefresh = true }: Options) => {
     const [server, setServer] = useState<Sheet | null>(null);
     const [queue, setQueue] = useState<PendingAction[]>(() => loadQueue());
     const [status, setStatus] = useState<SheetStatus>("loading");
@@ -87,6 +88,20 @@ export const useSheet = ({ userName, date, autoRefresh = true }: Options) => {
     const noticeId = useRef(0);
     const dateRef = useRef<string | undefined>(date);
     dateRef.current = date;
+    const petRef = useRef<number | undefined>(petId);
+    petRef.current = petId;
+
+    const read = useCallback(
+        (): Promise<Sheet> =>
+            petRef.current === undefined
+                ? sheetService.getSheet(dateRef.current)
+                : sheetService.getSheet(dateRef.current, petRef.current),
+        [],
+    );
+    const remembered = useCallback(
+        (): boolean => !dateRef.current && petRef.current === undefined,
+        [],
+    );
 
     const commitServer = useCallback((next: Sheet | null) => {
         serverRef.current = next;
@@ -189,14 +204,14 @@ export const useSheet = ({ userName, date, autoRefresh = true }: Options) => {
                 }
                 if (menusChanged) {
                     try {
-                        const fresh = await sheetService.getSheet(dateRef.current);
+                        const fresh = await read();
                         commitServer(fresh);
                     } catch {
                         // la prochaine lecture automatique rattrapera
                     }
                 }
             } while (queueRef.current.length > 0);
-            if (serverRef.current && !dateRef.current) {
+            if (serverRef.current && remembered()) {
                 saveCachedSheet(serverRef.current);
             }
             return true;
@@ -204,7 +219,7 @@ export const useSheet = ({ userName, date, autoRefresh = true }: Options) => {
             inFlight.current = null;
             flushing.current = false;
         }
-    }, [commitQueue, commitServer, say]);
+    }, [commitQueue, commitServer, read, remembered, say]);
 
     const flush = useCallback((): Promise<boolean> => {
         if (flushing.current) return Promise.resolve(true);
@@ -217,9 +232,9 @@ export const useSheet = ({ userName, date, autoRefresh = true }: Options) => {
         const sent = await flush();
         if (!sent && serverRef.current) return;
         try {
-            const fresh = await sheetService.getSheet(date);
+            const fresh = await read();
             commitServer(fresh);
-            if (!date) saveCachedSheet(fresh);
+            if (remembered()) saveCachedSheet(fresh);
             setShownSince(null);
             setOffline(false);
             setStatus("ready");
@@ -229,7 +244,7 @@ export const useSheet = ({ userName, date, autoRefresh = true }: Options) => {
                 setOffline(true);
                 return;
             }
-            const cached = !date ? loadCachedSheet() : null;
+            const cached = remembered() ? loadCachedSheet() : null;
             if (cached) {
                 commitServer(cached.sheet);
                 setShownSince(cached.savedAt);
@@ -240,7 +255,7 @@ export const useSheet = ({ userName, date, autoRefresh = true }: Options) => {
             setOffline(network);
             setStatus("error");
         }
-    }, [commitServer, date, flush]);
+    }, [commitServer, date, petId, flush, read, remembered]);
 
     useEffect(() => {
         serverRef.current = null;
@@ -424,25 +439,25 @@ export const useSheet = ({ userName, date, autoRefresh = true }: Options) => {
                     group_quantity: draft.quantity_per_meal,
                     notes: draft.note,
                 });
-                return sheetService.getSheet(dateRef.current);
+                return read();
             }, "La ligne n'a pas pu être ajoutée.");
             if (!result) return false;
             commitServer(result);
             say("Le menu est ajouté à la feuille.");
             return true;
         },
-        [commitServer, online, say],
+        [commitServer, online, read, say],
     );
 
     const saveOrder = useCallback(
         async (petIds: number[]) => {
             const result = await online(async () => {
                 await sheetService.updateSettings({ order: petIds, sort: "manual" });
-                return sheetService.getSheet(dateRef.current);
+                return read();
             }, "L'ordre n'a pas pu être enregistré.");
             if (result) commitServer(result);
         },
-        [commitServer, online],
+        [commitServer, online, read],
     );
 
     /** Monte ou descend une ligne dans l'ordre propre à la personne. */
@@ -494,7 +509,7 @@ export const useSheet = ({ userName, date, autoRefresh = true }: Options) => {
                     schedule_ids: missing.flatMap((item) => item.schedule_ids),
                     date: before.date,
                 });
-                return sheetService.getSheet(dateRef.current);
+                return read();
             }, "Le repas n'a pas pu être marqué.");
             if (!result) return;
             commitServer(result);
@@ -504,7 +519,7 @@ export const useSheet = ({ userName, date, autoRefresh = true }: Options) => {
                 );
             });
         },
-        [commitServer, online, perform, say],
+        [commitServer, online, perform, read, say],
     );
 
     const updateSettings = useCallback(
@@ -524,11 +539,11 @@ export const useSheet = ({ userName, date, autoRefresh = true }: Options) => {
             if (saved && latest) {
                 const next = { ...latest, settings: saved };
                 commitServer(next);
-                if (!date) saveCachedSheet(next);
+                if (remembered()) saveCachedSheet(next);
                 if (patch.merge_same_menu !== undefined) load();
             }
         },
-        [commitServer, date, load, online],
+        [commitServer, load, online, remembered],
     );
 
     return {
