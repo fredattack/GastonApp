@@ -1,4 +1,6 @@
 import type {
+    Food,
+    FoodKind,
     FoodTotal,
     MealSlot,
     MenuDraft,
@@ -17,6 +19,7 @@ export const DEFAULT_SETTINGS: SheetSettings = {
     group_by: "animal",
     sort: "manual",
     text_size: "normal",
+    quantity_mode: "group",
     show_totals: true,
     show_checks: true,
     remind_unchecked: false,
@@ -30,10 +33,17 @@ export const SLOT_LABELS: Record<string, string> = {
     evening: "Soir",
 };
 
-/** Les aliments proposés d'office ; tout autre nom reste possible. */
-export const COMMON_FOODS = ["Croquettes", "Pâtée"];
+export const STARTER_FOODS: Food[] = [
+    { id: null, name: "Croquettes", brand: null, type: "croquettes", key: "croquettes" },
+    { id: null, name: "Pâtée", brand: null, type: "patee", key: "patee" },
+];
 
-const round1 = (value: number): number => Math.round(value * 10) / 10;
+export const FOOD_KIND_LABELS: Record<FoodKind, string> = {
+    croquettes: "Croquettes",
+    patee: "Pâtée",
+    autre: "Autre",
+};
+
 const round2 = (value: number): number => Math.round(value * 100) / 100;
 
 /** Clé d'un aliment, la même que côté serveur : sans accent, en minuscules. */
@@ -46,12 +56,36 @@ export const foodKey = (foodType: string): string =>
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/^-+|-+$/g, "") || "non-specifie";
 
-/** Famille de couleur d'un aliment : sec, humide, ou autre. */
-export const foodTone = (key: string): "dur" | "mou" | "autre" => {
-    if (/croquette|sec|dur|granule|foin/.test(key)) return "dur";
-    if (/patee|mou|humide|boite|sachet|viande|thon/.test(key)) return "mou";
+export const guessFoodKind = (key: string): FoodKind => {
+    if (/croquette|sec|dur|granule|foin/.test(key)) return "croquettes";
+    if (/patee|mou|humide|boite|sachet|viande|thon/.test(key)) return "patee";
     return "autre";
 };
+
+const knownKinds = new Map<string, FoodKind>();
+
+export const rememberFoodKinds = (foods: Pick<Food, "key" | "type">[]): void => {
+    knownKinds.clear();
+    foods.forEach((food) => knownKinds.set(food.key, food.type));
+};
+
+const TONES = { croquettes: "dur", patee: "mou", autre: "autre" } as const;
+
+export const foodTone = (key: string): "dur" | "mou" | "autre" => {
+    const name = key.split("|")[0];
+    return TONES[knownKinds.get(name) ?? guessFoodKind(name)];
+};
+
+export const foodLabel = (food: Pick<Food, "name" | "brand">): string =>
+    food.brand && !foodKey(food.name).includes(foodKey(food.brand))
+        ? `${food.name} · ${food.brand}`
+        : food.name;
+
+export const groupFromPerPet = (perPet: number, pets: number): number =>
+    round2(perPet * pets);
+
+export const perPetFromGroup = (group: number, pets: number): number =>
+    pets > 0 ? round2(group / pets) : group;
 
 const toGrams = (quantity: number, unit: string): [number, string] => {
     const normalized = (unit || "g").trim().toLowerCase();
@@ -79,11 +113,11 @@ const sumTotals = (
             byFood.set(key, { ...current, quantity: current.quantity + quantity });
         });
     const list = [...byFood.values()]
-        .map((total) => ({ ...total, quantity: round1(total.quantity) }))
+        .map((total) => ({ ...total, quantity: round2(total.quantity) }))
         .sort((a, b) => b.quantity - a.quantity);
     return {
         by_food: list,
-        all: round1(
+        all: round2(
             list
                 .filter((total) => total.unit === "g")
                 .reduce((sum, total) => sum + total.quantity, 0),
@@ -92,7 +126,7 @@ const sumTotals = (
 };
 
 export const dailyQuantity = (line: Pick<SheetLine, "meals">): number =>
-    round1(line.meals.reduce((sum, meal) => sum + Number(meal.quantity), 0));
+    round2(line.meals.reduce((sum, meal) => sum + Number(meal.quantity), 0));
 
 /** Totaux du jour par aliment, sur les lignes actives seulement. */
 export const computeTotals = (lines: SheetLine[]): SheetTotals =>

@@ -66,6 +66,16 @@ export type FeedingScreen = "sheet" | "dashboard";
 export type GroupBy = "animal" | "type" | "meal";
 export type SortBy = "manual" | "alpha" | "quantity";
 export type TextSize = "normal" | "large" | "xlarge";
+export type QuantityMode = "group" | "pet";
+export type FoodKind = "croquettes" | "patee" | "autre";
+
+export interface Food {
+    id: number | null;
+    name: string;
+    brand: string | null;
+    type: FoodKind;
+    key: string;
+}
 
 export interface SheetSettings {
     /** L'écran de nourrissage choisi par la personne. */
@@ -77,6 +87,7 @@ export interface SheetSettings {
     group_by: GroupBy;
     sort: SortBy;
     text_size: TextSize;
+    quantity_mode: QuantityMode;
     show_totals: boolean;
     show_checks: boolean;
     /** Prévenir si un repas n'est pas coché. Désactivé par défaut. */

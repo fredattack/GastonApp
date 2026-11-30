@@ -1,8 +1,40 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import LineEditor from "../../components/Sheet/LineEditor";
-import type { MenuChange } from "../../types/sheet";
+import type { Food, FoodKind, MenuChange } from "../../types/sheet";
+import { forgetFoods } from "../../utils/foodStore";
+import { foodKey } from "../../utils/sheet";
 import { demoPets, makeLine, paperLines } from "./fixtures";
+
+const api = vi.hoisted(() => ({ getFoods: vi.fn(), addFood: vi.fn() }));
+
+vi.mock("../../services/SheetService", () => ({ sheetService: api }));
+
+const STARTERS: Food[] = [
+    { id: 1, name: "Croquettes", brand: null, type: "croquettes", key: "croquettes" },
+    { id: 2, name: "Pâtée", brand: null, type: "patee", key: "patee" },
+];
+
+const serveFoods = (extra: Food[] = []) => api.getFoods.mockResolvedValue([...STARTERS, ...extra]);
+
+const food = (id: number, name: string, brand: string | null = null, type: FoodKind = "autre"): Food => ({
+    id,
+    name,
+    brand,
+    type,
+    key: foodKey(name),
+});
+
+beforeEach(() => {
+    localStorage.clear();
+    forgetFoods();
+    api.getFoods.mockReset();
+    api.addFood.mockReset();
+    serveFoods();
+    api.addFood.mockImplementation(async (name: string, brand: string | null, type: FoodKind) =>
+        food(99, name, brand, type),
+    );
+});
 
 const pets = demoPets();
 
@@ -114,7 +146,7 @@ describe("ajouter un menu", () => {
         expect(screen.queryByText("Indiquez les grammes par repas.")).not.toBeInTheDocument();
     });
 
-    it("accepte un aliment au nom libre", () => {
+    it("accepte un aliment au nom libre, et l'ajoute aux aliments du foyer", async () => {
         const { onSave } = create();
 
         fireEvent.click(screen.getByTestId("editor-pet-3"));
@@ -123,6 +155,8 @@ describe("ajouter un menu", () => {
         type("editor-food-name", " Thon ");
         save();
 
+        await waitFor(() => expect(onSave).toHaveBeenCalled());
+        expect(api.addFood).toHaveBeenCalledWith("Thon", null, "patee");
         expect(onSave.mock.calls[0][0]).toMatchObject({ food_type: "Thon", quantity_per_meal: 30 });
     });
 
@@ -223,8 +257,9 @@ describe("modifier un menu", () => {
     it("montre le nom d'un aliment qui n'est ni croquettes ni pâtée", () => {
         edit({ line: makeLine({ pets: [3], label: "Marley", slots: ["morning"], grams: 30, food: "Thon" }) });
 
-        expect(screen.getByTestId("editor-food-other")).toHaveAttribute("aria-pressed", "true");
-        expect(screen.getByTestId("editor-food-name")).toHaveValue("Thon");
+        expect(screen.getByTestId("editor-food-thon")).toHaveAttribute("aria-pressed", "true");
+        expect(screen.getByTestId("editor-food-thon")).toHaveTextContent("Thon");
+        expect(screen.queryByTestId("editor-food-name")).not.toBeInTheDocument();
     });
 
     it("ne propose pas de créer un animal", () => {
@@ -340,5 +375,306 @@ describe("le menu d'un seul animal, depuis sa fiche", () => {
         expect(screen.queryByTestId("editor-up")).not.toBeInTheDocument();
         expect(screen.queryByTestId("editor-down")).not.toBeInTheDocument();
         expect(screen.getByTestId("editor-suspend")).toBeInTheDocument();
+    });
+});
+
+describe("la quantité d'un groupe : par animal, ou pour tout le groupe", () => {
+    const cats = paperLines()[5];
+
+    const pick = (...ids: number[]) =>
+        ids.forEach((id) => fireEvent.click(screen.getByTestId(`editor-pet-${id}`)));
+
+    const eightCats = () => pick(7, 8, 9, 10, 11, 12, 13, 14);
+
+    it("ne propose pas le choix pour un animal seul", () => {
+        create();
+        pick(3);
+
+        expect(screen.queryByTestId("editor-quantity-mode")).not.toBeInTheDocument();
+        expect(screen.getByLabelText("Grammes par repas")).toBeInTheDocument();
+    });
+
+    it("ne propose pas le choix depuis la fiche d'un animal, même si la personne saisit par animal", () => {
+        render(
+            <LineEditor pets={pets} forPet={pets[2]} quantityMode="pet" onClose={vi.fn()} onSave={vi.fn()} />,
+        );
+
+        expect(screen.queryByTestId("editor-quantity-mode")).not.toBeInTheDocument();
+        expect(screen.getByLabelText("Grammes par repas")).toBeInTheDocument();
+    });
+
+    it("propose le choix dès qu'il y a plusieurs animaux, sur « pour tout le groupe » au départ", () => {
+        create();
+        pick(3, 4);
+
+        expect(screen.getByRole("radiogroup", { name: "La quantité est donnée" })).toBeInTheDocument();
+        expect(screen.getByTestId("editor-mode-group")).toHaveAttribute("aria-checked", "true");
+        expect(screen.getByTestId("editor-mode-pet")).toHaveAttribute("aria-checked", "false");
+    });
+
+    it("50 g par animal pour 8 animaux : 400 g pour le groupe, et c'est ce qui est enregistré", () => {
+        const onSave = vi.fn();
+        const onQuantityMode = vi.fn();
+        render(<LineEditor pets={pets} onClose={vi.fn()} onSave={onSave} onQuantityMode={onQuantityMode} />);
+        eightCats();
+
+        fireEvent.click(screen.getByTestId("editor-mode-pet"));
+        expect(onQuantityMode).toHaveBeenCalledWith("pet");
+        expect(screen.getByLabelText("Grammes par repas, par animal")).toBeInTheDocument();
+
+        type("editor-grams", "50");
+        expect(screen.getByTestId("editor-grams-other")).toHaveTextContent(
+            /^Soit 400\sg par repas pour les 8 animaux\.$/,
+        );
+        save();
+
+        expect(onSave.mock.calls[0][0]).toMatchObject({ quantity_per_meal: 400 });
+    });
+
+    it("400 g pour le groupe de 8 : 50 g par animal", () => {
+        const { onSave } = create();
+        eightCats();
+
+        type("editor-grams", "400");
+        expect(screen.getByLabelText("Grammes par repas, pour tout le groupe")).toBeInTheDocument();
+        expect(screen.getByTestId("editor-grams-other")).toHaveTextContent(
+            /^Soit 50\sg par repas pour chacun des 8 animaux\.$/,
+        );
+        save();
+
+        expect(onSave.mock.calls[0][0]).toMatchObject({ quantity_per_meal: 400 });
+    });
+
+    it("rouvre sur le dernier choix de la personne, avec la quantité dans cette unité", () => {
+        render(<LineEditor line={cats} pets={pets} quantityMode="pet" onClose={vi.fn()} onSave={vi.fn()} />);
+
+        expect(screen.getByTestId("editor-mode-pet")).toHaveAttribute("aria-checked", "true");
+        expect(screen.getByTestId("editor-grams")).toHaveValue("6,25");
+        expect(screen.getByTestId("editor-grams-other")).toHaveTextContent(/^Soit 50\sg par repas pour les 8 animaux\.$/);
+    });
+
+    it("changer de choix sans rien saisir garde le même menu : la quantité est convertie", () => {
+        render(<LineEditor line={cats} pets={pets} onClose={vi.fn()} onSave={vi.fn()} />);
+        expect(screen.getByTestId("editor-grams")).toHaveValue("50");
+
+        fireEvent.click(screen.getByTestId("editor-mode-pet"));
+        expect(screen.getByTestId("editor-grams")).toHaveValue("6,25");
+
+        fireEvent.click(screen.getByTestId("editor-mode-group"));
+        expect(screen.getByTestId("editor-grams")).toHaveValue("50");
+    });
+
+    it("changer de choix après avoir saisi garde le nombre saisi et le lit dans la nouvelle unité", () => {
+        const { onSave } = create();
+        eightCats();
+
+        type("editor-grams", "50");
+        fireEvent.click(screen.getByTestId("editor-mode-pet"));
+
+        expect(screen.getByTestId("editor-grams")).toHaveValue("50");
+        expect(screen.getByTestId("editor-grams-other")).toHaveAttribute("data-group", "400");
+        save();
+        expect(onSave.mock.calls[0][0]).toMatchObject({ quantity_per_meal: 400 });
+    });
+
+    it("la quantité calculée suit le nombre d'animaux", () => {
+        create();
+        pick(7, 8);
+        fireEvent.click(screen.getByTestId("editor-mode-pet"));
+        type("editor-grams", "12,35");
+        expect(screen.getByTestId("editor-grams-other")).toHaveAttribute("data-group", "24.7");
+
+        pick(9);
+        expect(screen.getByTestId("editor-grams-other")).toHaveAttribute("data-group", "37.05");
+    });
+
+    it("quand le groupe ne se partage pas rond, dit ce qui sera vraiment servi", () => {
+        create();
+        pick(7, 8, 9);
+
+        type("editor-grams", "100");
+
+        expect(screen.getByTestId("editor-grams-other")).toHaveTextContent(
+            /^Soit 33,33\sg par repas pour chacun des 3 animaux\. Au centième près : 99,99\sg en tout\.$/,
+        );
+    });
+
+    it("un seul animal avec le choix « par animal » retenu : la quantité est la sienne", () => {
+        const onSave = vi.fn();
+        render(<LineEditor pets={pets} quantityMode="pet" onClose={vi.fn()} onSave={onSave} />);
+        pick(3);
+        type("editor-grams", "120");
+        save();
+
+        expect(screen.queryByTestId("editor-grams-other")).not.toBeInTheDocument();
+        expect(onSave.mock.calls[0][0]).toMatchObject({ quantity_per_meal: 120 });
+    });
+});
+
+describe("les aliments du foyer", () => {
+    const royal = food(7, "Royal Canin Medium Adult", "Royal Canin", "croquettes");
+
+    const names = () =>
+        Array.from(screen.getByTestId("editor-foods").querySelectorAll("[data-food]")).map(
+            (chip) => chip.getAttribute("data-food"),
+        );
+
+    it("propose les aliments du foyer, pas seulement croquettes et pâtée", async () => {
+        serveFoods([royal, food(8, "Medium Adult", "Hill's")]);
+        create();
+
+        expect(await screen.findByTestId("editor-food-royal-canin-medium-adult")).toHaveTextContent(
+            /^Royal Canin Medium Adult$/,
+        );
+        expect(screen.getByTestId("editor-food-medium-adult")).toHaveTextContent("Medium Adult · Hill's");
+        expect(names()).toEqual(["Croquettes", "Pâtée", "Royal Canin Medium Adult", "Medium Adult"]);
+    });
+
+    it("un aliment du foyer se choisit d'un toucher", async () => {
+        serveFoods([royal]);
+        const { onSave } = create();
+
+        fireEvent.click(screen.getByTestId("editor-pet-3"));
+        type("editor-grams", "30");
+        fireEvent.click(await screen.findByTestId("editor-food-royal-canin-medium-adult"));
+        save();
+
+        expect(onSave.mock.calls[0][0]).toMatchObject({ food_type: "Royal Canin Medium Adult" });
+        expect(api.addFood).not.toHaveBeenCalled();
+    });
+
+    it("cherche par nom ou par marque, sans tenir compte de la casse ni des accents", async () => {
+        serveFoods([royal, food(8, "Bouchées", "Hill's", "patee")]);
+        create();
+        await screen.findByTestId("editor-food-bouchees");
+
+        type("editor-food-search", "ROYAL");
+        expect(names()).toEqual(["Royal Canin Medium Adult"]);
+
+        type("editor-food-search", "hill");
+        expect(names()).toEqual(["Bouchées"]);
+
+        type("editor-food-search", "patee");
+        expect(names()).toEqual(["Pâtée"]);
+        expect(screen.getByTestId("editor-food-other")).toHaveTextContent("Ajouter un aliment");
+    });
+
+    it("une recherche sans résultat propose d'ajouter l'aliment, avec son nom déjà saisi", () => {
+        create();
+
+        type("editor-food-search", "Foin de Crau");
+
+        expect(names()).toEqual([]);
+        expect(screen.getByTestId("editor-foods-none")).toBeInTheDocument();
+        expect(screen.getByTestId("editor-food-other")).toHaveTextContent("Ajouter « Foin de Crau »");
+
+        fireEvent.click(screen.getByTestId("editor-food-other"));
+        expect(screen.getByTestId("editor-food-name")).toHaveValue("Foin de Crau");
+        expect(screen.getByTestId("editor-food-search")).toHaveValue("");
+    });
+
+    it("ajoute un aliment avec sa marque et son type, puis l'utilise pour le menu", async () => {
+        const { onSave, onClose } = create();
+
+        fireEvent.click(screen.getByTestId("editor-pet-3"));
+        type("editor-grams", "30");
+        fireEvent.click(screen.getByTestId("editor-food-other"));
+        type("editor-food-name", "Royal Canin Medium Adult");
+        type("editor-food-brand", " Royal Canin ");
+        fireEvent.click(screen.getByTestId("editor-food-kind-croquettes"));
+        save();
+
+        await waitFor(() => expect(onSave).toHaveBeenCalled());
+        expect(api.addFood).toHaveBeenCalledWith("Royal Canin Medium Adult", "Royal Canin", "croquettes");
+        expect(onSave.mock.calls[0][0]).toMatchObject({ food_type: "Royal Canin Medium Adult" });
+        expect(onClose).toHaveBeenCalled();
+    });
+
+    it("devine le type au nom tant que la personne ne l'a pas choisi", () => {
+        create();
+        fireEvent.click(screen.getByTestId("editor-food-other"));
+
+        type("editor-food-name", "Sachet fraîcheur");
+        expect(screen.getByTestId("editor-food-kind-patee")).toHaveAttribute("aria-checked", "true");
+
+        fireEvent.click(screen.getByTestId("editor-food-kind-autre"));
+        type("editor-food-name", "Croquettes light");
+        expect(screen.getByTestId("editor-food-kind-autre")).toHaveAttribute("aria-checked", "true");
+    });
+
+    it("« dur » quand « Dur » existe déjà : le même aliment, rien n'est ajouté", async () => {
+        serveFoods([food(5, "Dur", null, "croquettes")]);
+        const { onSave } = create();
+        await screen.findByTestId("editor-food-dur");
+
+        fireEvent.click(screen.getByTestId("editor-pet-3"));
+        type("editor-grams", "30");
+        fireEvent.click(screen.getByTestId("editor-food-other"));
+        type("editor-food-name", " dur ");
+
+        expect(screen.getByTestId("editor-food-known")).toHaveTextContent("« Dur » est déjà dans vos aliments");
+        expect(screen.queryByTestId("editor-food-brand")).not.toBeInTheDocument();
+        save();
+
+        expect(onSave.mock.calls[0][0]).toMatchObject({ food_type: "Dur" });
+        expect(api.addFood).not.toHaveBeenCalled();
+    });
+
+    it("chercher « dur » montre « Dur » et ne propose pas de le recréer", async () => {
+        serveFoods([food(5, "Dur", null, "croquettes")]);
+        create();
+        await screen.findByTestId("editor-food-dur");
+
+        type("editor-food-search", "dur");
+
+        expect(names()).toEqual(["Dur"]);
+        expect(screen.getByTestId("editor-food-other")).toHaveTextContent("Ajouter un aliment");
+    });
+
+    it("sans réseau, l'aliment saisi part quand même avec le menu", async () => {
+        api.addFood.mockRejectedValue(new Error("Network Error"));
+        const { onSave } = create();
+
+        fireEvent.click(screen.getByTestId("editor-pet-3"));
+        type("editor-grams", "30");
+        fireEvent.click(screen.getByTestId("editor-food-other"));
+        type("editor-food-name", "Foin");
+        save();
+
+        await waitFor(() => expect(onSave).toHaveBeenCalled());
+        expect(onSave.mock.calls[0][0]).toMatchObject({ food_type: "Foin" });
+    });
+
+    it("sans catalogue joignable, croquettes et pâtée restent proposées", async () => {
+        api.getFoods.mockRejectedValue(new Error("Network Error"));
+        create();
+
+        await waitFor(() => expect(api.getFoods).toHaveBeenCalled());
+        expect(names()).toEqual(["Croquettes", "Pâtée"]);
+    });
+
+    it("au-delà de dix aliments, les suivants se cherchent par leur nom", async () => {
+        serveFoods(Array.from({ length: 11 }, (_, index) => food(10 + index, `Aliment ${index + 1}`)));
+        create();
+
+        expect(await screen.findByTestId("editor-foods-more")).toHaveTextContent("3 autres aliments");
+        expect(names()).toHaveLength(10);
+
+        type("editor-food-search", "aliment 11");
+        expect(names()).toEqual(["Aliment 11"]);
+    });
+
+    it("l'aliment de la ligne reste visible et choisi, même au-delà des dix premiers", async () => {
+        serveFoods(Array.from({ length: 11 }, (_, index) => food(10 + index, `Aliment ${index + 1}`)));
+        render(
+            <LineEditor
+                line={makeLine({ pets: [3], label: "Marley", slots: ["morning"], grams: 30, food: "Aliment 11" })}
+                pets={pets}
+                onClose={vi.fn()}
+                onSave={vi.fn()}
+            />,
+        );
+
+        expect(await screen.findByTestId("editor-food-aliment-11")).toHaveAttribute("aria-pressed", "true");
     });
 });

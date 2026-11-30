@@ -15,6 +15,8 @@ const api = vi.hoisted(() => ({
     getSettings: vi.fn(),
     updateSettings: vi.fn(),
     createPet: vi.fn(),
+    getFoods: vi.fn(),
+    addFood: vi.fn(),
 }));
 
 vi.mock("../../services/SheetService", () => ({
@@ -79,6 +81,10 @@ describe("onglet Alimentation de la fiche d'un animal", () => {
         Object.values(api).forEach((mock) => mock.mockReset());
         api.saveMenu.mockResolvedValue(undefined);
         api.changes.mockResolvedValue([]);
+        api.getFoods.mockResolvedValue([
+            { id: 1, name: "Croquettes", brand: null, type: "croquettes", key: "croquettes" },
+            { id: 2, name: "Pâtée", brand: null, type: "patee", key: "patee" },
+        ]);
     });
 
     it("lit le menu de l'animal dans la feuille, sans toucher à la feuille gardée sur l'appareil", async () => {

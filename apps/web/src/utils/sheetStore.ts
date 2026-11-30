@@ -6,6 +6,7 @@ import type {
     SheetLine,
 } from "../types/sheet";
 import { forgetFeedingScreen } from "./feedingScreen";
+import { forgetFoods } from "./foodStore";
 import { applyDraft, computeTotals } from "./sheet";
 
 /**
@@ -76,6 +77,7 @@ export const clearSheetStore = (): void => {
         localStorage.removeItem(SHEET_KEY);
         localStorage.removeItem(QUEUE_KEY);
         forgetFeedingScreen();
+        forgetFoods();
     } catch {
         // rien à faire
     }

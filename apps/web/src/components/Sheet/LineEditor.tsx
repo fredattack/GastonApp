@@ -1,23 +1,39 @@
-import React, { useEffect, useState } from "react";
-import { ArrowDown, ArrowUp, Pause, Play } from "@phosphor-icons/react";
+import React, { useEffect, useMemo, useState } from "react";
+import {
+    ArrowDown,
+    ArrowUp,
+    MagnifyingGlass,
+    Pause,
+    Play,
+    Plus,
+} from "@phosphor-icons/react";
 import BottomSheet from "./BottomSheet";
+import Segmented from "./Segmented";
+import { useFoods } from "../../hooks/useFoods";
 import type {
+    Food,
+    FoodKind,
     MealSlot,
     MenuChange,
     MenuDraft,
+    QuantityMode,
     SheetLine,
     SheetPet,
 } from "../../types/sheet";
 import {
-    COMMON_FOODS,
+    FOOD_KIND_LABELS,
     MEAL_SLOTS,
     SLOT_LABELS,
     foodKey,
+    foodLabel,
     formatDay,
     formatGrams,
     formatTime,
     gramsToText,
+    groupFromPerPet,
+    guessFoodKind,
     parseGrams,
+    perPetFromGroup,
 } from "../../utils/sheet";
 
 export interface NewPet {
@@ -31,6 +47,8 @@ interface LineEditorProps {
     /** Les animaux du foyer. */
     pets: SheetPet[];
     forPet?: SheetPet;
+    quantityMode?: QuantityMode;
+    onQuantityMode?: (mode: QuantityMode) => void;
     canMoveUp?: boolean;
     canMoveDown?: boolean;
     onClose: () => void;
@@ -47,6 +65,10 @@ const FIELD_LABELS: Record<string, string> = {
     unit: "Unité",
     meal_slot: "Repas",
 };
+
+const NEW_FOOD = "";
+const SHOWN_FOODS = 10;
+const FOOD_KINDS: FoodKind[] = ["croquettes", "patee", "autre"];
 
 const SPECIES = [
     { value: "dog", label: "Chien" },
@@ -95,6 +117,8 @@ const LineEditor: React.FC<LineEditorProps> = ({
     line,
     pets,
     forPet,
+    quantityMode = "group",
+    onQuantityMode,
     canMoveUp,
     canMoveDown,
     onClose,
@@ -114,16 +138,38 @@ const LineEditor: React.FC<LineEditorProps> = ({
     const [slots, setSlots] = useState<MealSlot[]>(
         line ? line.meals.map((meal) => meal.slot) : ["morning", "evening"],
     );
-    const [grams, setGrams] = useState(
-        line
-            ? gramsToText(line.quantity_per_meal ?? line.meals[0]?.quantity ?? 0)
-            : "",
-    );
-    const known = line
-        ? COMMON_FOODS.find((food) => foodKey(food) === line.food_key)
-        : COMMON_FOODS[0];
-    const [food, setFood] = useState<string>(known ?? "");
-    const [otherFood, setOtherFood] = useState(known ? "" : (line?.food_type ?? ""));
+    const [mode, setMode] = useState<QuantityMode>(quantityMode);
+    const [grams, setGrams] = useState(() => {
+        if (!line) return "";
+        const forGroup = line.quantity_per_meal ?? line.meals[0]?.quantity ?? 0;
+        const several = !forPet && line.pet_ids.length > 1;
+        return gramsToText(
+            several && quantityMode === "pet"
+                ? (line.quantity_per_pet ?? perPetFromGroup(forGroup, line.pet_ids.length))
+                : forGroup,
+        );
+    });
+    const [gramsTyped, setGramsTyped] = useState(false);
+    const { foods: catalog, add: addFood } = useFoods();
+    const foods = useMemo<Food[]>(() => {
+        if (!line || catalog.some((item) => item.key === line.food_key)) return catalog;
+        return [
+            ...catalog,
+            {
+                id: null,
+                name: line.food_type,
+                brand: null,
+                type: guessFoodKind(line.food_key),
+                key: line.food_key,
+            },
+        ];
+    }, [catalog, line]);
+    const [food, setFood] = useState<string>(line ? line.food_key : "croquettes");
+    const [search, setSearch] = useState("");
+    const [otherFood, setOtherFood] = useState("");
+    const [brand, setBrand] = useState("");
+    const [kind, setKind] = useState<FoodKind | null>(null);
+    const [saving, setSaving] = useState(false);
     const [note, setNote] = useState(line?.note ?? "");
     const [tried, setTried] = useState(false);
     const [changes, setChanges] = useState<MenuChange[] | null>(null);
@@ -147,24 +193,82 @@ const LineEditor: React.FC<LineEditorProps> = ({
             : [...list, value];
 
     const quantity = parseGrams(grams);
-    const foodType = (food === "" ? otherFood : food).trim();
     const typedPet = adding && newName.trim() !== "";
     const petCount = petIds.length + (typedPet ? 1 : 0);
+    const several = !forPet && petCount > 1;
+    const perPet = several && mode === "pet";
+    const groupQuantity =
+        quantity === null ? null : perPet ? groupFromPerPet(quantity, petCount) : quantity;
+    const eachQuantity =
+        groupQuantity === null ? null : perPetFromGroup(groupQuantity, petCount);
+
+    const chooseMode = (next: QuantityMode) => {
+        if (next === mode) return;
+        if (!gramsTyped && quantity !== null && several) {
+            setGrams(
+                gramsToText(
+                    next === "pet"
+                        ? perPetFromGroup(quantity, petCount)
+                        : groupFromPerPet(quantity, petCount),
+                ),
+            );
+        }
+        setMode(next);
+        onQuantityMode?.(next);
+    };
+
+    const addingFood = food === NEW_FOOD;
+    const typedFood = otherFood.trim().replace(/\s+/g, " ");
+    const alreadyKnown = addingFood
+        ? foods.find((item) => typedFood !== "" && item.key === foodKey(typedFood))
+        : undefined;
+    const chosen = addingFood ? alreadyKnown : foods.find((item) => item.key === food);
+    const foodType = chosen?.name ?? (addingFood ? typedFood : "");
+    const newKind = kind ?? guessFoodKind(foodKey(typedFood));
+
+    const wanted = foodKey(search);
+    const matches =
+        search.trim() === ""
+            ? foods
+            : foods.filter((item) =>
+                  foodKey(`${item.name} ${item.brand ?? ""}`).includes(wanted),
+              );
+    const shown = matches
+        .slice(0, SHOWN_FOODS)
+        .concat(
+            matches.slice(SHOWN_FOODS).filter((item) => item.key === food),
+        );
+    const hidden = matches.length - shown.length;
+    const exactMatch = foods.some((item) => item.key === wanted);
+
+    const openNewFood = () => {
+        setFood(NEW_FOOD);
+        if (search.trim() !== "" && !exactMatch) setOtherFood(search.trim());
+        setSearch("");
+    };
+
     const petsError = petCount === 0 ? "Indiquez qui mange." : null;
     const slotsError = slots.length === 0 ? "Choisissez au moins un repas." : null;
     const gramsError = quantity === null ? "Indiquez les grammes par repas." : null;
     const foodError = foodType === "" ? "Indiquez l'aliment." : null;
 
-    const submit = (event: React.FormEvent) => {
+    const submit = async (event: React.FormEvent) => {
         event.preventDefault();
         setTried(true);
-        if (petsError || slotsError || foodError || quantity === null) return;
+        if (saving || petsError || slotsError || foodError || groupQuantity === null) return;
+        let name = foodType;
+        if (addingFood && !alreadyKnown) {
+            setSaving(true);
+            name = await addFood(typedFood, brand.trim() === "" ? null : brand.trim(), newKind)
+                .then((added) => added.name)
+                .catch(() => typedFood);
+        }
         onSave(
             {
                 pet_ids: petIds,
                 meal_slots: MEAL_SLOTS.filter((slot) => slots.includes(slot)),
-                food_type: foodType,
-                quantity_per_meal: quantity,
+                food_type: name,
+                quantity_per_meal: groupQuantity,
                 note: note.trim() === "" ? null : note.trim(),
             },
             typedPet ? { name: newName.trim(), species: newSpecies } : undefined,
@@ -279,65 +383,193 @@ const LineEditor: React.FC<LineEditorProps> = ({
                     {error(slotsError)}
                 </div>
 
-                <label className="block text-base font-semibold">
-                    {petCount > 1
-                        ? "Grammes par repas, pour tout le groupe"
-                        : "Grammes par repas"}
-                    <input
-                        className={inputClass}
-                        value={grams}
-                        onChange={(event) =>
-                            setGrams(event.target.value.replace(/[^0-9.,]/g, ""))
-                        }
-                        inputMode="decimal"
-                        placeholder="Exemple : 220"
-                        autoComplete="off"
-                        data-testid="editor-grams"
-                        aria-invalid={tried && !!gramsError}
-                    />
+                {several && (
+                    <div>
+                        <span className="mb-1 block text-base font-semibold">
+                            La quantité est donnée
+                        </span>
+                        <Segmented<QuantityMode>
+                            label="La quantité est donnée"
+                            testId="editor-quantity-mode"
+                            value={mode}
+                            onChange={chooseMode}
+                            options={[
+                                { value: "pet", label: "Par animal", testId: "editor-mode-pet" },
+                                {
+                                    value: "group",
+                                    label: "Pour tout le groupe",
+                                    testId: "editor-mode-group",
+                                },
+                            ]}
+                        />
+                    </div>
+                )}
+
+                <div>
+                    <label className="block text-base font-semibold">
+                        {!several && "Grammes par repas"}
+                        {several && perPet && "Grammes par repas, par animal"}
+                        {several && !perPet && "Grammes par repas, pour tout le groupe"}
+                        <input
+                            className={inputClass}
+                            value={grams}
+                            onChange={(event) => {
+                                setGrams(event.target.value.replace(/[^0-9.,]/g, ""));
+                                setGramsTyped(true);
+                            }}
+                            inputMode="decimal"
+                            placeholder={perPet ? "Exemple : 50" : "Exemple : 220"}
+                            autoComplete="off"
+                            data-testid="editor-grams"
+                            aria-invalid={tried && !!gramsError}
+                            aria-describedby={several ? "editor-grams-other" : undefined}
+                        />
+                    </label>
+                    {several && groupQuantity !== null && eachQuantity !== null && (
+                        <p
+                            id="editor-grams-other"
+                            data-testid="editor-grams-other"
+                            data-group={groupQuantity}
+                            data-each={eachQuantity}
+                            className="mt-1 text-base font-semibold text-feuille-muted"
+                        >
+                            {perPet
+                                ? `Soit ${formatGrams(groupQuantity)} par repas pour les ${petCount} animaux.`
+                                : `Soit ${formatGrams(eachQuantity)} par repas pour chacun des ${petCount} animaux.`}
+                            {!perPet &&
+                                groupFromPerPet(eachQuantity, petCount) !== groupQuantity &&
+                                ` Au centième près : ${formatGrams(groupFromPerPet(eachQuantity, petCount))} en tout.`}
+                        </p>
+                    )}
                     {error(gramsError)}
-                </label>
+                </div>
 
                 <div>
                     <span className="mb-1 block text-base font-semibold">
                         Quel aliment ?
                     </span>
-                    <div className="flex flex-wrap gap-1.5" role="group" aria-label="Aliment">
-                        {COMMON_FOODS.map((name) => (
+                    <label className="relative mb-2 block">
+                        <span className="sr-only">Chercher un aliment</span>
+                        <MagnifyingGlass
+                            size={20}
+                            aria-hidden="true"
+                            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-feuille-muted"
+                        />
+                        <input
+                            type="search"
+                            className={`${inputClass} mt-0 pl-10`}
+                            value={search}
+                            onChange={(event) => setSearch(event.target.value)}
+                            placeholder="Chercher un aliment, une marque"
+                            maxLength={100}
+                            autoComplete="off"
+                            data-testid="editor-food-search"
+                        />
+                    </label>
+                    <div
+                        className="flex flex-wrap gap-1.5"
+                        role="group"
+                        aria-label="Aliment"
+                        data-testid="editor-foods"
+                    >
+                        {shown.map((item) => (
                             <button
-                                key={name}
+                                key={item.key}
                                 type="button"
-                                aria-pressed={food === name}
-                                data-testid={`editor-food-${foodKey(name)}`}
-                                onClick={() => setFood(name)}
-                                className={chipClass(food === name)}
+                                aria-pressed={food === item.key}
+                                data-testid={`editor-food-${item.key}`}
+                                data-food={item.name}
+                                data-kind={item.type}
+                                onClick={() => setFood(item.key)}
+                                className={`${chipClass(food === item.key)} max-w-full break-words py-1.5 text-left`}
                             >
-                                {name}
+                                {foodLabel(item)}
                             </button>
                         ))}
                         <button
                             type="button"
-                            aria-pressed={food === ""}
+                            aria-pressed={addingFood}
                             data-testid="editor-food-other"
-                            onClick={() => setFood("")}
-                            className={chipClass(food === "")}
+                            onClick={openNewFood}
+                            className={`${chipClass(addingFood)} inline-flex max-w-full items-center gap-1 break-words border-dashed py-1.5 text-left`}
                         >
-                            Autre
+                            <Plus size={18} weight="bold" aria-hidden="true" className="flex-shrink-0" />
+                            {search.trim() !== "" && !exactMatch
+                                ? `Ajouter « ${search.trim()} »`
+                                : "Ajouter un aliment"}
                         </button>
                     </div>
-                    {food === "" && (
-                        <label className="block text-base font-semibold">
-                            <span className="sr-only">Nom de l'aliment</span>
-                            <input
-                                className={inputClass}
-                                value={otherFood}
-                                onChange={(event) => setOtherFood(event.target.value)}
-                                placeholder="Thon, foin, viande crue…"
-                                maxLength={100}
-                                autoComplete="off"
-                                data-testid="editor-food-name"
-                            />
-                        </label>
+                    {matches.length === 0 && (
+                        <p className="mt-1 text-base text-feuille-muted" data-testid="editor-foods-none">
+                            Aucun aliment à ce nom pour l'instant.
+                        </p>
+                    )}
+                    {hidden > 0 && (
+                        <p className="mt-1 text-base text-feuille-muted" data-testid="editor-foods-more">
+                            {hidden === 1
+                                ? "1 autre aliment : cherchez-le par son nom."
+                                : `${hidden} autres aliments : cherchez par nom.`}
+                        </p>
+                    )}
+                    {addingFood && (
+                        <div
+                            className="mt-2 space-y-2 rounded-2xl border-2 border-dashed border-feuille-line p-3"
+                            data-testid="editor-new-food"
+                        >
+                            <label className="block text-base font-semibold">
+                                Nom de l'aliment
+                                <input
+                                    className={inputClass}
+                                    value={otherFood}
+                                    onChange={(event) => setOtherFood(event.target.value)}
+                                    placeholder="Thon, foin, Medium Adult…"
+                                    maxLength={100}
+                                    autoComplete="off"
+                                    data-testid="editor-food-name"
+                                />
+                            </label>
+                            {alreadyKnown && (
+                                <p
+                                    className="text-base font-semibold text-feuille-sauge"
+                                    data-testid="editor-food-known"
+                                >
+                                    « {foodLabel(alreadyKnown)} » est déjà dans vos aliments :
+                                    c'est lui qui sera utilisé.
+                                </p>
+                            )}
+                            {!alreadyKnown && (
+                                <>
+                                    <label className="block text-base font-semibold">
+                                        Marque (facultatif)
+                                        <input
+                                            className={inputClass}
+                                            value={brand}
+                                            onChange={(event) => setBrand(event.target.value)}
+                                            placeholder="Royal Canin, Hill's…"
+                                            maxLength={100}
+                                            autoComplete="off"
+                                            data-testid="editor-food-brand"
+                                        />
+                                    </label>
+                                    <div>
+                                        <span className="mb-1 block text-base font-semibold">
+                                            Type
+                                        </span>
+                                        <Segmented<FoodKind>
+                                            label="Type d'aliment"
+                                            testId="editor-food-kind"
+                                            value={newKind}
+                                            onChange={setKind}
+                                            options={FOOD_KINDS.map((value) => ({
+                                                value,
+                                                label: FOOD_KIND_LABELS[value],
+                                                testId: `editor-food-kind-${value}`,
+                                            }))}
+                                        />
+                                    </div>
+                                </>
+                            )}
+                        </div>
                     )}
                     {error(foodError)}
                 </div>
@@ -357,6 +589,7 @@ const LineEditor: React.FC<LineEditorProps> = ({
 
                 <button
                     type="submit"
+                    disabled={saving}
                     data-testid="editor-save"
                     className="min-h-[52px] w-full rounded-full bg-feuille-sauge text-lg font-bold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-sauge focus-visible:ring-offset-2"
                 >

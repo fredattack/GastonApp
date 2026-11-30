@@ -11,6 +11,7 @@ import {
     WarningCircle,
 } from "@phosphor-icons/react";
 import { useAuthContext } from "../../contexts/AuthContext";
+import { useFoods } from "../../hooks/useFoods";
 import { useSheet } from "../../hooks/useSheet";
 import { sheetService } from "../../services/SheetService";
 import type { MealSlot, SheetLine, SheetMeal } from "../../types/sheet";
@@ -80,6 +81,7 @@ const SheetPage: React.FC = () => {
     const closeDialog = useCallback(() => setDialog(null), []);
 
     const settings = sheet?.settings ?? DEFAULT_SETTINGS;
+    useFoods();
     const lines = useMemo(() => sheet?.lines ?? [], [sheet]);
     const slots = useMemo(() => slotsOf(lines), [lines]);
     const groups = useMemo(() => groupLines(lines, settings), [lines, settings]);
@@ -492,6 +494,8 @@ const SheetPage: React.FC = () => {
                 <LineEditor
                     line={dialogLine}
                     pets={sheet.pets}
+                    quantityMode={settings.quantity_mode}
+                    onQuantityMode={(mode) => controller.updateSettings({ quantity_mode: mode })}
                     canMoveUp={ordered[0]?.id !== dialogLine.id}
                     canMoveDown={ordered[ordered.length - 1]?.id !== dialogLine.id}
                     onClose={closeDialog}
@@ -513,6 +517,8 @@ const SheetPage: React.FC = () => {
             {dialog?.kind === "create" && sheet && (
                 <LineEditor
                     pets={sheet.pets}
+                    quantityMode={settings.quantity_mode}
+                    onQuantityMode={(mode) => controller.updateSettings({ quantity_mode: mode })}
                     onClose={closeDialog}
                     onSave={(draft, newPet) => controller.createLine(draft, newPet)}
                 />

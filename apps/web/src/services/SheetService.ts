@@ -1,5 +1,7 @@
 import axiosClient from "../providers/apiClientProvider/axiosClient";
 import type {
+    Food,
+    FoodKind,
     MenuChange,
     MenuPayload,
     Sheet,
@@ -62,6 +64,20 @@ export const sheetService = {
             settings,
         );
         return response.data;
+    },
+
+    async getFoods(): Promise<Food[]> {
+        const response = await axiosClient.get<{ foods: Food[] }>("/feeding/foods");
+        return response.data.foods;
+    },
+
+    async addFood(name: string, brand: string | null, type: FoodKind): Promise<Food> {
+        const response = await axiosClient.post<{ food: Food }>("/feeding/foods", {
+            name,
+            brand,
+            type,
+        });
+        return response.data.food;
     },
 
     async createPet(name: string, species: string): Promise<number> {

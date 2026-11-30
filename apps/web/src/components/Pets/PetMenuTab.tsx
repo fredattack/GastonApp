@@ -11,6 +11,7 @@ import {
     WarningCircle,
 } from "@phosphor-icons/react";
 import { useAuthContext } from "../../contexts/AuthContext";
+import { useFoods } from "../../hooks/useFoods";
 import { useSheet } from "../../hooks/useSheet";
 import { sheetService } from "../../services/SheetService";
 import type { SheetLine, SheetPet } from "../../types/sheet";
@@ -43,6 +44,7 @@ const PetMenuTab: React.FC<PetMenuTabProps> = ({ petId, petName, species = null 
     const { user } = useAuthContext();
     const controller = useSheet({ userName: user?.name ?? "Moi", petId });
     const { sheet, status, offline, notice, dismissNotice, reload } = controller;
+    useFoods();
 
     const [dialog, setDialog] = useState<Dialog>(null);
     const closeDialog = useCallback(() => setDialog(null), []);
