@@ -166,7 +166,7 @@ const PetMenuTab: React.FC<PetMenuTabProps> = ({ petId, petName, species = null 
                                     aria-hidden="true"
                                 />
                                 <h3
-                                    className={`min-w-0 flex-1 break-words text-xl font-bold ${
+                                    className={`min-w-0 flex-1 break-words text-xl font-bold first-letter:uppercase ${
                                         line.is_active ? "text-feuille-ink" : "text-feuille-muted"
                                     }`}
                                     data-testid="pet-menu-food"
