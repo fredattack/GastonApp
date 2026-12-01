@@ -10,6 +10,7 @@ import {
 import BottomSheet from "./BottomSheet";
 import useSpeechRecognition from "../../hooks/useSpeechRecognition";
 import axiosClient from "../../providers/apiClientProvider/axiosClient";
+import { replyWhenNothingDone } from "../../utils/assistantReply";
 
 interface VoiceSheetProps {
     onClose: () => void;
@@ -35,26 +36,25 @@ const EXAMPLES = [
 ];
 
 const outcomeOf = (prompt: string, data: AIResponse): Outcome => {
-    const said = data.conversationResponse || data.message || "";
     if (data.status === "executed") {
-        return { tone: "ok", message: said || "C'est noté." };
+        return {
+            tone: "ok",
+            message: data.conversationResponse || data.message || "C'est noté.",
+        };
     }
     if (data.status === "needs_confirmation") {
         return {
             tone: "ask",
-            message:
-                data.confirmationNeeded?.message ||
-                said ||
-                "Confirmez-vous ce changement ?",
+            message: replyWhenNothingDone(data, ""),
             confirm: prompt,
         };
     }
     if (data.status === "needs_clarification") {
-        return { tone: "ask", message: said || "Pouvez-vous préciser ?" };
+        return { tone: "ask", message: replyWhenNothingDone(data, "") };
     }
     return {
         tone: "error",
-        message: said || "Je n'ai pas compris. Essayez autrement.",
+        message: replyWhenNothingDone(data, "Je n'ai pas compris. Essayez autrement."),
     };
 };
 
@@ -81,7 +81,10 @@ const VoiceSheet: React.FC<VoiceSheetProps> = ({
                 heard.current = transcript;
                 setText(transcript);
             },
-            (message) => setMicError(message),
+            (message) => {
+                setMicError(message);
+                setPhase((current) => (current === "recording" ? "idle" : current));
+            },
         );
 
     const send = useCallback(
@@ -109,10 +112,10 @@ const VoiceSheet: React.FC<VoiceSheetProps> = ({
                     ?.response?.data;
                 setOutcome({
                     tone: "error",
-                    message:
-                        data?.conversationResponse ||
-                        data?.message ||
+                    message: replyWhenNothingDone(
+                        data?.status === "executed" ? undefined : data,
                         "L'assistant n'a pas pu répondre. Vérifiez le réseau et réessayez.",
+                    ),
                 });
             } finally {
                 setPhase("idle");
@@ -182,7 +185,7 @@ const VoiceSheet: React.FC<VoiceSheetProps> = ({
                     {micLabel}
                 </span>
                 {(!isSupported || micError) && (
-                    <span className="mt-1 text-center text-base text-feuille-muted" data-testid="voice-unsupported">
+                    <span className="mt-1 text-center text-base text-feuille-muted" data-testid="voice-unsupported" role={micError ? "alert" : undefined}>
                         {micError ??
                             "Le micro n'est pas disponible dans ce navigateur. Écrivez votre phrase ci-dessous."}
                     </span>

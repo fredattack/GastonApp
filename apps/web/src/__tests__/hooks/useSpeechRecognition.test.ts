@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import useSpeechRecognition from "../../hooks/useSpeechRecognition";
 
 describe("useSpeechRecognition", () => {
@@ -88,6 +88,56 @@ describe("useSpeechRecognition", () => {
 
             expect(result.current.isRecording).toBe(false);
             expect(result.current.transcription).toBe("");
+        });
+    });
+    describe("micro refusé ou en panne", () => {
+        const failWith = (error: string) => {
+            class Refused {
+                onerror: ((event: { error: string }) => void) | null = null;
+
+                onend: (() => void) | null = null;
+
+                start() {
+                    this.onerror?.({ error });
+                    this.onend?.();
+                }
+
+                stop() {}
+            }
+            (window as any).SpeechRecognition = Refused;
+        };
+
+        afterEach(() => {
+            delete (window as any).SpeechRecognition;
+        });
+
+        it.each([
+            ["not-allowed", "Le micro est refusé"],
+            ["service-not-allowed", "Le micro est refusé"],
+            ["audio-capture", "Aucun micro"],
+            ["no-speech", "Je n'ai rien entendu"],
+            ["network", "ne répond pas"],
+            ["autre-chose", "Le micro s'est arrêté"],
+        ])("l'erreur %s est dite à l'écran", (error, said) => {
+            failWith(error);
+            const onError = vi.fn();
+            const { result } = renderHook(() => useSpeechRecognition(vi.fn(), onError));
+
+            act(() => result.current.startRecording("fr-FR"));
+
+            expect(onError).toHaveBeenCalledTimes(1);
+            expect(onError.mock.calls[0][0]).toContain(said);
+            expect(result.current.isRecording).toBe(false);
+        });
+
+        it("un arrêt voulu n'est pas une erreur", () => {
+            failWith("aborted");
+            const onError = vi.fn();
+            const { result } = renderHook(() => useSpeechRecognition(vi.fn(), onError));
+
+            act(() => result.current.startRecording("fr-FR"));
+
+            expect(onError).not.toHaveBeenCalled();
         });
     });
 });

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 const http = vi.hoisted(() => ({ post: vi.fn() }));
@@ -185,5 +185,135 @@ describe("assistant vocal de la feuille", () => {
         say("J'ai nourri Marley ce soir");
 
         expect(await screen.findByRole("alert")).toHaveTextContent("La phrase est trop longue.");
+    });
+    describe("rien n'est coché : jamais « C'est noté »", () => {
+        const optimistic = "C'est noté, j'ai marqué que les chiens ont été nourris ce matin";
+
+        const expectNothingNoted = async (onDone: ReturnType<typeof vi.fn>) => {
+            const outcome = await screen.findByTestId("voice-outcome");
+            expect(outcome).not.toHaveAttribute("data-tone", "ok");
+            expect(outcome).not.toHaveTextContent(/c'est noté/i);
+            expect(outcome).not.toHaveTextContent("ont été nourris");
+            expect(outcome).toHaveTextContent("Rien n'a été noté.");
+            expect(screen.queryByTestId("voice-close")).not.toBeInTheDocument();
+            expect(onDone).not.toHaveBeenCalled();
+            expect(screen.getByTestId("voice-text")).toHaveValue("J'ai nourri les chiens ce matin");
+            return outcome;
+        };
+
+        it("un échec rendu par le serveur dit ce qui n'a pas été fait et quoi dire à la place", async () => {
+            http.post.mockRejectedValue({
+                response: {
+                    status: 422,
+                    data: {
+                        status: "failed",
+                        conversationResponse: optimistic,
+                        message: "Rien n'a été noté. Zorro n'a pas de repas du matin prévu. Pour cocher un repas, dis le nom de l'animal et le repas, par exemple « J'ai nourri Marley ce matin ».",
+                    },
+                },
+            });
+            const { onDone } = open();
+
+            say("J'ai nourri les chiens ce matin");
+
+            const outcome = await expectNothingNoted(onDone);
+            expect(outcome).toHaveAttribute("data-tone", "error");
+            expect(outcome).toHaveTextContent("« J'ai nourri Marley ce matin »");
+        });
+
+        it("un échec d'une ancienne API, avec la phrase optimiste du modèle, ne la montre pas", async () => {
+            http.post.mockRejectedValue({
+                response: {
+                    status: 422,
+                    data: {
+                        status: "failed",
+                        conversationResponse: optimistic,
+                        message: "L'action a échoué : Impossible de trouver le régime alimentaire correspondant.",
+                    },
+                },
+            });
+            const { onDone } = open();
+
+            say("J'ai nourri les chiens ce matin");
+
+            await expectNothingNoted(onDone);
+        });
+
+        it.each([
+            ["failed", { status: "failed", conversationResponse: optimistic }],
+            ["error", { status: "error", conversationResponse: optimistic }],
+            ["low_confidence", { status: "low_confidence", conversationResponse: optimistic }],
+            ["needs_clarification", { status: "needs_clarification", conversationResponse: optimistic }],
+        ])("statut %s avec la phrase optimiste du modèle : « Rien n'a été noté »", async (_status, data) => {
+            http.post.mockResolvedValue({ data });
+            const { onDone } = open();
+
+            say("J'ai nourri les chiens ce matin");
+
+            await expectNothingNoted(onDone);
+        });
+
+        it("une précision demandée garde sa question, sans dire que c'est fait", async () => {
+            http.post.mockResolvedValue({
+                data: { status: "needs_clarification", conversationResponse: optimistic, message: "Quels chiens as-tu nourris ?" },
+            });
+            const { onDone } = open();
+
+            say("J'ai nourri les chiens ce matin");
+
+            const outcome = await expectNothingNoted(onDone);
+            expect(outcome).toHaveTextContent("Quels chiens as-tu nourris ?");
+        });
+
+        it("une confirmation attendue ne dit pas que c'est fait", async () => {
+            http.post.mockResolvedValue({
+                data: { status: "needs_confirmation", conversationResponse: "C'est noté ! J'ai mis à jour le régime de Marley." },
+            });
+            const { onDone } = open();
+
+            say("J'ai nourri les chiens ce matin");
+
+            const outcome = await screen.findByTestId("voice-outcome");
+            expect(outcome).toHaveAttribute("data-tone", "ask");
+            expect(outcome).not.toHaveTextContent(/c'est noté/i);
+            expect(outcome).not.toHaveTextContent("J'ai mis à jour");
+            expect(screen.getByTestId("voice-confirm")).toBeInTheDocument();
+            expect(onDone).not.toHaveBeenCalled();
+        });
+    });
+    describe("micro refusé", () => {
+        class Refused {
+            onerror: ((event: { error: string }) => void) | null = null;
+
+            onend: (() => void) | null = null;
+
+            start() {
+                this.onerror?.({ error: "not-allowed" });
+                this.onend?.();
+            }
+
+            stop() {}
+        }
+
+        beforeEach(() => {
+            (window as any).SpeechRecognition = Refused;
+        });
+
+        afterEach(() => {
+            delete (window as any).SpeechRecognition;
+        });
+
+        it("dit quoi faire et remet le bouton au repos", async () => {
+            open();
+
+            fireEvent.click(screen.getByTestId("voice-mic"));
+
+            expect(await screen.findByTestId("voice-unsupported")).toHaveTextContent("Le micro est refusé");
+            expect(screen.getByTestId("voice-unsupported")).toHaveTextContent("écrivez votre phrase");
+            expect(screen.getByTestId("voice-mic")).toHaveAttribute("data-phase", "idle");
+            expect(screen.getByTestId("voice-mic")).toHaveAccessibleName("Parler");
+            expect(screen.getByTestId("voice-mic")).not.toBeDisabled();
+            expect(http.post).not.toHaveBeenCalled();
+        });
     });
 });

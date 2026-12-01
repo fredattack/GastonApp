@@ -1,6 +1,21 @@
 import { useState, useRef, useMemo } from "react";
 import { logger } from "@/utils/logger";
 
+const MIC_ERRORS: Record<string, string> = {
+    "not-allowed":
+        "Le micro est refusé. Autorisez-le pour ce site dans les réglages du navigateur (le cadenas à gauche de l'adresse), puis touchez à nouveau le micro. Ou écrivez votre phrase ci-dessous.",
+    "audio-capture":
+        "Aucun micro trouvé. Branchez-en un ou écrivez votre phrase ci-dessous.",
+    "no-speech":
+        "Je n'ai rien entendu. Touchez le micro et parlez, ou écrivez votre phrase ci-dessous.",
+    network:
+        "La reconnaissance vocale ne répond pas : vérifiez le réseau, ou écrivez votre phrase ci-dessous.",
+};
+MIC_ERRORS["service-not-allowed"] = MIC_ERRORS["not-allowed"];
+
+const MIC_STOPPED =
+    "Le micro s'est arrêté. Touchez-le pour réessayer, ou écrivez votre phrase ci-dessous.";
+
 const useSpeechRecognition = (
     onTranscriptionUpdate: (text: string) => void,
     onError?: (message: string) => void,
@@ -59,12 +74,11 @@ const useSpeechRecognition = (
         };
 
         recognition.onerror = (event: any) => {
-            console.error(
-                "[SpeechRecognition] onerror:",
-                event.error,
-                event.message,
-            );
+            logger.debug("[SpeechRecognition] onerror:", event.error);
             setIsRecording(false);
+            if (event.error !== "aborted" && onError) {
+                onError(MIC_ERRORS[event.error] ?? MIC_STOPPED);
+            }
         };
 
         recognition.onend = () => {
