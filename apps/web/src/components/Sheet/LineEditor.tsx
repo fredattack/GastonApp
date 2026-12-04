@@ -34,6 +34,7 @@ import {
     guessFoodKind,
     parseGrams,
     perPetFromGroup,
+    replacedMenus,
 } from "../../utils/sheet";
 
 export interface NewPet {
@@ -44,6 +45,9 @@ export interface NewPet {
 interface LineEditorProps {
     /** Ligne à modifier ; absente pour un nouveau menu. */
     line?: SheetLine;
+    template?: SheetLine;
+    /** Les lignes de la feuille, pour prévenir qu'un nouveau menu en remplace un. */
+    existing?: SheetLine[];
     /** Les animaux du foyer. */
     pets: SheetPet[];
     forPet?: SheetPet;
@@ -115,6 +119,8 @@ const chipClass = (on: boolean): string =>
  */
 const LineEditor: React.FC<LineEditorProps> = ({
     line,
+    template,
+    existing = [],
     pets,
     forPet,
     quantityMode = "group",
@@ -127,8 +133,9 @@ const LineEditor: React.FC<LineEditorProps> = ({
     onToggleActive,
     loadChanges,
 }) => {
+    const source = line ?? template;
     const [petIds, setPetIds] = useState<number[]>(
-        forPet ? [forPet.id] : (line?.pet_ids ?? []),
+        forPet ? [forPet.id] : (source?.pet_ids ?? []),
     );
     const [newName, setNewName] = useState("");
     const [newSpecies, setNewSpecies] = useState("dog");
@@ -136,41 +143,41 @@ const LineEditor: React.FC<LineEditorProps> = ({
         !forPet && !line && pets.length === 0,
     );
     const [slots, setSlots] = useState<MealSlot[]>(
-        line ? line.meals.map((meal) => meal.slot) : ["morning", "evening"],
+        source ? source.meals.map((meal) => meal.slot) : ["morning", "evening"],
     );
     const [mode, setMode] = useState<QuantityMode>(quantityMode);
     const [grams, setGrams] = useState(() => {
-        if (!line) return "";
-        const forGroup = line.quantity_per_meal ?? line.meals[0]?.quantity ?? 0;
-        const several = !forPet && line.pet_ids.length > 1;
+        if (!source) return "";
+        const forGroup = source.quantity_per_meal ?? source.meals[0]?.quantity ?? 0;
+        const several = !forPet && source.pet_ids.length > 1;
         return gramsToText(
             several && quantityMode === "pet"
-                ? (line.quantity_per_pet ?? perPetFromGroup(forGroup, line.pet_ids.length))
+                ? (source.quantity_per_pet ?? perPetFromGroup(forGroup, source.pet_ids.length))
                 : forGroup,
         );
     });
     const [gramsTyped, setGramsTyped] = useState(false);
     const { foods: catalog, add: addFood } = useFoods();
     const foods = useMemo<Food[]>(() => {
-        if (!line || catalog.some((item) => item.key === line.food_key)) return catalog;
+        if (!source || catalog.some((item) => item.key === source.food_key)) return catalog;
         return [
             ...catalog,
             {
                 id: null,
-                name: line.food_type,
+                name: source.food_type,
                 brand: null,
-                type: guessFoodKind(line.food_key),
-                key: line.food_key,
+                type: guessFoodKind(source.food_key),
+                key: source.food_key,
             },
         ];
-    }, [catalog, line]);
-    const [food, setFood] = useState<string>(line ? line.food_key : "croquettes");
+    }, [catalog, source]);
+    const [food, setFood] = useState<string>(source ? source.food_key : "croquettes");
     const [search, setSearch] = useState("");
     const [otherFood, setOtherFood] = useState("");
     const [brand, setBrand] = useState("");
     const [kind, setKind] = useState<FoodKind | null>(null);
     const [saving, setSaving] = useState(false);
-    const [note, setNote] = useState(line?.note ?? "");
+    const [note, setNote] = useState(source?.note ?? "");
     const [tried, setTried] = useState(false);
     const [changes, setChanges] = useState<MenuChange[] | null>(null);
 
@@ -247,6 +254,10 @@ const LineEditor: React.FC<LineEditorProps> = ({
         setSearch("");
     };
 
+    const replaced = line
+        ? []
+        : replacedMenus(existing, petIds, MEAL_SLOTS.filter((slot) => slots.includes(slot)), pets);
+
     const petsError = petCount === 0 ? "Indiquez qui mange." : null;
     const slotsError = slots.length === 0 ? "Choisissez au moins un repas." : null;
     const gramsError = quantity === null ? "Indiquez les grammes par repas." : null;
@@ -286,11 +297,17 @@ const LineEditor: React.FC<LineEditorProps> = ({
 
     return (
         <BottomSheet
-            title={line ? "Modifier le menu" : "Ajouter un menu"}
+            title={line ? "Modifier le menu" : template ? "Dupliquer le menu" : "Ajouter un menu"}
             onClose={onClose}
             testId="line-editor"
         >
             <form onSubmit={submit} noValidate className="space-y-3 pt-1">
+                {template && !line && (
+                    <p className="text-base text-feuille-muted" data-testid="editor-copy-of">
+                        Copie du menu de {template.label}. Choisissez pour qui, puis
+                        ajustez ce qu'il faut.
+                    </p>
+                )}
                 {forPet && (
                     <p className="text-lg font-semibold" data-testid="editor-for-pet">
                         Pour {forPet.name}
@@ -586,6 +603,23 @@ const LineEditor: React.FC<LineEditorProps> = ({
                         data-testid="editor-note"
                     />
                 </label>
+
+                {replaced.length > 0 && (
+                    <p
+                        role="status"
+                        data-testid="editor-replaces"
+                        className="rounded-xl border-2 border-feuille-dur bg-feuille-dur-soft px-3 py-2 text-base font-semibold text-feuille-dur"
+                    >
+                        Un animal n'a qu'un menu par repas : ce menu remplacera{" "}
+                        {replaced
+                            .map(
+                                (item) =>
+                                    `celui de ${item.pet} au ${SLOT_LABELS[item.slot].toLowerCase()} (${item.food.toLowerCase()})`,
+                            )
+                            .join(", ")}
+                        .
+                    </p>
+                )}
 
                 <button
                     type="submit"

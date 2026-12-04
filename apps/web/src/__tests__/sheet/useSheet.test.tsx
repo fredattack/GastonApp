@@ -13,6 +13,8 @@ const api = vi.hoisted(() => ({
     getSettings: vi.fn(),
     updateSettings: vi.fn(),
     createPet: vi.fn(),
+    savePetOrder: vi.fn(),
+    deleteMenus: vi.fn(),
 }));
 
 vi.mock("../../services/SheetService", () => ({
@@ -730,11 +732,11 @@ describe("ordre des lignes et réglages de la personne", () => {
         expect(positions.Pablo).toBe(2);
         expect(positions.Marley).toBe(3);
         await waitFor(() =>
-            expect(api.updateSettings).toHaveBeenCalledWith({
-                order: [1, 2, 4, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
-                sort: "manual",
-            }),
+            expect(api.savePetOrder).toHaveBeenCalledWith(
+                [1, 2, 4, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+            ),
         );
+        expect(api.updateSettings).not.toHaveBeenCalled();
     });
 
     it("monter une ligne enregistre l'ordre inverse", async () => {
@@ -745,10 +747,9 @@ describe("ordre des lignes et réglages de la personne", () => {
         act(() => result.current.moveLine(IDS.minaSuki, -1));
 
         await waitFor(() =>
-            expect(api.updateSettings).toHaveBeenCalledWith({
-                order: [1, 2, 3, 4, 5, 6, 15, 16, 7, 8, 9, 10, 11, 12, 13, 14],
-                sort: "manual",
-            }),
+            expect(api.savePetOrder).toHaveBeenCalledWith(
+                [1, 2, 3, 4, 5, 6, 15, 16, 7, 8, 9, 10, 11, 12, 13, 14],
+            ),
         );
     });
 
@@ -759,17 +760,91 @@ describe("ordre des lignes et réglages de la personne", () => {
         act(() => result.current.moveLine(IDS.pepperSalt, -1));
         act(() => result.current.moveLine(IDS.minaSuki, 1));
 
-        expect(api.updateSettings).not.toHaveBeenCalled();
+        expect(api.savePetOrder).not.toHaveBeenCalled();
     });
 
     it("après l'enregistrement de l'ordre, la feuille est relue", async () => {
         serve();
-        api.updateSettings.mockImplementation(async (patch: object) => ({ ...makeSheet().settings, ...patch }));
+        api.savePetOrder.mockImplementation(async (ids: number[]) => ids);
         const { result } = await ready();
 
         act(() => result.current.moveLine(IDS.marley, 1));
 
         await waitFor(() => expect(api.getSheet).toHaveBeenCalledTimes(2));
+    });
+
+    it("ranger les animaux réordonne les lignes tout de suite et l'enregistre pour le foyer", async () => {
+        serve();
+        api.savePetOrder.mockImplementation(async (ids: number[]) => ids);
+        const { result } = await ready();
+        const before = result.current.sheet!.pets.map((pet) => pet.id);
+        const wanted = [before[before.length - 1], ...before.slice(0, -1)];
+
+        let saved: Promise<void> = Promise.resolve();
+        act(() => {
+            saved = result.current.orderPets(wanted);
+        });
+
+        const first = [...(result.current.sheet?.lines ?? [])].sort((a, b) => a.position - b.position)[0];
+        expect(first.pet_ids).toContain(wanted[0]);
+        expect(result.current.sheet?.pets[0].id).toBe(wanted[0]);
+        await act(async () => {
+            await saved;
+        });
+        expect(api.savePetOrder).toHaveBeenCalledWith(wanted);
+        expect(result.current.notice?.message).toBe("L'ordre des animaux est enregistré pour tout le foyer.");
+    });
+
+    it("ranger les animaux avec un autre tri choisi repasse la personne sur son ordre à la main", async () => {
+        const sheet = makeSheet();
+        serve({ ...sheet, settings: { ...sheet.settings, sort: "alpha" } });
+        api.savePetOrder.mockImplementation(async (ids: number[]) => ids);
+        api.updateSettings.mockImplementation(async (patch: object) => ({ ...sheet.settings, ...patch }));
+        const { result } = await ready();
+
+        await act(async () => {
+            await result.current.orderPets(sheet.pets.map((pet) => pet.id).reverse());
+        });
+
+        expect(api.updateSettings).toHaveBeenCalledWith({ sort: "manual" });
+    });
+
+    it("supprimer un menu envoie tous ses menus, relit la feuille et dit combien de repas cochés partent", async () => {
+        const state = serve();
+        const marley = state.sheet.lines.find((line) => line.id === IDS.marley)!;
+        api.deleteMenus.mockImplementation(async () => {
+            state.sheet = { ...state.sheet, lines: state.sheet.lines.filter((line) => line.id !== IDS.marley) };
+            return { deleted: 2, meals_erased: 5 };
+        });
+        const { result } = await ready();
+
+        let done = false;
+        await act(async () => {
+            done = await result.current.deleteLine(IDS.marley);
+        });
+
+        expect(done).toBe(true);
+        const sent = api.deleteMenus.mock.calls[0][0] as number[];
+        expect([...sent].sort()).toEqual(
+            [...new Set([...(marley.schedule_ids ?? []), ...marley.meals.flatMap((meal) => meal.schedule_ids)])].sort(),
+        );
+        expect(result.current.sheet?.lines.some((line) => line.id === IDS.marley)).toBe(false);
+        expect(result.current.notice?.message).toBe("Le menu de Marley est supprimé, avec 5 repas cochés.");
+    });
+
+    it("sans réseau, un menu n'est pas supprimé et la feuille ne change pas", async () => {
+        serve();
+        api.deleteMenus.mockRejectedValue(networkDown());
+        const { result } = await ready();
+
+        let done = true;
+        await act(async () => {
+            done = await result.current.deleteLine(IDS.marley);
+        });
+
+        expect(done).toBe(false);
+        expect(result.current.sheet?.lines.some((line) => line.id === IDS.marley)).toBe(true);
+        expect(result.current.offline).toBe(true);
     });
 
     it("enregistre les réglages d'affichage de la personne", async () => {

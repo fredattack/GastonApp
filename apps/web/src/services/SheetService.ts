@@ -28,6 +28,23 @@ export const sheetService = {
         await axiosClient.put("/feeding/menus", payload);
     },
 
+    async deleteMenus(
+        scheduleIds: number[],
+    ): Promise<{ deleted: number; meals_erased: number }> {
+        const response = await axiosClient.delete<{ deleted: number; meals_erased: number }>(
+            "/feeding/menus",
+            { data: { schedule_ids: scheduleIds } },
+        );
+        return response.data;
+    },
+
+    async savePetOrder(petIds: number[]): Promise<number[]> {
+        const response = await axiosClient.put<{ pet_ids: number[] }>("/feeding/pet-order", {
+            pet_ids: petIds,
+        });
+        return response.data.pet_ids;
+    },
+
     async check(payload: {
         schedule_ids: number[];
         date: string;

@@ -13,6 +13,7 @@ interface SettingsSheetProps {
     settings: SheetSettings;
     onChange: (patch: Partial<SheetSettings>) => void;
     onClose: () => void;
+    onOrderPets?: () => void;
 }
 
 const Toggle: React.FC<{
@@ -50,6 +51,7 @@ const SettingsSheet: React.FC<SettingsSheetProps> = ({
     settings,
     onChange,
     onClose,
+    onOrderPets,
 }) => (
     <BottomSheet title="Affichage" onClose={onClose} testId="settings-sheet">
         <p className="text-base text-feuille-muted">
@@ -91,6 +93,16 @@ const SettingsSheet: React.FC<SettingsSheetProps> = ({
                 { value: "quantity", label: "Quantité", testId: "sort-quantity" },
             ]}
         />
+        {onOrderPets && (
+            <button
+                type="button"
+                data-testid="settings-order-pets"
+                onClick={onOrderPets}
+                className="mt-2 min-h-[48px] w-full rounded-xl border-2 border-feuille-line px-3 text-base font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-sauge"
+            >
+                Changer l'ordre des animaux (pour tout le foyer)
+            </button>
+        )}
 
         <h3 className="mb-1 mt-4 text-base font-bold">Taille du texte</h3>
         <Segmented<TextSize>
@@ -122,6 +134,12 @@ const SettingsSheet: React.FC<SettingsSheetProps> = ({
                 checked={settings.show_checks}
                 onChange={(show_checks) => onChange({ show_checks })}
                 testId="toggle-checks"
+            />
+            <Toggle
+                label="Afficher les menus suspendus"
+                checked={settings.show_suspended}
+                onChange={(show_suspended) => onChange({ show_suspended })}
+                testId="toggle-suspended"
             />
             <Toggle
                 label="Me prévenir si un repas n'est pas coché"

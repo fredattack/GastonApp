@@ -12,7 +12,7 @@ import type {
     SheetSettings,
 } from "../types/sheet";
 import { rememberFeedingScreen } from "../utils/feedingScreen";
-import { applyDraft, formatRation } from "../utils/sheet";
+import { applyDraft, formatRation, linesInPetOrder, scheduleIdsOf } from "../utils/sheet";
 import {
     applyPending,
     enqueue,
@@ -451,16 +451,19 @@ export const useSheet = ({ userName, date, petId, autoRefresh = true }: Options)
 
     const saveOrder = useCallback(
         async (petIds: number[]) => {
+            const manual = serverRef.current?.settings.sort === "manual";
             const result = await online(async () => {
-                await sheetService.updateSettings({ order: petIds, sort: "manual" });
+                await sheetService.savePetOrder(petIds);
+                if (!manual) await sheetService.updateSettings({ sort: "manual" });
                 return read();
             }, "L'ordre n'a pas pu être enregistré.");
             if (result) commitServer(result);
+            return !!result;
         },
         [commitServer, online, read],
     );
 
-    /** Monte ou descend une ligne dans l'ordre propre à la personne. */
+    /** Monte ou descend une ligne ; l'ordre des animaux qui en découle vaut pour tout le foyer. */
     const moveLine = useCallback(
         (id: string, direction: -1 | 1) => {
             const current = serverRef.current;
@@ -482,6 +485,45 @@ export const useSheet = ({ userName, date, petId, autoRefresh = true }: Options)
             saveOrder([...new Set(ordered.flatMap((line) => line.pet_ids))]);
         },
         [commitServer, saveOrder],
+    );
+
+    const orderPets = useCallback(
+        async (petIds: number[]) => {
+            const current = serverRef.current;
+            if (current) {
+                const rank = new Map(petIds.map((id, index) => [id, index]));
+                commitServer({
+                    ...current,
+                    lines: linesInPetOrder(current.lines, petIds),
+                    pets: [...current.pets].sort(
+                        (a, b) => (rank.get(a.id) ?? petIds.length) - (rank.get(b.id) ?? petIds.length),
+                    ),
+                });
+            }
+            if (await saveOrder(petIds)) say("L'ordre des animaux est enregistré pour tout le foyer.");
+        },
+        [commitServer, saveOrder, say],
+    );
+
+    const deleteLine = useCallback(
+        async (id: string) => {
+            const line = findLine(id);
+            if (!line) return false;
+            const result = await online(async () => {
+                const done = await sheetService.deleteMenus(scheduleIdsOf(line));
+                return { done, sheet: await read() };
+            }, "Le menu n'a pas pu être supprimé.");
+            if (!result) return false;
+            commitServer(result.sheet);
+            const erased = result.done.meals_erased;
+            say(
+                erased > 0
+                    ? `Le menu de ${line.label} est supprimé, avec ${erased} repas coché${erased > 1 ? "s" : ""}.`
+                    : `Le menu de ${line.label} est supprimé.`,
+            );
+            return true;
+        },
+        [commitServer, findLine, online, read, say],
     );
 
     const checkSlot = useCallback(
@@ -562,6 +604,8 @@ export const useSheet = ({ userName, date, petId, autoRefresh = true }: Options)
         updateLine,
         createLine,
         moveLine,
+        orderPets,
+        deleteLine,
         toggleCheck,
         checkSlot,
         updateSettings,

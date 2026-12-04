@@ -23,6 +23,7 @@ interface SheetRowProps {
     onQuantity: (line: SheetLine) => void;
     onEdit: (line: SheetLine) => void;
     onToggle: (line: SheetLine, meal: SheetMeal) => void;
+    menu?: React.ReactNode;
 }
 
 /** Une ligne de la feuille : qui mange, combien, quoi, et si c'est fait. */
@@ -36,6 +37,7 @@ const SheetRow: React.FC<SheetRowProps> = ({
     onQuantity,
     onEdit,
     onToggle,
+    menu,
 }) => {
     const meal = mealForSlot(line, slot);
     const check = meal?.check ?? null;
@@ -53,7 +55,7 @@ const SheetRow: React.FC<SheetRowProps> = ({
         <li
             data-testid={`line-${line.id}`}
             data-label={line.label}
-            className="flex items-stretch gap-2 rounded-2xl border border-feuille-line bg-feuille-surface py-1.5 pl-3 pr-2"
+            className={`flex items-stretch gap-2 rounded-2xl border border-feuille-line bg-feuille-surface py-1.5 pl-3 ${menu ? "pr-0.5" : "pr-2"}`}
         >
             <button
                 type="button"
@@ -195,6 +197,7 @@ const SheetRow: React.FC<SheetRowProps> = ({
                         aria-hidden="true"
                     />
                 ))}
+            {menu}
         </li>
     );
 };

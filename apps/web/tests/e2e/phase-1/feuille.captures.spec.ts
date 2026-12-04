@@ -50,6 +50,7 @@ test.describe('Phase 1 : captures', () => {
     await line(page, 'Athos').getByTestId('line-open').click();
     await capture(page, testInfo, 'phase-1/lignes', '3-modifier-une-ligne');
     await page.getByTestId('editor-suspend').click();
+    await page.getByTestId('sheet-toggle-suspended').click();
     await expect(page.getByTestId('group-suspended')).toBeVisible();
     await page.getByTestId('group-suspended').scrollIntoViewIfNeeded();
     await capture(page, testInfo, 'phase-1/lignes', '4-ligne-suspendue-et-ligne-ajoutee');

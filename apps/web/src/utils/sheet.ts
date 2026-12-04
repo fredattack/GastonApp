@@ -23,6 +23,7 @@ export const DEFAULT_SETTINGS: SheetSettings = {
     show_totals: true,
     show_checks: true,
     remind_unchecked: false,
+    show_suspended: false,
 };
 
 export const MEAL_SLOTS: MealSlot[] = ["morning", "noon", "evening"];
@@ -440,3 +441,45 @@ export const dueReminder = (
                 : `Le repas ${names[found.slot]} n'est pas coché pour ${found.missing} lignes.`,
     };
 };
+
+export const scheduleIdsOf = (line: SheetLine): number[] => [
+    ...new Set([
+        ...(line.schedule_ids ?? []),
+        ...line.meals.flatMap((meal) => meal.schedule_ids),
+    ]),
+];
+
+/** Range les lignes selon un ordre d'animaux : une ligne prend la place de son premier animal. */
+export const linesInPetOrder = (lines: SheetLine[], petIds: number[]): SheetLine[] => {
+    const rank = new Map(petIds.map((id, index) => [id, index]));
+    const placeOf = (line: SheetLine) =>
+        Math.min(...line.pet_ids.map((id) => rank.get(id) ?? petIds.length));
+    return [...lines]
+        .sort((a, b) => placeOf(a) - placeOf(b) || a.position - b.position || a.id.localeCompare(b.id))
+        .map((line, index) => ({ ...line, position: index + 1 }));
+};
+
+/** Les menus existants qu'un nouveau menu remplacerait (un animal n'a qu'un menu par repas). */
+export const replacedMenus = (
+    lines: SheetLine[],
+    petIds: number[],
+    slots: MealSlot[],
+    pets: { id: number; name: string }[],
+): { pet: string; slot: MealSlot; food: string }[] =>
+    petIds.flatMap((petId) =>
+        slots.flatMap((slot) => {
+            const line = lines.find(
+                (item) =>
+                    item.pet_ids.includes(petId) &&
+                    item.meals.some((meal) => meal.slot === slot),
+            );
+            if (!line) return [];
+            return [
+                {
+                    pet: pets.find((pet) => pet.id === petId)?.name ?? line.label,
+                    slot,
+                    food: line.food_type,
+                },
+            ];
+        }),
+    );

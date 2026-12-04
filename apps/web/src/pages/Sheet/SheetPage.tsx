@@ -1,8 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
     ArrowClockwise,
+    ArrowsDownUp,
     CalendarBlank,
     BellRinging,
+    Eye,
+    EyeSlash,
     Checks,
     CloudSlash,
     GearSix,
@@ -29,7 +32,10 @@ import {
     slotsOf,
     sortLines,
 } from "../../utils/sheet";
+import DeleteMenuSheet from "../../components/Sheet/DeleteMenuSheet";
 import LineEditor from "../../components/Sheet/LineEditor";
+import LineMenu, { type LineAction } from "../../components/Sheet/LineMenu";
+import PetOrderSheet from "../../components/Sheet/PetOrderSheet";
 import NoticeBar from "../../components/Sheet/NoticeBar";
 import QuantityPad from "../../components/Sheet/QuantityPad";
 import SettingsSheet from "../../components/Sheet/SettingsSheet";
@@ -52,6 +58,9 @@ type Dialog =
     | { kind: "quantity"; lineId: string }
     | { kind: "edit"; lineId: string }
     | { kind: "create" }
+    | { kind: "duplicate"; lineId: string }
+    | { kind: "delete"; lineId: string }
+    | { kind: "order" }
     | { kind: "settings" }
     | { kind: "voice" }
     | null;
@@ -126,6 +135,29 @@ const SheetPage: React.FC = () => {
         [],
     );
 
+    const setActive = useCallback(
+        (line: SheetLine, active: boolean) =>
+            controller.updateLine(line.id, { is_active: active }, (after) =>
+                after.is_active
+                    ? `${after.label} est de retour sur la feuille.`
+                    : `${after.label} est suspendu, hors des totaux.`,
+            ),
+        [controller],
+    );
+
+    const onAction = useCallback(
+        (action: LineAction, line: SheetLine) => {
+            if (action === "resume" || action === "suspend") setActive(line, action === "resume");
+            else if (action === "edit") setDialog({ kind: "edit", lineId: line.id });
+            else if (action === "duplicate") setDialog({ kind: "duplicate", lineId: line.id });
+            else if (action === "delete") setDialog({ kind: "delete", lineId: line.id });
+            else setDialog({ kind: "order" });
+        },
+        [setActive],
+    );
+
+    const showSuspended = settings.show_suspended;
+
     const pendingShown = offline ? pending : new Set<string>();
 
     // Rappel d'un repas non coché : seulement si la personne l'a demandé.
@@ -170,6 +202,7 @@ const SheetPage: React.FC = () => {
                     onQuantity={onQuantity}
                     onEdit={onEdit}
                     onToggle={onToggle}
+                    menu={readOnly ? undefined : <LineMenu line={line} onAction={onAction} />}
                 />
             ))}
         </ul>
@@ -269,7 +302,7 @@ const SheetPage: React.FC = () => {
                     </section>
                 ))}
 
-                {suspended.length > 0 && (
+                {suspended.length > 0 && showSuspended && (
                     <section data-testid="group-suspended">
                         <h2 className="mb-1 mt-2 px-1 text-[1.05em] font-bold text-feuille-muted">
                             Suspendues (hors totaux)
@@ -292,22 +325,7 @@ const SheetPage: React.FC = () => {
                                         {line.label}, {formatRation(line)} de{" "}
                                         {line.food_type.toLowerCase()}
                                     </button>
-                                    {!readOnly && (
-                                        <button
-                                            type="button"
-                                            data-testid="line-resume"
-                                            onClick={() =>
-                                                controller.updateLine(
-                                                    line.id,
-                                                    { is_active: true },
-                                                    (after) => `${after.label} est de retour sur la feuille.`,
-                                                )
-                                            }
-                                            className="min-h-[44px] flex-shrink-0 rounded-full border-2 border-feuille-sauge px-4 text-base font-bold text-feuille-sauge focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-sauge"
-                                        >
-                                            Reprendre
-                                        </button>
-                                    )}
+                                    {!readOnly && <LineMenu line={line} onAction={onAction} />}
                                 </li>
                             ))}
                         </ul>
@@ -324,6 +342,40 @@ const SheetPage: React.FC = () => {
                         <Plus size={22} weight="bold" aria-hidden="true" />
                         Ajouter un menu
                     </button>
+                )}
+
+                {!readOnly && (suspended.length > 0 || sheet.pets.length > 1) && (
+                    <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+                        {suspended.length > 0 && (
+                            <button
+                                type="button"
+                                data-testid="sheet-toggle-suspended"
+                                aria-pressed={showSuspended}
+                                onClick={() => controller.updateSettings({ show_suspended: !showSuspended })}
+                                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-2 text-base font-semibold text-feuille-muted underline-offset-4 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-sauge"
+                            >
+                                {showSuspended ? (
+                                    <EyeSlash size={20} aria-hidden="true" />
+                                ) : (
+                                    <Eye size={20} aria-hidden="true" />
+                                )}
+                                {showSuspended
+                                    ? "Masquer les menus suspendus"
+                                    : `Afficher ${suspended.length === 1 ? "le menu suspendu" : `les ${suspended.length} menus suspendus`}`}
+                            </button>
+                        )}
+                        {sheet.pets.length > 1 && (
+                            <button
+                                type="button"
+                                data-testid="sheet-order-pets"
+                                onClick={() => setDialog({ kind: "order" })}
+                                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-2 text-base font-semibold text-feuille-muted underline-offset-4 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-sauge"
+                            >
+                                <ArrowsDownUp size={20} aria-hidden="true" />
+                                Changer l'ordre des animaux
+                            </button>
+                        )}
+                    </div>
                 )}
 
                 {sheet.last_change && (
@@ -501,26 +553,44 @@ const SheetPage: React.FC = () => {
                     onClose={closeDialog}
                     onSave={(draft) => controller.updateLine(dialogLine.id, draft)}
                     onMove={(direction) => controller.moveLine(dialogLine.id, direction)}
-                    onToggleActive={() =>
-                        controller.updateLine(
-                            dialogLine.id,
-                            { is_active: !dialogLine.is_active },
-                            (after) =>
-                                after.is_active
-                                    ? `${after.label} est de retour sur la feuille.`
-                                    : `${after.label} est suspendu, hors des totaux.`,
-                        )
-                    }
+                    onToggleActive={() => setActive(dialogLine, !dialogLine.is_active)}
                     loadChanges={sheetService.changes}
                 />
             )}
             {dialog?.kind === "create" && sheet && (
                 <LineEditor
                     pets={sheet.pets}
+                    existing={lines}
                     quantityMode={settings.quantity_mode}
                     onQuantityMode={(mode) => controller.updateSettings({ quantity_mode: mode })}
                     onClose={closeDialog}
                     onSave={(draft, newPet) => controller.createLine(draft, newPet)}
+                />
+            )}
+            {dialog?.kind === "duplicate" && dialogLine && sheet && (
+                <LineEditor
+                    template={dialogLine}
+                    existing={lines}
+                    pets={sheet.pets}
+                    quantityMode={settings.quantity_mode}
+                    onQuantityMode={(mode) => controller.updateSettings({ quantity_mode: mode })}
+                    onClose={closeDialog}
+                    onSave={(draft, newPet) => controller.createLine(draft, newPet)}
+                />
+            )}
+            {dialog?.kind === "delete" && dialogLine && (
+                <DeleteMenuSheet
+                    line={dialogLine}
+                    onClose={closeDialog}
+                    onDelete={() => controller.deleteLine(dialogLine.id)}
+                    onSuspend={dialogLine.is_active ? () => setActive(dialogLine, false) : undefined}
+                />
+            )}
+            {dialog?.kind === "order" && sheet && (
+                <PetOrderSheet
+                    pets={sheet.pets}
+                    onClose={closeDialog}
+                    onSave={controller.orderPets}
                 />
             )}
             {dialog?.kind === "voice" && (
@@ -531,6 +601,7 @@ const SheetPage: React.FC = () => {
                     settings={settings}
                     onChange={controller.updateSettings}
                     onClose={closeDialog}
+                    onOrderPets={sheet.pets.length > 1 ? () => setDialog({ kind: "order" }) : undefined}
                 />
             )}
         </div>

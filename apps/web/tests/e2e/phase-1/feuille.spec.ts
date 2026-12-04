@@ -136,18 +136,22 @@ test.describe('Phase 1 : la feuille', () => {
     const pets = await api<{ data: Array<{ name: string; species: string }> }>('camille', 'GET', '/pets');
     expect(pets.body.data.filter((pet) => pet.name === 'Tortue')).toHaveLength(1);
 
-    // Suspendre : 2 touchers, la ligne quitte les totaux mais reste visible.
+    // Suspendre : 2 touchers, la ligne quitte les totaux ; les menus suspendus sont masqués, un lien les montre.
     await page.getByTestId('slot-morning').click();
     await line(page, 'Athos').getByTestId('line-open').click();
     await page.getByTestId('editor-suspend').click();
     await expect(page.getByTestId('total-croquettes')).toHaveText('980 g');
+    await expect(page.getByTestId('group-suspended')).toHaveCount(0);
+    await expect(page.getByTestId('sheet-toggle-suspended')).toHaveText('Afficher le menu suspendu');
+    await page.getByTestId('sheet-toggle-suspended').click();
     await expect(page.getByTestId('group-suspended')).toContainText('Suspendues (hors totaux)');
     await expect(page.getByTestId('group-suspended')).toContainText('Athos, 200 g de croquettes');
     await expect(page.getByTestId('sheet-notice')).toContainText('Athos est suspendu, hors des totaux.');
     await expect(line(page, 'Athos').getByTestId('line-check')).toHaveCount(0);
 
-    // Reprendre.
-    await line(page, 'Athos').getByTestId('line-resume').click();
+    // Reprendre, par le bouton « ... » de la ligne.
+    await line(page, 'Athos').getByTestId('line-menu').click();
+    await page.getByTestId('line-menu-resume').click();
     await expect(page.getByTestId('total-croquettes')).toHaveText('1180 g');
     await expect(page.getByTestId('group-suspended')).toHaveCount(0);
     await expect(page.getByTestId('sheet-notice')).toContainText('Athos est de retour sur la feuille.');
@@ -163,7 +167,7 @@ test.describe('Phase 1 : la feuille', () => {
     await expect(page.getByTestId('total-patee')).toHaveText('630 g');
     await expect.poll(async () => lineOf(await sheetOf('alex'), 'Tortue').is_active).toBe(true);
 
-    // Réordonner : Marley monte en tête, pour Camille seulement.
+    // Réordonner : Marley monte en tête, pour tout le foyer.
     await line(page, 'Marley').getByTestId('line-open').click();
     await page.getByTestId('editor-up').click();
     await expect(page.getByTestId('editor-up')).toBeDisabled();
@@ -176,7 +180,7 @@ test.describe('Phase 1 : la feuille', () => {
     const alex = await (await browser.newContext()).newPage();
     await openAs(alex, 'alex', '/');
     await sheetReady(alex);
-    await expect(alex.getByTestId('line-label').first()).toHaveText('Pepper & Salt');
+    await expect(alex.getByTestId('line-label').first()).toHaveText('Marley');
   });
 
   test('modifier l\'aliment, la note et les animaux d\'une ligne', async ({ page }) => {
@@ -212,6 +216,7 @@ test.describe('Phase 1 : la feuille', () => {
     await page.getByTestId('editor-save').click();
     await expect(line(page, 'Mina').getByTestId('line-quantity')).toHaveText('2 × 15 g');
     await expect(line(page, 'Mina & Suki')).toHaveCount(0);
+    await page.getByTestId('sheet-toggle-suspended').click();
     await expect(page.getByTestId('group-suspended')).toContainText('Suki');
     await expect(page.getByTestId('total-croquettes')).toHaveText('930 g');
   });
