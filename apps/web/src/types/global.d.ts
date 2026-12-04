@@ -347,6 +347,7 @@ declare global {
         fed_at: string | null;
         fed_by: string | null;
         log_id: number | null;
+        unfinished?: boolean;
     }
 
     interface FeedingSlotData {

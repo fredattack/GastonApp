@@ -16,6 +16,33 @@ export interface SheetMeal {
     total: number;
     done: number;
     check: SheetCheck | null;
+    pets?: SheetMealPet[];
+}
+
+export interface SheetMealPet {
+    pet_id: number;
+    name: string;
+    schedule_id: number;
+    done: boolean;
+    unfinished: boolean;
+    log_id: number | null;
+}
+
+export interface LeftoverProposal {
+    feeding_log_ids: number[];
+    pet_names: string[];
+    meal_slot: MealSlot;
+    suggested_at: string;
+    message: string;
+    reminder: LeftoverReminder | null;
+}
+
+export interface LeftoverReminder {
+    id: number;
+    at: string;
+    title: string;
+    pet_names: string[];
+    is_done: boolean;
 }
 
 /**
@@ -112,6 +139,7 @@ export interface Sheet {
     totals: SheetTotals;
     last_change: { at: string; by: string | null } | null;
     pets: SheetPet[];
+    leftover_reminders?: LeftoverReminder[];
     settings: SheetSettings;
 }
 

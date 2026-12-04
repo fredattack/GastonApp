@@ -7,6 +7,9 @@ import SmartFeedingSuggestion from "../../../components/Feeding/SmartFeedingSugg
 import PetDietCard from "../../../components/Feeding/PetDietCard";
 import VoiceCommandButton from "../../../components/Feeding/VoiceCommandButton";
 import VoiceCommandFeedback from "../../../components/Feeding/VoiceCommandFeedback";
+import MealEndForm from "../../../components/Sheet/MealEndForm";
+
+const SLOT_NAMES = { morning: "Matin", noon: "Midi", evening: "Soir" } as const;
 
 interface SelectedPet {
     petId: number;
@@ -41,6 +44,14 @@ const FeedingDashboardContent: React.FC<FeedingDashboardProps> = ({
     const { refreshFeedings } = useFeeding();
 
     const [selectedPet, setSelectedPet] = useState<SelectedPet | null>(null);
+    const [mealEnd, setMealEnd] = useState(false);
+    const slotPets = speciesGroups.flatMap((group) =>
+        group.items.map((item) => ({
+            schedule_id: item.schedule_id,
+            name: item.pet_name,
+            unfinished: !!item.unfinished,
+        })),
+    );
     const [voiceResult, setVoiceResult] = useState<VoiceCommandResult | null>(
         null,
     );
@@ -198,6 +209,26 @@ const FeedingDashboardContent: React.FC<FeedingDashboardProps> = ({
                 onSlotChange={setActiveSlot}
                 slotCounts={slotCounts}
             />
+
+            {slotPets.length > 0 && (
+                <button
+                    type="button"
+                    data-testid="dashboard-unfinished"
+                    onClick={() => setMealEnd(true)}
+                    className="min-h-[44px] w-full rounded-full border-2 border-feuille-mou px-4 text-base font-bold text-feuille-mou focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-mou"
+                >
+                    Quelqu'un n'a pas tout fini ?
+                </button>
+            )}
+
+            {mealEnd && (
+                <MealEndForm
+                    mealLabel={SLOT_NAMES[activeSlot as keyof typeof SLOT_NAMES] ?? "repas"}
+                    pets={slotPets}
+                    onClose={() => setMealEnd(false)}
+                    onSaved={refreshFeedings}
+                />
+            )}
 
             {/* All done banner */}
             {allDone && totalItems > 0 && (

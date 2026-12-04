@@ -87,6 +87,11 @@ const FeedingPetRow: React.FC<FeedingPetRowProps> = ({
             </div>
 
             <div className="flex-shrink-0 text-right">
+                {item.is_done && item.unfinished && (
+                    <span className="mr-2 text-xs font-bold text-feuille-mou" data-testid="pet-row-unfinished">
+                        pas fini
+                    </span>
+                )}
                 {item.is_done && item.fed_at && (
                     <span className="text-xs text-green-600 dark:text-green-400 font-medium">
                         {item.fed_at}

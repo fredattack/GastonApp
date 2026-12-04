@@ -50,6 +50,7 @@ const SheetRow: React.FC<SheetRowProps> = ({
         ? formatGrams(meal?.quantity ?? 0)
         : formatRation(line, slot);
     const partly = !!meal && !check && meal.done > 0;
+    const unfinished = (meal?.pets ?? []).filter((pet) => pet.unfinished).map((pet) => pet.name);
     const elsewhere = !meal
         ? line.meals.map((item) => SLOT_LABELS[item.slot].toLowerCase()).join(" et ")
         : null;
@@ -123,6 +124,14 @@ const SheetRow: React.FC<SheetRowProps> = ({
                             data-testid="line-elsewhere"
                         >
                             le {elsewhere}
+                        </span>
+                    )}
+                    {unfinished.length > 0 && showChecks && (
+                        <span
+                            className={`font-semibold text-feuille-mou ${line.pet_ids.length > 1 ? "min-w-0 truncate" : "flex-shrink-0 whitespace-nowrap"}`}
+                            data-testid="line-unfinished"
+                        >
+                            {line.pet_ids.length > 1 ? `${unfinished.join(", ")} : pas fini` : "pas fini"}
                         </span>
                     )}
                     {check && showChecks ? (

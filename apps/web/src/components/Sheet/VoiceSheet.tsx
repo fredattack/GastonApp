@@ -8,6 +8,9 @@ import {
     WarningCircle,
 } from "@phosphor-icons/react";
 import BottomSheet from "./BottomSheet";
+import ReminderProposal from "./ReminderProposal";
+import { proposalIn } from "../../services/LeftoverService";
+import type { LeftoverProposal } from "../../types/sheet";
 import useSpeechRecognition from "../../hooks/useSpeechRecognition";
 import axiosClient from "../../providers/apiClientProvider/axiosClient";
 import { replyWhenNothingDone } from "../../utils/assistantReply";
@@ -27,12 +30,14 @@ interface Outcome {
     message: string;
     /** Phrase à renvoyer si la personne confirme. */
     confirm?: string;
+    leftover?: LeftoverProposal | null;
 }
 
 const EXAMPLES = [
     "J'ai nourri les chiens ce matin",
     "Marley mange 250 grammes de pâtée le soir",
     "Tous les chats mangent 40 grammes de croquettes le matin",
+    "Tous ont mangé ce matin, sauf Pablo qui n'a pas tout fini",
 ];
 
 const outcomeOf = (prompt: string, data: AIResponse): Outcome => {
@@ -40,6 +45,7 @@ const outcomeOf = (prompt: string, data: AIResponse): Outcome => {
         return {
             tone: "ok",
             message: data.conversationResponse || data.message || "C'est noté.",
+            leftover: proposalIn(data.result),
         };
     }
     if (data.status === "needs_confirmation") {
@@ -261,6 +267,9 @@ const VoiceSheet: React.FC<VoiceSheetProps> = ({
                                 Confirmer
                             </button>
                         </div>
+                    )}
+                    {outcome.tone === "ok" && outcome.leftover && (
+                        <ReminderProposal proposal={outcome.leftover} onSaved={onDone} />
                     )}
                     {outcome.tone === "ok" && (
                         <button

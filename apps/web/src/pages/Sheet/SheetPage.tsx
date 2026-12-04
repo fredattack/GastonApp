@@ -9,6 +9,7 @@ import {
     Checks,
     CloudSlash,
     GearSix,
+    HourglassMedium,
     Microphone,
     Plus,
     WarningCircle,
@@ -34,8 +35,10 @@ import {
     sortLines,
 } from "../../utils/sheet";
 import DeleteMenuSheet from "../../components/Sheet/DeleteMenuSheet";
+import LeftoverReminders from "../../components/Sheet/LeftoverReminders";
 import LineEditor from "../../components/Sheet/LineEditor";
 import LineMenu, { type LineAction } from "../../components/Sheet/LineMenu";
+import MealEndForm, { type MealEndPet } from "../../components/Sheet/MealEndForm";
 import PetOrderSheet from "../../components/Sheet/PetOrderSheet";
 import NoticeBar from "../../components/Sheet/NoticeBar";
 import QuantityPad from "../../components/Sheet/QuantityPad";
@@ -64,6 +67,7 @@ type Dialog =
     | { kind: "order" }
     | { kind: "settings" }
     | { kind: "voice" }
+    | { kind: "meal-end" }
     | null;
 
 /**
@@ -122,6 +126,18 @@ const SheetPage: React.FC = () => {
             .flatMap((line) => line.meals.filter((meal) => meal.slot === activeSlot));
         return { total: meals.length, done: meals.filter((meal) => meal.check).length };
     }, [lines, activeSlot]);
+
+    const slotPets: MealEndPet[] = useMemo(
+        () =>
+            sortLines(lines.filter((line) => line.is_active), "manual").flatMap((line) =>
+                (line.meals.find((meal) => meal.slot === activeSlot)?.pets ?? []).map((pet) => ({
+                    schedule_id: pet.schedule_id,
+                    name: pet.name,
+                    unfinished: pet.unfinished,
+                })),
+            ),
+        [lines, activeSlot],
+    );
 
     const dialogLine =
         dialog && "lineId" in dialog
@@ -494,6 +510,10 @@ const SheetPage: React.FC = () => {
                 </div>
             )}
 
+            {sheet && sheet.is_today && status === "ready" && (
+                <LeftoverReminders reminders={sheet.leftover_reminders ?? []} onChange={reload} />
+            )}
+
             {showSlotBar && sheet && (
                 <div className="flex flex-shrink-0 items-center gap-2 px-3 pt-1.5" data-testid="slot-bar">
                     {slots.length > 1 && (
@@ -535,6 +555,20 @@ const SheetPage: React.FC = () => {
                             Tout est donné
                         </button>
                     )}
+                </div>
+            )}
+
+            {showSlotBar && !readOnly && slotPets.length > 0 && (
+                <div className="flex flex-shrink-0 justify-end px-3 pt-1">
+                    <button
+                        type="button"
+                        data-testid="slot-unfinished"
+                        onClick={() => setDialog({ kind: "meal-end" })}
+                        className="flex min-h-[44px] items-center gap-1.5 rounded-full border-2 border-feuille-mou bg-feuille-surface px-3 text-base font-bold text-feuille-mou focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-mou"
+                    >
+                        <HourglassMedium size={20} weight="bold" aria-hidden="true" />
+                        Quelqu'un n'a pas tout fini ?
+                    </button>
                 </div>
             )}
 
@@ -603,6 +637,14 @@ const SheetPage: React.FC = () => {
                     pets={sheet.pets}
                     onClose={closeDialog}
                     onSave={controller.orderPets}
+                />
+            )}
+            {dialog?.kind === "meal-end" && (
+                <MealEndForm
+                    mealLabel={SLOT_LABELS[activeSlot] ?? activeSlot}
+                    pets={slotPets}
+                    onClose={closeDialog}
+                    onSaved={reload}
                 />
             )}
             {dialog?.kind === "voice" && (
