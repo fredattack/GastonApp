@@ -27,11 +27,10 @@ export async function mealsOfMorning(): Promise<string[]> {
 }
 
 export async function agendaTitles(): Promise<string[]> {
-  const day = houseDay();
   const { body } = await api<unknown>(
     'camille',
     'GET',
-    `/events/for-calendar?filters[start_date]=${day} 00:00:00&filters[end_date]=${day} 23:59:59`,
+    `/events/for-calendar?filters[start_date]=${houseDay()} 00:00:00&filters[end_date]=${houseDay(-1)} 23:59:59`,
   );
   return JSON.stringify(body).match(/Donner le reste de la portion à [^"]+/g) ?? [];
 }
