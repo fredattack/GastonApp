@@ -126,6 +126,29 @@ test.describe('FRP-80 : écran des repas (téléphone)', () => {
     await expect.poll(async () => (await sheetOf('alex')).lines.find((item) => item.label === 'Pablo')?.is_active).toBe(true);
   });
 
+  test('avec un réseau lent, le menu « ... » d\'un menu suspendu reste ouvert quand une relecture de la feuille revient en retard', async ({ page }) => {
+    await openMeals(page);
+    await page.route('**/feeding/sheet?**', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      await route.continue();
+    });
+    await page.route('**/feeding/sheet', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      await route.continue();
+    });
+
+    await openLineMenu(page, 'Lewis');
+    await page.getByTestId('line-menu-suspend').click();
+    await expect(line(page, 'Lewis')).toHaveCount(0);
+    await page.getByTestId('sheet-toggle-suspended').click();
+    await expect(page.getByTestId('group-suspended')).toContainText('Lewis');
+    await openLineMenu(page, 'Lewis');
+    await page.waitForTimeout(2500);
+    await expect(page.getByTestId('line-menu-list')).toBeVisible();
+    await page.getByTestId('line-menu-resume').click();
+    await expect(page.getByTestId('sheet-notice')).toContainText('Lewis est de retour sur la feuille.');
+  });
+
   test('supprimer efface le menu pour de bon après confirmation ; les jours passés restent lisibles', async ({ page }) => {
     const before = await sheetOf('camille');
     const lewis = before.lines.find((item) => item.label === 'Lewis')!;

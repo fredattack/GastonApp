@@ -795,6 +795,81 @@ describe("ordre des lignes et réglages de la personne", () => {
         expect(result.current.notice?.message).toBe("L'ordre des animaux est enregistré pour tout le foyer.");
     });
 
+    it("une relecture partie avant un réglage, et revenue après, ne remet pas l'ancien réglage", async () => {
+        const state = serve();
+        let saveSetting: () => void = () => undefined;
+        api.updateSettings.mockImplementation(
+            (patch: object) =>
+                new Promise((resolve) => {
+                    saveSetting = () => resolve({ ...state.sheet.settings, ...patch });
+                }),
+        );
+        const { result } = await ready();
+        expect(result.current.sheet?.settings.show_suspended).toBe(false);
+
+        let backFromServer: () => void = () => undefined;
+        api.getSheet.mockImplementationOnce(
+            () =>
+                new Promise<Sheet>((resolve) => {
+                    backFromServer = () => resolve(state.sheet);
+                }),
+        );
+        act(() => {
+            result.current.updateLine(IDS.lewis, { is_active: false });
+        });
+        await waitFor(() => expect(api.getSheet).toHaveBeenCalledTimes(2));
+
+        act(() => {
+            result.current.updateSettings({ show_suspended: true });
+        });
+        await act(async () => backFromServer());
+        expect(result.current.sheet?.settings.show_suspended).toBe(true);
+
+        await act(async () => saveSetting());
+        expect(result.current.sheet?.settings.show_suspended).toBe(true);
+    });
+
+    it("un réglage changé pendant l'envoi d'un menu tient quand le serveur confirme le menu", async () => {
+        const state = serve();
+        api.updateSettings.mockImplementation(async (patch: object) => {
+            state.sheet = { ...state.sheet, settings: { ...state.sheet.settings, ...patch } };
+            return state.sheet.settings;
+        });
+        const { result } = await ready();
+        let menuSaved: () => void = () => undefined;
+        const save = api.saveMenu.getMockImplementation()!;
+        api.saveMenu.mockImplementationOnce(
+            (payload: MenuPayload) =>
+                new Promise<void>((resolve) => {
+                    menuSaved = () => resolve(save(payload));
+                }),
+        );
+
+        act(() => {
+            result.current.updateLine(IDS.lewis, { is_active: false });
+        });
+        await waitFor(() => expect(api.saveMenu).toHaveBeenCalled());
+        await act(async () => {
+            await result.current.updateSettings({ show_suspended: true });
+        });
+
+        let reread: () => void = () => undefined;
+        api.getSheet.mockImplementationOnce(
+            () =>
+                new Promise<Sheet>((resolve) => {
+                    reread = () => resolve(state.sheet);
+                }),
+        );
+        await act(async () => menuSaved());
+        await waitFor(() => expect(api.getSheet).toHaveBeenCalledTimes(2));
+        expect(result.current.sheet?.settings.show_suspended).toBe(true);
+        expect(result.current.sheet?.lines.find((line) => line.id === IDS.lewis)?.is_active).toBe(false);
+
+        await act(async () => reread());
+        expect(result.current.sheet?.settings.show_suspended).toBe(true);
+        expect(result.current.sheet?.lines.find((line) => line.id === IDS.lewis)?.is_active).toBe(false);
+    });
+
     it("ranger les animaux avec un autre tri choisi repasse la personne sur son ordre à la main", async () => {
         const sheet = makeSheet();
         serve({ ...sheet, settings: { ...sheet.settings, sort: "alpha" } });

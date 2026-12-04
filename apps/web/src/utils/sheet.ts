@@ -483,3 +483,13 @@ export const replacedMenus = (
             ];
         }),
     );
+
+/** L'identifiant serveur porte l'état (« :a », « :s ») : comme clé React, il recréerait la ligne et fermerait son menu. */
+export const rowKeys = (lines: SheetLine[]): Map<string, string> => {
+    const stable = (line: SheetLine) => line.id.replace(/:[as]$/, "");
+    const counts = new Map<string, number>();
+    lines.forEach((line) => counts.set(stable(line), (counts.get(stable(line)) ?? 0) + 1));
+    return new Map(
+        lines.map((line) => [line.id, counts.get(stable(line)) === 1 ? stable(line) : line.id]),
+    );
+};

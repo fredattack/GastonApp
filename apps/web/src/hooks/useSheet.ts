@@ -91,13 +91,20 @@ export const useSheet = ({ userName, date, petId, autoRefresh = true }: Options)
     const petRef = useRef<number | undefined>(petId);
     petRef.current = petId;
 
-    const read = useCallback(
-        (): Promise<Sheet> =>
+    const settingsChanges = useRef(0);
+    const settingsSending = useRef(0);
+
+    /** Une relecture partie avant un réglage, ou pendant son envoi, garde les réglages affichés. */
+    const read = useCallback(async (): Promise<Sheet> => {
+        const changesBefore = settingsChanges.current;
+        const fresh =
             petRef.current === undefined
-                ? sheetService.getSheet(dateRef.current)
-                : sheetService.getSheet(dateRef.current, petRef.current),
-        [],
-    );
+                ? await sheetService.getSheet(dateRef.current)
+                : await sheetService.getSheet(dateRef.current, petRef.current);
+        const shown = serverRef.current;
+        const outdated = changesBefore !== settingsChanges.current || settingsSending.current > 0;
+        return outdated && shown ? { ...fresh, settings: shown.settings } : fresh;
+    }, []);
     const remembered = useCallback(
         (): boolean => !dateRef.current && petRef.current === undefined,
         [],
@@ -170,10 +177,11 @@ export const useSheet = ({ userName, date, petId, autoRefresh = true }: Options)
                                 (item) => item.id === action.line_id,
                             );
                             await sheetService.saveMenu(menuPayload(action, line));
-                            if (current && line) {
+                            const latest = serverRef.current;
+                            if (latest && line) {
                                 commitServer({
-                                    ...current,
-                                    lines: current.lines.map((item) =>
+                                    ...latest,
+                                    lines: latest.lines.map((item) =>
                                         item.id === line.id
                                             ? applyDraft(item, action.draft)
                                             : item,
@@ -569,6 +577,8 @@ export const useSheet = ({ userName, date, petId, autoRefresh = true }: Options)
             const current = serverRef.current;
             if (!current) return;
             if (patch.screen) rememberFeedingScreen(patch.screen);
+            settingsChanges.current += 1;
+            settingsSending.current += 1;
             commitServer({
                 ...current,
                 settings: { ...current.settings, ...patch },
@@ -576,7 +586,9 @@ export const useSheet = ({ userName, date, petId, autoRefresh = true }: Options)
             const saved = await online(
                 () => sheetService.updateSettings(patch),
                 "Le réglage n'a pas pu être enregistré.",
-            );
+            ).finally(() => {
+                settingsSending.current -= 1;
+            });
             const latest = serverRef.current;
             if (saved && latest) {
                 const next = { ...latest, settings: saved };

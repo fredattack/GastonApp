@@ -28,6 +28,7 @@ import {
     formatRation,
     formatTime,
     groupLines,
+    rowKeys,
     SLOT_LABELS,
     slotsOf,
     sortLines,
@@ -102,6 +103,7 @@ const SheetPage: React.FC = () => {
         () => sortLines(lines.filter((line) => !line.is_active), "manual"),
         [lines],
     );
+    const suspendedKeys = useMemo(() => rowKeys(suspended), [suspended]);
     const ordered = useMemo(() => sortLines(lines, "manual"), [lines]);
 
     const readOnly = !!sheet && !sheet.is_today;
@@ -192,11 +194,13 @@ const SheetPage: React.FC = () => {
         }
     }, [reminder, sheet]);
 
-    const renderRows = (items: SheetLine[], slot: MealSlot, perMeal: boolean) => (
+    const renderRows = (items: SheetLine[], slot: MealSlot, perMeal: boolean) => {
+        const keys = rowKeys(items);
+        return (
         <ul className="space-y-1.5">
             {items.map((line) => (
                 <SheetRow
-                    key={line.id}
+                    key={keys.get(line.id)}
                     line={line}
                     photos={line.pet_ids
                         .map((petId) => petsById.get(petId))
@@ -213,7 +217,8 @@ const SheetPage: React.FC = () => {
                 />
             ))}
         </ul>
-    );
+        );
+    };
 
     let body: React.ReactNode;
 
@@ -317,7 +322,7 @@ const SheetPage: React.FC = () => {
                         <ul className="space-y-1.5">
                             {suspended.map((line) => (
                                 <li
-                                    key={line.id}
+                                    key={suspendedKeys.get(line.id)}
                                     data-testid={`line-${line.id}`}
                                     data-label={line.label}
                                     className="flex items-center gap-2 rounded-2xl border border-dashed border-feuille-line bg-feuille-bg py-1.5 pl-3 pr-2"

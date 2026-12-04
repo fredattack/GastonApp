@@ -6,7 +6,7 @@ import LineMenu from "../../components/Sheet/LineMenu";
 import PetOrderSheet from "../../components/Sheet/PetOrderSheet";
 import type { Food } from "../../types/sheet";
 import { forgetFoods } from "../../utils/foodStore";
-import { linesInPetOrder, replacedMenus } from "../../utils/sheet";
+import { linesInPetOrder, replacedMenus, rowKeys } from "../../utils/sheet";
 import { demoPets, IDS, makeLine, paperLines } from "./fixtures";
 
 const api = vi.hoisted(() => ({ getFoods: vi.fn(), addFood: vi.fn() }));
@@ -316,5 +316,21 @@ describe("outils de l'écran des repas", () => {
         expect(replacedMenus(lines, [5], ["morning", "evening"], [{ id: 5, name: "Lewis" }])).toEqual([
             { pet: "Lewis", slot: "morning", food: "Pâtée" },
         ]);
+    });
+
+    it("une ligne garde sa clé d'affichage quand elle passe de suspendue à active", () => {
+        const suspendedLewis = makeLine({ pets: [5], label: "Lewis", slots: ["morning"], grams: 10, food: "Pâtée", extra: { id: "5:patee:s", is_active: false } });
+        const activeLewis = { ...suspendedLewis, id: "5:patee:a", is_active: true };
+
+        expect(rowKeys([suspendedLewis]).get("5:patee:s")).toBe(rowKeys([activeLewis]).get("5:patee:a"));
+    });
+
+    it("deux lignes qui ne diffèrent que par leur état gardent des clés distinctes", () => {
+        const active = makeLine({ pets: [5], label: "Lewis", slots: ["morning"], grams: 10, food: "Pâtée", extra: { id: "5:patee:a" } });
+        const suspended = { ...active, id: "5:patee:s", is_active: false };
+
+        const keys = rowKeys([active, suspended]);
+
+        expect(new Set(keys.values()).size).toBe(2);
     });
 });
