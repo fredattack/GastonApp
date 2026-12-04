@@ -6,10 +6,7 @@ export const fittedSize = (width: number, height: number, longEdge = SEND_LONG_E
     return { width: Math.max(1, Math.round(width * ratio)), height: Math.max(1, Math.round(height * ratio)) };
 };
 
-/**
- * Réduit la photo dans le téléphone avant l'envoi, orientation appliquée.
- * Si le navigateur ne sait pas le faire, la photo part telle quelle : le serveur la réduit.
- */
+/** Si le navigateur ne sait pas réduire la photo, elle part telle quelle : le serveur la réduit. */
 export async function shrinkPhoto(file: File): Promise<File> {
     if (typeof createImageBitmap !== "function" || typeof document === "undefined") return file;
 
