@@ -49,9 +49,10 @@ const LineMenu: React.FC<LineMenuProps> = ({ line, onAction }) => {
         if (refocus) buttonRef.current?.focus();
     }, []);
 
-    useLayoutEffect(() => {
-        if (!open || !buttonRef.current) return;
+    const placeMenu = useCallback(() => {
+        if (!buttonRef.current) return false;
         const button = buttonRef.current.getBoundingClientRect();
+        if (button.bottom < 0 || button.top > window.innerHeight) return false;
         const height = menuRef.current?.offsetHeight ?? items.length * 52 + 12;
         const below = button.bottom + GAP + height <= window.innerHeight - 8;
         setPlace({
@@ -61,11 +62,22 @@ const LineMenu: React.FC<LineMenuProps> = ({ line, onAction }) => {
                 window.innerWidth - MENU_WIDTH - 8,
             ),
         });
-    }, [open, items.length]);
+        return true;
+    }, [items.length]);
+
+    useLayoutEffect(() => {
+        if (open) placeMenu();
+    }, [open, placeMenu]);
+
+    const placed = place !== null;
+    useEffect(() => {
+        if (open && placed) {
+            menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus({ preventScroll: true });
+        }
+    }, [open, placed]);
 
     useEffect(() => {
         if (!open) return undefined;
-        menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
         const onPointer = (event: PointerEvent) => {
             const target = event.target as Node;
             if (!menuRef.current?.contains(target) && !buttonRef.current?.contains(target)) {
@@ -73,7 +85,8 @@ const LineMenu: React.FC<LineMenuProps> = ({ line, onAction }) => {
             }
         };
         const onScroll = (event: Event) => {
-            if (!menuRef.current?.contains(event.target as Node)) close(false);
+            if (menuRef.current?.contains(event.target as Node)) return;
+            if (!placeMenu()) close(false);
         };
         document.addEventListener("pointerdown", onPointer);
         window.addEventListener("resize", onScroll);
@@ -83,7 +96,7 @@ const LineMenu: React.FC<LineMenuProps> = ({ line, onAction }) => {
             window.removeEventListener("resize", onScroll);
             document.removeEventListener("scroll", onScroll, true);
         };
-    }, [open, place, close]);
+    }, [open, close, placeMenu]);
 
     const onMenuKey = (event: React.KeyboardEvent<HTMLDivElement>) => {
         const entries = Array.from(

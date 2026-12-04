@@ -96,6 +96,23 @@ describe("le bouton « ... » d'une ligne", () => {
         fireEvent.pointerDown(document.body);
         expect(screen.queryByRole("menu")).not.toBeInTheDocument();
     });
+
+    it("suit son bouton quand la page défile, et ne se ferme que si le bouton sort de l'écran", () => {
+        open();
+        const button = screen.getByTestId("line-menu");
+        const at = (top: number) =>
+            vi.spyOn(button, "getBoundingClientRect").mockReturnValue({
+                top, bottom: top + 52, left: 300, right: 344, width: 44, height: 52, x: 300, y: top, toJSON: () => ({}),
+            });
+
+        at(100);
+        act(() => { fireEvent.scroll(document); });
+        expect(screen.getByRole("menu").style.top).toBe("158px");
+
+        at(-200);
+        act(() => { fireEvent.scroll(document); });
+        expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    });
 });
 
 describe("supprimer un menu", () => {
