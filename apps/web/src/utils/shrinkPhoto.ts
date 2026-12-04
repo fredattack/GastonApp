@@ -1,5 +1,5 @@
-/** Le serveur ramène tout à 1600 px : envoyer plus grand ne sert qu'à charger le réseau et sa mémoire. */
-export const SEND_LONG_EDGE = 2048;
+/** La taille gardée par le serveur : envoyer plus grand ne charge que le réseau et sa mémoire. */
+export const SEND_LONG_EDGE = 1600;
 
 export const fittedSize = (width: number, height: number, longEdge = SEND_LONG_EDGE): { width: number; height: number } => {
     const ratio = Math.min(1, longEdge / Math.max(width, height));
@@ -33,7 +33,7 @@ export async function shrinkPhoto(file: File): Promise<File> {
         bitmap.close();
 
         const blob = await new Promise<Blob | null>((resolve) => {
-            canvas.toBlob(resolve, "image/jpeg", 0.9);
+            canvas.toBlob(resolve, "image/jpeg", 0.88);
         });
         if (!blob) return file;
 

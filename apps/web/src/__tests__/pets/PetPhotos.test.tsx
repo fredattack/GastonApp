@@ -58,9 +58,9 @@ beforeEach(() => {
 });
 
 describe("envoi depuis le téléphone", () => {
-    it("ramène la photo à 2048 px au plus sans jamais l'agrandir", () => {
-        expect(fittedSize(4032, 3024)).toEqual({ width: 2048, height: 1536 });
-        expect(fittedSize(3024, 4032)).toEqual({ width: 1536, height: 2048 });
+    it("ramène la photo à 1600 px au plus sans jamais l'agrandir", () => {
+        expect(fittedSize(4032, 3024)).toEqual({ width: 1600, height: 1200 });
+        expect(fittedSize(3024, 4032)).toEqual({ width: 1200, height: 1600 });
         expect(fittedSize(800, 600)).toEqual({ width: 800, height: 600 });
     });
 
@@ -160,7 +160,11 @@ describe("galerie", () => {
                 setTimeout(resolve, 5);
             });
             running -= 1;
-            if (sent.name === "floue.jpg") throw { response: { status: 422, data: { errors: { photo: ["Envoyez une photo JPEG, PNG ou WebP."] } } } };
+            if (sent.name === "floue.jpg") {
+                throw Object.assign(new Error("refusée"), {
+                    response: { status: 422, data: { errors: { photo: ["Envoyez une photo JPEG, PNG ou WebP."] } } },
+                });
+            }
             return { data: photo(sent.name), pet: pepper() };
         });
         render(<PetGalleryTab pet={pepper()} onPetChanged={vi.fn()} />);

@@ -239,7 +239,7 @@ const PhotoViewer: React.FC<PhotoViewerProps> = ({ pet, photos, index, profileId
             aria-modal="true"
             aria-label={`Photo ${index + 1} sur ${photos.length} de ${pet.name}`}
             data-testid="pet-photo-viewer"
-            className="fixed inset-0 z-[70] flex flex-col bg-[#1E2420]/95 text-white"
+            className="fixed inset-0 z-[70] flex flex-col bg-[#1E2420] text-white"
         >
             <div className="flex items-center justify-between px-4 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))]">
                 <span className="text-base font-semibold" data-testid="pet-photo-position">
