@@ -34,8 +34,7 @@ export function transformAIResponseToEventForm(
                 created_at: new Date().toISOString(),
                 isActive: true,
                 order: 0,
-                photo: "",
-                galerie: [],
+                photo: null,
                 pivot: Array.isArray(aiPet.pivot)
                     ? (aiPet.pivot as unknown as PetDetails[])
                     : [aiPet.pivot as unknown as PetDetails],

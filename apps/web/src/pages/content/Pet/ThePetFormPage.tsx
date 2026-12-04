@@ -13,6 +13,8 @@ import {
 import { useToast } from "../../../providers/ToastProvider";
 import PetForm from "../../../components/Pets/form/PetForm";
 import PetMenuTab from "../../../components/Pets/PetMenuTab";
+import PetGalleryTab from "../../../components/Pets/PetGalleryTab";
+import PetProfilePhoto from "../../../components/Pets/PetProfilePhoto";
 import { usePets } from "../../../contexts/PetsContext";
 import { modelService } from "../../../services";
 import { logger } from "@/utils/logger";
@@ -31,7 +33,15 @@ const ThePetFormPage = ({ pet }: { pet?: Pet }) => {
     const { addToast } = useToast();
     const { id } = useParams();
     const navigate = useNavigate();
-    const { pets } = usePets();
+    const { pets, refreshPets } = usePets();
+    const [changedPet, setChangedPet] = useState<Pet | null>(null);
+    const listedPet = id ? pets.find((p) => String(p.id) === String(id)) : undefined;
+    const currentPet = changedPet && String(changedPet.id) === String(id) ? changedPet : listedPet;
+
+    const onPetChanged = (next: Pet) => {
+        setChangedPet(next);
+        refreshPets();
+    };
     const [searchParams] = useSearchParams();
 
     const [formData, setFormData] = useState<PetFormData>({
@@ -47,7 +57,7 @@ const ThePetFormPage = ({ pet }: { pet?: Pet }) => {
     });
 
     const [activeTab, setActiveTab] = useState(
-        searchParams.get("onglet") === "alimentation" ? "fooding" : "infos",
+        ({ alimentation: "fooding", galeries: "galleries" } as Record<string, string>)[searchParams.get("onglet") ?? ""] ?? "infos",
     );
 
     useEffect(() => {
@@ -114,12 +124,7 @@ const ThePetFormPage = ({ pet }: { pet?: Pet }) => {
                     </div>
                 );
             case "galleries":
-                return (
-                    <div className="py-12 text-center text-feuille-muted">
-                        <Images size={40} className="mx-auto mb-3 text-feuille-muted" />
-                        <p className="text-sm">{t("pets.tab_galleries")} - Bientôt disponible</p>
-                    </div>
-                );
+                return currentPet ? <PetGalleryTab pet={currentPet} onPetChanged={onPetChanged} /> : null;
             case "events":
                 return (
                     <div className="py-12 text-center text-feuille-muted">
@@ -157,6 +162,14 @@ const ThePetFormPage = ({ pet }: { pet?: Pet }) => {
 
             {/* Titre */}
             <h1 className="text-xl font-bold text-dark mb-6">{title}</h1>
+
+            {id && currentPet && (
+                <PetProfilePhoto
+                    pet={currentPet}
+                    onPetChanged={onPetChanged}
+                    onOpenGallery={() => setActiveTab("galleries")}
+                />
+            )}
 
             {/* Tabs (edit mode only) */}
             {id && (

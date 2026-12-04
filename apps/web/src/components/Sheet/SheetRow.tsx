@@ -1,6 +1,7 @@
 import React from "react";
 import { Check, ClockCountdown, NotePencil } from "@phosphor-icons/react";
-import type { MealSlot, SheetLine, SheetMeal } from "../../types/sheet";
+import type { MealSlot, SheetLine, SheetMeal, SheetPet } from "../../types/sheet";
+import PetAvatar from "../Pets/PetAvatar";
 import {
     foodTone,
     formatGrams,
@@ -13,6 +14,7 @@ import { TONE_STYLES } from "./TotalsBar";
 
 interface SheetRowProps {
     line: SheetLine;
+    photos?: SheetPet[];
     /** Moment de la journée dont on montre la coche. */
     slot: MealSlot;
     /** Vrai quand la feuille est rangée par repas : la quantité affichée est celle d'un repas. */
@@ -29,6 +31,7 @@ interface SheetRowProps {
 /** Une ligne de la feuille : qui mange, combien, quoi, et si c'est fait. */
 const SheetRow: React.FC<SheetRowProps> = ({
     line,
+    photos = [],
     slot,
     perMeal = false,
     showChecks,
@@ -57,6 +60,21 @@ const SheetRow: React.FC<SheetRowProps> = ({
             data-label={line.label}
             className={`flex items-stretch gap-2 rounded-2xl border border-feuille-line bg-feuille-surface py-1.5 pl-3 ${menu ? "pr-0.5" : "pr-2"}`}
         >
+            {photos.length > 0 && (
+                <span className="flex flex-shrink-0 items-center" data-testid="line-photos">
+                    {photos.slice(0, 2).map((pet, index) => (
+                        <PetAvatar
+                            key={pet.id}
+                            name={pet.name}
+                            species={pet.species}
+                            src={pet.photo_url}
+                            size={40}
+                            className={index > 0 ? "-ml-4" : ""}
+                            testId="line-photo"
+                        />
+                    ))}
+                </span>
+            )}
             <button
                 type="button"
                 onClick={() => onEdit(line)}

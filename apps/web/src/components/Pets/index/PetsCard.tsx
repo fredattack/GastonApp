@@ -1,17 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import {
-    Dog,
-    Cat,
-    PawPrint,
-    DotsThreeVertical,
-    type Icon,
-} from "@phosphor-icons/react";
-
-const speciesIcons: Record<string, Icon> = {
-    dog: Dog,
-    cat: Cat,
-};
+import { DotsThreeVertical } from "@phosphor-icons/react";
+import PetAvatar from "../PetAvatar";
 
 function getAge(birthDate?: string): number | null {
     if (!birthDate) return null;
@@ -29,9 +19,6 @@ function getAge(birthDate?: string): number | null {
 const PetCard = ({ pet, actions, onEdit }: { pet: Pet; actions: any; onEdit?: () => void }) => {
     const { t } = useTranslation();
     const age = getAge(pet.birthDate);
-    const SpeciesIcon = speciesIcons[pet.species] || PawPrint;
-
-    const hasPhoto = pet.photo && !pet.photo.includes("placeholder");
 
     return (
         <div
@@ -39,18 +26,12 @@ const PetCard = ({ pet, actions, onEdit }: { pet: Pet; actions: any; onEdit?: ()
             data-testid={`pet-card-${pet.name}`}
             onClick={onEdit}
         >
-            {/* Avatar */}
-            {hasPhoto ? (
-                <img
-                    src={pet.photo}
-                    alt={pet.name}
-                    className="w-14 h-14 rounded-full object-cover ring-2 ring-white shadow-ds-xs flex-shrink-0"
-                />
-            ) : (
-                <div className="w-14 h-14 rounded-full bg-primary-50 flex items-center justify-center ring-2 ring-white shadow-ds-xs flex-shrink-0">
-                    <SpeciesIcon size={28} weight="regular" className="text-primary-500" />
-                </div>
-            )}
+            <PetAvatar
+                name={pet.name}
+                species={pet.species}
+                src={pet.photo?.thumbUrl}
+                testId="pet-card-avatar"
+            />
 
             {/* Infos */}
             <div className="flex-1 min-w-0">

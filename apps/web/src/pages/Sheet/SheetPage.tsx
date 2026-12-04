@@ -17,7 +17,7 @@ import { useAuthContext } from "../../contexts/AuthContext";
 import { useFoods } from "../../hooks/useFoods";
 import { useSheet } from "../../hooks/useSheet";
 import { sheetService } from "../../services/SheetService";
-import type { MealSlot, SheetLine, SheetMeal } from "../../types/sheet";
+import type { MealSlot, SheetLine, SheetMeal, SheetPet } from "../../types/sheet";
 import {
     DEFAULT_SETTINGS,
     dueReminder,
@@ -92,6 +92,10 @@ const SheetPage: React.FC = () => {
     const settings = sheet?.settings ?? DEFAULT_SETTINGS;
     useFoods();
     const lines = useMemo(() => sheet?.lines ?? [], [sheet]);
+    const petsById = useMemo(
+        () => new Map((sheet?.pets ?? []).map((pet) => [pet.id, pet])),
+        [sheet],
+    );
     const slots = useMemo(() => slotsOf(lines), [lines]);
     const groups = useMemo(() => groupLines(lines, settings), [lines, settings]);
     const suspended = useMemo(
@@ -194,6 +198,9 @@ const SheetPage: React.FC = () => {
                 <SheetRow
                     key={line.id}
                     line={line}
+                    photos={line.pet_ids
+                        .map((petId) => petsById.get(petId))
+                        .filter((pet): pet is SheetPet => !!pet?.photo_url)}
                     slot={slot}
                     perMeal={perMeal}
                     showChecks={settings.show_checks}

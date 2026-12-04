@@ -6,6 +6,7 @@ import {
     ClockCounterClockwise,
 } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
+import { photoSrc } from "../../services/PetPhotoService";
 
 interface QueryResultsProps {
     queryResult: QueryResult;
@@ -114,7 +115,7 @@ const QueryResults: React.FC<QueryResultsProps> = ({ queryResult }) => {
                         <div className="flex items-center gap-3">
                             {pet.photo && (
                                 <img
-                                    src={pet.photo}
+                                    src={photoSrc(pet.photo.thumbUrl)}
                                     alt={pet.name}
                                     className="w-12 h-12 rounded-full object-cover"
                                 />

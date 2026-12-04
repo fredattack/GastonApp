@@ -27,8 +27,8 @@ declare global {
         order: number;
         ownerId: string;
         species: string;
-        photo: string;
-        galerie: string[];
+        photo?: { id: string; url: string; thumbUrl: string } | null;
+        photosCount?: number;
         pivot: PetDetails[];
     }
 

@@ -99,6 +99,7 @@ export interface SheetPet {
     id: number;
     name: string;
     species: string | null;
+    photo_url?: string | null;
 }
 
 export interface Sheet {
