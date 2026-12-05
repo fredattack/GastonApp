@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SheetLine } from "../../types/sheet";
-import { describeContainers, needsFor, planOpening, formatSize } from "../../utils/boxes";
+import { describeContainers, firstSelection, needsFor, planOpening, formatSize, toggleSlot } from "../../utils/boxes";
 
 const line = (over: Partial<SheetLine>): SheetLine => ({
     id: over.food_key ?? "x",
@@ -130,5 +130,49 @@ describe("needsFor", () => {
 
     it("un repas sans cet aliment ne le montre pas", () => {
         expect(needsFor(lines, "evening").map((need) => need.key)).toEqual(["patee"]);
+    });
+});
+
+describe("needsFor sur plusieurs repas (D-84)", () => {
+    const lines = [
+        line({ id: "a", food_key: "patee", meals: [meal("morning", 700)], daily_quantity: 700 }),
+        line({ id: "b", food_key: "patee", meals: [meal("noon", 300), meal("evening", 500)], daily_quantity: 800 }),
+        line({ id: "c", food_key: "croquettes", food_type: "Croquettes", meals: [meal("morning", 400), meal("evening", 900)], daily_quantity: 1300 }),
+        line({ id: "d", food_key: "croquettes", food_type: "Croquettes", is_active: false, meals: [meal("evening", 999)], daily_quantity: 999 }),
+    ];
+    const need = (slots: ("morning" | "noon" | "evening")[], key: string) =>
+        needsFor(lines, slots).find((each) => each.key === key)?.quantity;
+
+    it.each([
+        [["morning"], 700, 400],
+        [["noon"], 300, undefined],
+        [["evening"], 500, 900],
+        [["morning", "evening"], 1200, 1300],
+        [["morning", "noon", "evening"], 1500, 1300],
+    ] as const)("%j : pâtée %s g, croquettes %s g", (slots, patee, croquettes) => {
+        expect(need([...slots], "patee")).toBe(patee);
+        expect(need([...slots], "croquettes")).toBe(croquettes);
+    });
+
+    it("les trois repas donnent le total du jour", () => {
+        expect(needsFor(lines, ["morning", "noon", "evening"])).toEqual(needsFor(lines, "day"));
+    });
+});
+
+describe("choix des repas", () => {
+    const slots = ["morning", "noon", "evening"] as const;
+
+    it("à l'ouverture, le repas affiché seul", () => {
+        expect(firstSelection("noon")).toEqual(["noon"]);
+    });
+
+    it("chaque repas s'allume et s'éteint seul, dans l'ordre du jour", () => {
+        expect(toggleSlot(["evening"], "morning", [...slots])).toEqual(["morning", "evening"]);
+        expect(toggleSlot(["morning", "evening"], "noon", [...slots])).toEqual(["morning", "noon", "evening"]);
+        expect(toggleSlot(["morning", "noon", "evening"], "noon", [...slots])).toEqual(["morning", "evening"]);
+    });
+
+    it("le dernier repas allumé ne s'éteint pas", () => {
+        expect(toggleSlot(["noon"], "noon", [...slots])).toEqual(["noon"]);
     });
 });

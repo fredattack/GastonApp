@@ -6,15 +6,16 @@ import { apiErrorMessage } from "../../services/SheetService";
 import type { Food, MealSlot, SheetLine } from "../../types/sheet";
 import {
     describeContainers,
+    firstSelection,
     type FoodNeed,
-    type NeedScope,
     needsFor,
     planOpening,
+    toggleSlot,
 } from "../../utils/boxes";
-import { foodTone, formatGrams, gramsToText, parseGrams, SLOT_LABELS } from "../../utils/sheet";
+import { foodTone, formatGrams, gramsToText, parseGrams } from "../../utils/sheet";
 import BottomSheet from "./BottomSheet";
 import PackagesField, { draftOf, packagesOf, type PackagesDraft } from "./PackagesField";
-import Segmented from "./Segmented";
+import SlotPicker from "./SlotPicker";
 import { TONE_STYLES } from "./TotalsBar";
 
 interface BoxCalculatorProps {
@@ -24,14 +25,12 @@ interface BoxCalculatorProps {
     onClose: () => void;
 }
 
-const SCOPE_LABELS: Record<NeedScope, string> = { ...SLOT_LABELS, day: "Journée" } as Record<NeedScope, string>;
-
 const amount = (need: FoodNeed): string =>
     need.unit === "g" ? formatGrams(need.quantity) : `${need.quantity}\u00a0${need.unit}`;
 
 const BoxCalculator: React.FC<BoxCalculatorProps> = ({ lines, slots, initialSlot, onClose }) => {
     const { foods, setPackages } = useFoods();
-    const [scope, setScope] = useState<NeedScope>(initialSlot);
+    const [selected, setSelected] = useState<MealSlot[]>(() => firstSelection(initialSlot));
     const [opened, setOpened] = useState<Record<string, string>>({});
     const [typed, setTyped] = useState<Set<string>>(new Set());
     const [drafts, setDrafts] = useState<Record<string, PackagesDraft>>({});
@@ -56,7 +55,9 @@ const BoxCalculator: React.FC<BoxCalculatorProps> = ({ lines, slots, initialSlot
         };
     }, []);
 
-    const needs = useMemo(() => needsFor(lines, scope), [lines, scope]);
+    const needs = useMemo(() => needsFor(lines, selected), [lines, selected]);
+    const several = selected.length > 1;
+    const meal = several ? "ces repas" : "ce repas";
     const foodOf = (need: FoodNeed): Food | undefined =>
         foods.find((food) => food.key === need.food_key);
 
@@ -95,26 +96,19 @@ const BoxCalculator: React.FC<BoxCalculatorProps> = ({ lines, slots, initialSlot
         }
     };
 
-    const scopes: NeedScope[] = [...slots, "day"];
-
     return (
-        <BottomSheet title="Quoi sortir pour ce repas ?" onClose={onClose} testId="box-calculator">
+        <BottomSheet title={`Quoi sortir pour ${meal} ?`} onClose={onClose} testId="box-calculator">
             <div className="space-y-3 pb-1 pt-2">
-                <Segmented<NeedScope>
-                    label="Pour quel repas"
-                    testId="box-scope"
-                    value={scope}
-                    onChange={setScope}
-                    options={scopes.map((value) => ({
-                        value,
-                        label: SCOPE_LABELS[value] ?? value,
-                        testId: `box-scope-${value}`,
-                    }))}
+                <SlotPicker
+                    slots={slots}
+                    selected={selected}
+                    onToggle={(slot) => setSelected((current) => toggleSlot(current, slot, slots))}
+                    onAll={() => setSelected((current) => (slots.length > 0 ? slots : current))}
                 />
 
                 {rows.length === 0 && (
                     <p className="text-base text-feuille-muted" data-testid="box-empty">
-                        Rien à servir pour ce repas.
+                        Rien à servir pour {meal}.
                     </p>
                 )}
 
@@ -173,7 +167,7 @@ const BoxCalculator: React.FC<BoxCalculatorProps> = ({ lines, slots, initialSlot
                                         )}
                                         {(packages || plan.missing === 0) && (
                                             <p className="text-base font-semibold text-feuille-muted" data-testid={`box-leftover-${need.key}`}>
-                                                Restera {formatGrams(plan.leftover)} après le repas
+                                                Restera {formatGrams(plan.leftover)} après {several ? "ces repas" : "le repas"}
                                             </p>
                                         )}
                                     </div>

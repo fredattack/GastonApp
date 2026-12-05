@@ -32,15 +32,20 @@ const inGrams = (quantity: number, unit: string): [number, string] => {
     return [quantity, clean];
 };
 
-export const needsFor = (lines: SheetLine[], scope: NeedScope): FoodNeed[] => {
+const quantityFor = (line: SheetLine, scope: NeedScope | MealSlot[]): number => {
+    if (scope === "day") return line.daily_quantity;
+    const chosen = Array.isArray(scope) ? scope : [scope];
+    return line.meals
+        .filter((meal) => chosen.includes(meal.slot))
+        .reduce((sum, meal) => sum + meal.quantity, 0);
+};
+
+export const needsFor = (lines: SheetLine[], scope: NeedScope | MealSlot[]): FoodNeed[] => {
     const byKey = new Map<string, FoodNeed>();
     lines
         .filter((line) => line.is_active)
         .forEach((line) => {
-            const raw =
-                scope === "day"
-                    ? line.daily_quantity
-                    : line.meals.find((meal) => meal.slot === scope)?.quantity ?? 0;
+            const raw = quantityFor(line, scope);
             if (raw <= 0) return;
             const [quantity, unit] = inGrams(raw, line.unit ?? "g");
             const key = line.food_key + (unit === "g" ? "" : `|${unit}`);
@@ -115,3 +120,10 @@ export const describeContainers = (plan: OpeningPlan, label: Container): string 
     plan.containers
         .map(({ size, count }) => `${count}\u00a0${containerWord(label, count)} de ${formatSize(size)}`)
         .join(" et ");
+
+export const firstSelection = (shownSlot: MealSlot): MealSlot[] => [shownSlot];
+
+export const toggleSlot = (selected: MealSlot[], slot: MealSlot, slots: MealSlot[]): MealSlot[] => {
+    if (!selected.includes(slot)) return slots.filter((each) => each === slot || selected.includes(each));
+    return selected.length > 1 ? selected.filter((each) => each !== slot) : selected;
+};

@@ -551,7 +551,7 @@ const SheetPage: React.FC = () => {
             )}
 
             {showSlotBar && sheet && (
-                <div className="flex flex-shrink-0 items-center gap-2 px-3 pt-1.5" data-testid="slot-bar">
+                <div className="flex flex-shrink-0 flex-wrap items-center gap-2 px-3 pt-1.5" data-testid="slot-bar">
                     {slots.length > 1 && (
                         <div role="tablist" aria-label="Repas" className="flex gap-1 rounded-2xl bg-feuille-line/60 p-1">
                             {slots.map((slot) => (

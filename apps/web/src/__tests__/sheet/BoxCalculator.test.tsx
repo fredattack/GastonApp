@@ -146,3 +146,82 @@ describe("quoi sortir pour ce repas", () => {
         expect(onClose).not.toHaveBeenCalled();
     });
 });
+
+describe("quoi sortir pour plusieurs repas (D-84)", () => {
+    const day = [
+        makeLine({ pets: [1], label: "Marley", slots: ["morning"], grams: 700, food: "Pâtée" }),
+        makeLine({ pets: [2], label: "Pepper", slots: ["noon"], grams: 300, food: "Pâtée" }),
+        makeLine({ pets: [3], label: "Salt", slots: ["evening"], grams: 500, food: "Pâtée" }),
+        makeLine({ pets: [4], label: "Athos", slots: ["morning", "evening"], grams: 400, food: "Croquettes" }),
+        makeLine({ pets: [5], label: "Porthos", slots: ["evening"], grams: 500, food: "Croquettes" }),
+    ];
+    const openDay = (slot: "morning" | "noon" | "evening") =>
+        render(<BoxCalculator lines={day} slots={["morning", "noon", "evening"]} initialSlot={slot} onClose={vi.fn()} />);
+    const fill = () => fireEvent.change(screen.getByTestId("box-opened-patee"), { target: { value: "100" } });
+    const chip = (slot: string) => screen.getByTestId(`box-scope-${slot}`);
+
+    it.each([
+        { start: "morning", add: [], title: "ce repas", patee: ["700", "1\u00a0boîte de 800", "200\u00a0g après le repas"], croquettes: ["400", "1\u00a0boudin de 1\u00a0kg", "600\u00a0g après le repas"] },
+        { start: "noon", add: [], title: "ce repas", patee: ["300", "1\u00a0boîte de 800", "600\u00a0g après le repas"], croquettes: null },
+        { start: "evening", add: [], title: "ce repas", patee: ["500", "1\u00a0boîte de 800", "400\u00a0g après le repas"], croquettes: ["900", "1\u00a0boudin de 1\u00a0kg", "100\u00a0g après le repas"] },
+        { start: "morning", add: ["evening"], title: "ces repas", patee: ["1200", "2\u00a0boîtes de 800", "500\u00a0g après ces repas"], croquettes: ["1300", "2\u00a0boudins de 1\u00a0kg", "700\u00a0g après ces repas"] },
+        { start: "noon", add: ["morning", "evening"], title: "ces repas", patee: ["1500", "2\u00a0boîtes de 800", "200\u00a0g après ces repas"], croquettes: ["1300", "2\u00a0boudins de 1\u00a0kg", "700\u00a0g après ces repas"] },
+    ] as const)("$start + $add : besoin et à sortir justes", ({ start, add, title, patee, croquettes }) => {
+        openDay(start);
+        add.forEach((slot) => fireEvent.click(chip(slot)));
+        fill();
+
+        expect(screen.getByTestId("box-calculator").textContent).toContain(`Quoi sortir pour ${title} ?`);
+        expect(screen.getByTestId("box-need-patee").textContent).toBe(`${patee[0]}\u00a0g`);
+        expect(result("patee").textContent).toContain(`Sortir ${patee[1]}`);
+        expect(result("patee").textContent).toContain(`Restera ${patee[2]}`);
+        if (croquettes) {
+            expect(screen.getByTestId("box-need-croquettes").textContent).toBe(`${croquettes[0]}\u00a0g`);
+            expect(result("croquettes").textContent).toContain(`Sortir ${croquettes[1]}`);
+            expect(result("croquettes").textContent).toContain(`Restera ${croquettes[2]}`);
+        } else {
+            expect(screen.queryByTestId("box-food-croquettes")).toBeNull();
+        }
+    });
+
+    it("à l'ouverture, seul le repas affiché est allumé ; « Toute la journée » allume les trois", () => {
+        openDay("noon");
+        expect(chip("morning").getAttribute("aria-checked")).toBe("false");
+        expect(chip("noon").getAttribute("aria-checked")).toBe("true");
+        expect(chip("evening").getAttribute("aria-checked")).toBe("false");
+        expect(chip("day").getAttribute("aria-checked")).toBe("false");
+
+        fireEvent.click(chip("day"));
+        ["morning", "noon", "evening", "day"].forEach((slot) => expect(chip(slot).getAttribute("aria-checked")).toBe("true"));
+        expect(screen.getByTestId("box-need-patee").textContent).toBe("1500\u00a0g");
+        expect(screen.getByTestId("box-need-croquettes").textContent).toBe("1300\u00a0g");
+    });
+
+    it("le dernier repas allumé ne s'éteint pas ; un repas se rallume et s'éteint seul", () => {
+        openDay("morning");
+        fireEvent.click(chip("morning"));
+        expect(chip("morning").getAttribute("aria-checked")).toBe("true");
+        expect(screen.getByTestId("box-need-patee").textContent).toBe("700\u00a0g");
+
+        fireEvent.click(chip("evening"));
+        fireEvent.click(chip("morning"));
+        expect(chip("morning").getAttribute("aria-checked")).toBe("false");
+        expect(screen.getByTestId("box-need-patee").textContent).toBe("500\u00a0g");
+        expect(screen.getByTestId("box-calculator").textContent).toContain("Quoi sortir pour ce repas ?");
+    });
+
+    it("garde le reste calculé sur la somme des repas choisis", async () => {
+        const onClose = vi.fn();
+        render(<BoxCalculator lines={day} slots={["morning", "noon", "evening"]} initialSlot="morning" onClose={onClose} />);
+        fireEvent.click(chip("evening"));
+        fill();
+        fireEvent.click(screen.getByTestId("box-save"));
+        await waitFor(() => expect(onClose).toHaveBeenCalled());
+        expect(comfortApi.setOpened).toHaveBeenCalledWith(
+            expect.arrayContaining([
+                { food_type: "Pâtée", quantity: 500 },
+                { food_type: "Croquettes", quantity: 700 },
+            ]),
+        );
+    });
+});
