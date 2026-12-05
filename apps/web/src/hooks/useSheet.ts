@@ -11,6 +11,7 @@ import type {
     SheetLine,
     SheetSettings,
 } from "../types/sheet";
+import { MENU_RULE } from "../types/sheet";
 import { rememberFeedingScreen } from "../utils/feedingScreen";
 import { applyDraft, formatRation, linesInPetOrder, scheduleIdsOf } from "../utils/sheet";
 import {
@@ -23,6 +24,7 @@ import {
     pendingKeys,
     saveCachedSheet,
     saveQueue,
+    sharesCheck,
 } from "../utils/sheetStore";
 
 export type SheetStatus = "loading" | "ready" | "error";
@@ -42,10 +44,11 @@ const setMealCheck = (
     lineId: string,
     slot: MealSlot,
     check: { by: string; at: string } | null,
+    petIds?: number[],
 ): Sheet => ({
     ...sheet,
     lines: sheet.lines.map((line) =>
-        line.id === lineId
+        sharesCheck(line, slot, lineId, petIds)
             ? {
                   ...line,
                   meals: line.meals.map((meal) =>
@@ -154,10 +157,13 @@ export const useSheet = ({ userName, date, petId, autoRefresh = true }: Options)
                             const current = serverRef.current;
                             if (current && current.date === action.date) {
                                 commitServer(
-                                    setMealCheck(current, action.line_id, action.slot, {
-                                        by: action.by,
-                                        at: action.checked_at,
-                                    }),
+                                    setMealCheck(
+                                        current,
+                                        action.line_id,
+                                        action.slot,
+                                        { by: action.by, at: action.checked_at },
+                                        action.pet_ids,
+                                    ),
                                 );
                             }
                         } else if (action.kind === "uncheck") {
@@ -168,7 +174,7 @@ export const useSheet = ({ userName, date, petId, autoRefresh = true }: Options)
                             const current = serverRef.current;
                             if (current && current.date === action.date) {
                                 commitServer(
-                                    setMealCheck(current, action.line_id, action.slot, null),
+                                    setMealCheck(current, action.line_id, action.slot, null, action.pet_ids),
                                 );
                             }
                         } else {
@@ -347,9 +353,12 @@ export const useSheet = ({ userName, date, petId, autoRefresh = true }: Options)
                 pet_ids: before.pet_ids,
                 meal_slots: current.meal_slots,
                 replaces: before.schedule_ids ?? [],
+                rule: MENU_RULE,
             };
             // Un repas ou un animal ajouté crée un menu : il lui faut tout (aliment, quantité, note).
-            const creates = changed.includes("meal_slots") || changed.includes("pet_ids");
+            const composes = (draft.portions?.length ?? 0) > 0;
+            const creates =
+                changed.includes("meal_slots") || changed.includes("pet_ids") || composes;
             const next = creates
                 ? { ...current, ...draft }
                 : (Object.fromEntries(
@@ -362,7 +371,8 @@ export const useSheet = ({ userName, date, petId, autoRefresh = true }: Options)
                     ? message(after)
                     : `${after.label} : ${formatRation(after)}.`,
                 "info",
-                before.quantity_per_meal === null && changed.includes("quantity_per_meal")
+                composes ||
+                    (before.quantity_per_meal === null && changed.includes("quantity_per_meal"))
                     ? undefined
                     : () => {
                           const now = findLine(id);
@@ -384,12 +394,14 @@ export const useSheet = ({ userName, date, petId, autoRefresh = true }: Options)
             const line = findLine(lineId);
             const meal = line?.meals.find((item) => item.slot === slot);
             if (!current || !line || !meal) return;
+            const petIds = meal.pets?.map((pet) => pet.pet_id) ?? line.pet_ids;
             if (meal.check) {
                 perform({
                     kind: "uncheck",
                     line_id: lineId,
                     slot,
                     schedule_ids: meal.schedule_ids,
+                    pet_ids: petIds,
                     date: current.date,
                 });
             } else {
@@ -398,6 +410,7 @@ export const useSheet = ({ userName, date, petId, autoRefresh = true }: Options)
                     line_id: lineId,
                     slot,
                     schedule_ids: meal.schedule_ids,
+                    pet_ids: petIds,
                     date: current.date,
                     checked_at: new Date().toISOString(),
                     by: userName,
@@ -440,12 +453,23 @@ export const useSheet = ({ userName, date, petId, autoRefresh = true }: Options)
                         await sheetService.createPet(newPet.name, newPet.species),
                     );
                 }
+                const composed = draft.portions && draft.portions.length > 0;
                 await sheetService.saveMenu({
+                    version: MENU_RULE,
                     pet_ids: petIds,
                     meal_slots: draft.meal_slots,
-                    food_type: draft.food_type,
-                    group_quantity: draft.quantity_per_meal,
                     notes: draft.note,
+                    ...(composed
+                        ? {
+                              portions: [
+                                  { food_type: draft.food_type, quantity_per_meal: draft.quantity_per_meal },
+                                  ...(draft.portions ?? []),
+                              ].map((portion) => ({
+                                  food_type: portion.food_type,
+                                  group_quantity: portion.quantity_per_meal,
+                              })),
+                          }
+                        : { food_type: draft.food_type, group_quantity: draft.quantity_per_meal }),
                 });
                 return read();
             }, "La ligne n'a pas pu être ajoutée.");

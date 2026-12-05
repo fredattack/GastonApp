@@ -348,6 +348,8 @@ declare global {
         fed_by: string | null;
         log_id: number | null;
         unfinished?: boolean;
+        schedule_ids?: number[];
+        foods?: { schedule_id: number; food_type: string; quantity: number | string; unit: string }[];
     }
 
     interface FeedingSlotData {

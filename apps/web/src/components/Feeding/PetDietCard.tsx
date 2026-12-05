@@ -104,7 +104,7 @@ const PetDietCard: React.FC<PetDietCardProps> = ({
                                 {breed ||
                                     (petSpecies === "dog" ? "Chien" : "Chat")}
                                 {!isLoading &&
-                                    ` · ${schedules.length} repas/jour`}
+                                    ` · ${new Set(schedules.map((schedule) => schedule.meal_slot)).size} repas/jour`}
                             </p>
                         </div>
                     </div>
@@ -133,9 +133,19 @@ const PetDietCard: React.FC<PetDietCardProps> = ({
                             Aucun regime configure
                         </p>
                     ) : (
-                        schedules.map((schedule) => (
+                        Object.values(
+                            schedules.reduce<Record<string, PetScheduleInfo[]>>((meals, schedule) => {
+                                (meals[schedule.meal_slot] ??= []).push(schedule);
+                                return meals;
+                            }, {}),
+                        ).map((meal) => ({
+                            ...meal[0],
+                            food_type: meal.map((item) => item.food_type).join(" + "),
+                            details: meal,
+                        })).map((schedule) => (
                             <div
                                 key={schedule.id}
+                                data-testid="diet-meal"
                                 className="flex items-center gap-4 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl"
                             >
                                 <span className="text-2xl" aria-hidden="true">
@@ -147,9 +157,11 @@ const PetDietCard: React.FC<PetDietCardProps> = ({
                                             schedule.meal_slot}
                                     </p>
                                     <p className="text-sm text-gray-600 dark:text-gray-400">
-                                        {schedule.food_type} ·{" "}
-                                        {Number(schedule.quantity)}
-                                        {schedule.unit}
+                                        {schedule.details.length > 1
+                                            ? schedule.details
+                                                  .map((item) => `${item.food_type} · ${Number(item.quantity)}${item.unit}`)
+                                                  .join(" + ")
+                                            : `${schedule.food_type} · ${Number(schedule.quantity)}${schedule.unit}`}
                                     </p>
                                     {schedule.notes && (
                                         <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">

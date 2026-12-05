@@ -15,6 +15,7 @@ import {
     slotsOf,
     sortLines,
 } from "../../utils/sheet";
+import CheckedWith from "../../components/Sheet/CheckedWith";
 
 import { TONE_STYLES } from "../../components/Sheet/TotalsBar";
 
@@ -137,7 +138,14 @@ const WallPage: React.FC = () => {
                                     <span className="flex-shrink-0 whitespace-nowrap font-bold tabular-nums leading-none" data-testid="wall-ration">
                                         {formatRation(line, slot)}
                                     </span>
-                                    {meal ? (
+                                    {meal?.check_with ? (
+                                        <CheckedWith
+                                            meal={meal}
+                                            label={line.label}
+                                            testId="wall-check-with"
+                                            className="aspect-square h-[1.5em] min-h-[48px]"
+                                        />
+                                    ) : meal ? (
                                         <button
                                             type="button"
                                             onClick={() => toggleCheck(line.id, meal.slot)}

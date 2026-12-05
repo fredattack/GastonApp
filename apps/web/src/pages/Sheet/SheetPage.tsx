@@ -123,7 +123,9 @@ const SheetPage: React.FC = () => {
     const slotProgress = useMemo(() => {
         const meals = lines
             .filter((line) => line.is_active)
-            .flatMap((line) => line.meals.filter((meal) => meal.slot === activeSlot));
+            .flatMap((line) =>
+                line.meals.filter((meal) => meal.slot === activeSlot && !meal.check_with),
+            );
         return { total: meals.length, done: meals.filter((meal) => meal.check).length };
     }, [lines, activeSlot]);
 
@@ -131,11 +133,12 @@ const SheetPage: React.FC = () => {
         () =>
             sortLines(lines.filter((line) => line.is_active), "manual").flatMap((line) =>
                 (line.meals.find((meal) => meal.slot === activeSlot)?.pets ?? []).map((pet) => ({
+                    pet_id: pet.pet_id,
                     schedule_id: pet.schedule_id,
                     name: pet.name,
                     unfinished: pet.unfinished,
                 })),
-            ),
+            ).filter((pet, index, all) => all.findIndex((other) => other.pet_id === pet.pet_id) === index),
         [lines, activeSlot],
     );
 
@@ -591,6 +594,7 @@ const SheetPage: React.FC = () => {
             {dialog?.kind === "edit" && dialogLine && sheet && (
                 <LineEditor
                     line={dialogLine}
+                    existing={lines}
                     pets={sheet.pets}
                     quantityMode={settings.quantity_mode}
                     onQuantityMode={(mode) => controller.updateSettings({ quantity_mode: mode })}

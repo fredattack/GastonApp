@@ -6,6 +6,7 @@ import {
     Pause,
     Play,
     Plus,
+    X,
 } from "@phosphor-icons/react";
 import BottomSheet from "./BottomSheet";
 import Segmented from "./Segmented";
@@ -16,6 +17,7 @@ import type {
     MealSlot,
     MenuChange,
     MenuDraft,
+    MenuPortion,
     QuantityMode,
     SheetLine,
     SheetPet,
@@ -34,7 +36,9 @@ import {
     guessFoodKind,
     parseGrams,
     perPetFromGroup,
-    replacedMenus,
+    addedFoodsNotice,
+    foodTakenElsewhere,
+    mealFoods,
 } from "../../utils/sheet";
 
 export interface NewPet {
@@ -46,7 +50,7 @@ interface LineEditorProps {
     /** Ligne à modifier ; absente pour un nouveau menu. */
     line?: SheetLine;
     template?: SheetLine;
-    /** Les lignes de la feuille, pour prévenir qu'un nouveau menu en remplace un. */
+    /** Les lignes de la feuille, pour dire quels aliments ces repas ont déjà. */
     existing?: SheetLine[];
     /** Les animaux du foyer. */
     pets: SheetPet[];
@@ -180,6 +184,8 @@ const LineEditor: React.FC<LineEditorProps> = ({
     const [note, setNote] = useState(source?.note ?? "");
     const [tried, setTried] = useState(false);
     const [changes, setChanges] = useState<MenuChange[] | null>(null);
+    const [extras, setExtras] = useState<{ id: number; food: string; grams: string }[]>([]);
+    const [nextExtra, setNextExtra] = useState(1);
 
     useEffect(() => {
         let alive = true;
@@ -254,9 +260,42 @@ const LineEditor: React.FC<LineEditorProps> = ({
         setSearch("");
     };
 
-    const replaced = line
-        ? []
-        : replacedMenus(existing, petIds, MEAL_SLOTS.filter((slot) => slots.includes(slot)), pets);
+    const chosenSlots = MEAL_SLOTS.filter((slot) => slots.includes(slot));
+    const toGroup = (text: string): number | null => {
+        const value = parseGrams(text);
+        if (value === null || value <= 0) return null;
+        return perPet ? groupFromPerPet(value, petCount) : value;
+    };
+    const extraFoods = extras.map((extra) => foods.find((item) => item.key === extra.food)?.name ?? "");
+    const portions: MenuPortion[] = extras.flatMap((extra, index) => {
+        const grouped = toGroup(extra.grams);
+        return extraFoods[index] !== "" && grouped !== null
+            ? [{ food_type: extraFoods[index], quantity_per_meal: grouped }]
+            : [];
+    });
+    const extrasError = extras.some((extra, index) => extraFoods[index] === "")
+        ? "Choisissez l'aliment de chaque ligne ajoutée."
+        : extras.some((extra) => toGroup(extra.grams) === null)
+          ? "Indiquez les grammes de chaque aliment ajouté."
+          : new Set([foodKey(foodType), ...extraFoods.map(foodKey)]).size !== extras.length + 1
+            ? "Le même aliment apparaît deux fois dans ce repas."
+            : null;
+
+    const present = mealFoods(existing, line ? line.pet_ids : petIds, chosenSlots, pets, line?.id);
+    const notice = line ? null : addedFoodsNotice(present, [foodType, ...extraFoods].filter((name) => name !== ""));
+    const takenError = line
+        ? foodTakenElsewhere(present, [
+              ...(foodKey(foodType) !== line.food_key ? [foodType] : []),
+              ...extraFoods.filter((name) => name !== ""),
+          ])
+        : null;
+
+    const addExtra = () => {
+        const used = new Set([food, ...extras.map((extra) => extra.food)]);
+        const free = foods.find((item) => !used.has(item.key));
+        setExtras([...extras, { id: nextExtra, food: free?.key ?? "", grams: "" }]);
+        setNextExtra(nextExtra + 1);
+    };
 
     const petsError = petCount === 0 ? "Indiquez qui mange." : null;
     const slotsError = slots.length === 0 ? "Choisissez au moins un repas." : null;
@@ -266,7 +305,7 @@ const LineEditor: React.FC<LineEditorProps> = ({
     const submit = async (event: React.FormEvent) => {
         event.preventDefault();
         setTried(true);
-        if (saving || petsError || slotsError || foodError || groupQuantity === null) return;
+        if (saving || petsError || slotsError || foodError || extrasError || takenError || groupQuantity === null) return;
         let name = foodType;
         if (addingFood && !alreadyKnown) {
             setSaving(true);
@@ -281,6 +320,7 @@ const LineEditor: React.FC<LineEditorProps> = ({
                 food_type: name,
                 quantity_per_meal: groupQuantity,
                 note: note.trim() === "" ? null : note.trim(),
+                ...(portions.length > 0 ? { portions } : {}),
             },
             typedPet ? { name: newName.trim(), species: newSpecies } : undefined,
         );
@@ -591,6 +631,101 @@ const LineEditor: React.FC<LineEditorProps> = ({
                     {error(foodError)}
                 </div>
 
+                <div data-testid="editor-portions">
+                    {extras.length > 0 && (
+                        <span className="mb-1 block text-base font-semibold">
+                            Autres aliments de ce repas
+                        </span>
+                    )}
+                    <ul className="space-y-2">
+                        {extras.map((extra, index) => (
+                            <li
+                                key={extra.id}
+                                className="flex items-end gap-2"
+                                data-testid="editor-portion"
+                            >
+                                <label className="min-w-0 flex-1 text-base font-semibold">
+                                    <span className="sr-only">Aliment ajouté {index + 2}</span>
+                                    <select
+                                        className={`${inputClass} mt-0`}
+                                        value={extra.food}
+                                        onChange={(event) =>
+                                            setExtras(
+                                                extras.map((item) =>
+                                                    item.id === extra.id
+                                                        ? { ...item, food: event.target.value }
+                                                        : item,
+                                                ),
+                                            )
+                                        }
+                                        data-testid="editor-portion-food"
+                                    >
+                                        <option value="">Choisir…</option>
+                                        {foods.map((item) => (
+                                            <option key={item.key} value={item.key}>
+                                                {foodLabel(item)}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </label>
+                                <label className="w-28 flex-shrink-0 text-base font-semibold">
+                                    <span className="sr-only">
+                                        {perPet ? "Grammes par repas, par animal" : "Grammes par repas"}
+                                    </span>
+                                    <input
+                                        className={`${inputClass} mt-0`}
+                                        value={extra.grams}
+                                        onChange={(event) =>
+                                            setExtras(
+                                                extras.map((item) =>
+                                                    item.id === extra.id
+                                                        ? {
+                                                              ...item,
+                                                              grams: event.target.value.replace(/[^0-9.,]/g, ""),
+                                                          }
+                                                        : item,
+                                                ),
+                                            )
+                                        }
+                                        inputMode="decimal"
+                                        placeholder="g"
+                                        autoComplete="off"
+                                        data-testid="editor-portion-grams"
+                                    />
+                                </label>
+                                <button
+                                    type="button"
+                                    onClick={() => setExtras(extras.filter((item) => item.id !== extra.id))}
+                                    aria-label="Retirer cet aliment"
+                                    data-testid="editor-portion-remove"
+                                    className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl border-2 border-feuille-line bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-sauge"
+                                >
+                                    <X size={20} aria-hidden="true" />
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                    <button
+                        type="button"
+                        onClick={addExtra}
+                        data-testid="editor-add-portion"
+                        className={`${actionClass} mt-2 w-full border-dashed bg-white text-feuille-ink`}
+                    >
+                        <Plus size={18} weight="bold" aria-hidden="true" />
+                        Ajouter un autre aliment à ce repas
+                    </button>
+                    {error(extrasError)}
+                    {takenError && (
+                        <p
+                            role="alert"
+                            data-testid="editor-food-taken"
+                            className="mt-2 rounded-xl border-2 border-feuille-danger bg-white px-3 py-2 text-base font-semibold text-feuille-danger"
+                        >
+                            {takenError}
+                        </p>
+                    )}
+                </div>
+
                 <label className="block text-base font-semibold">
                     Note (facultatif)
                     <input
@@ -604,20 +739,13 @@ const LineEditor: React.FC<LineEditorProps> = ({
                     />
                 </label>
 
-                {replaced.length > 0 && (
+                {notice && (
                     <p
                         role="status"
                         data-testid="editor-replaces"
-                        className="rounded-xl border-2 border-feuille-dur bg-feuille-dur-soft px-3 py-2 text-base font-semibold text-feuille-dur"
+                        className="rounded-xl border-2 border-feuille-line bg-feuille-surface px-3 py-2 text-base font-semibold text-feuille-ink"
                     >
-                        Un animal n'a qu'un menu par repas : ce menu remplacera{" "}
-                        {replaced
-                            .map(
-                                (item) =>
-                                    `celui de ${item.pet} au ${SLOT_LABELS[item.slot].toLowerCase()} (${item.food.toLowerCase()})`,
-                            )
-                            .join(", ")}
-                        .
+                        {notice}
                     </p>
                 )}
 

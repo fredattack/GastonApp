@@ -11,6 +11,7 @@ import {
     SLOT_LABELS,
 } from "../../utils/sheet";
 import { TONE_STYLES } from "./TotalsBar";
+import CheckedWith from "./CheckedWith";
 
 interface SheetRowProps {
     line: SheetLine;
@@ -118,6 +119,14 @@ const SheetRow: React.FC<SheetRowProps> = ({
                             {meal.done} sur {meal.total} donnés
                         </span>
                     )}
+                    {meal?.check_with && showChecks && !check && !line.note && (
+                        <span
+                            className="min-w-0 truncate text-feuille-muted"
+                            data-testid="line-checked-with"
+                        >
+                            avec {meal.check_with.toLowerCase()}
+                        </span>
+                    )}
                     {elsewhere && showChecks && !line.note && (
                         <span
                             className="min-w-0 truncate text-feuille-muted"
@@ -198,7 +207,9 @@ const SheetRow: React.FC<SheetRowProps> = ({
             </button>
 
             {showChecks &&
-                (meal ? (
+                (meal?.check_with ? (
+                    <CheckedWith meal={meal} label={line.label} />
+                ) : meal ? (
                     <button
                         type="button"
                         onClick={() => onToggle(line, meal)}

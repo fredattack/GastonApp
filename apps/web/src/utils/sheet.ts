@@ -422,7 +422,7 @@ export const dueReminder = (
             missing: lines
                 .filter((line) => line.is_active)
                 .flatMap((line) => line.meals)
-                .filter((meal) => meal.slot === slot && !meal.check).length,
+                .filter((meal) => meal.slot === slot && !meal.check && !meal.check_with).length,
         }))
         .find((item) => item.missing > 0);
 
@@ -459,30 +459,77 @@ export const linesInPetOrder = (lines: SheetLine[], petIds: number[]): SheetLine
         .map((line, index) => ({ ...line, position: index + 1 }));
 };
 
-/** Les menus existants qu'un nouveau menu remplacerait (un animal n'a qu'un menu par repas). */
-export const replacedMenus = (
+export interface MealFoods {
+    pet: string;
+    slot: MealSlot;
+    foods: string[];
+}
+
+/** Les aliments déjà donnés à ces animaux à ces repas, hors lignes suspendues et hors ligne modifiée. */
+export const mealFoods = (
     lines: SheetLine[],
     petIds: number[],
     slots: MealSlot[],
     pets: { id: number; name: string }[],
-): { pet: string; slot: MealSlot; food: string }[] =>
+    exceptLineId?: string,
+): MealFoods[] =>
     petIds.flatMap((petId) =>
         slots.flatMap((slot) => {
-            const line = lines.find(
-                (item) =>
-                    item.pet_ids.includes(petId) &&
-                    item.meals.some((meal) => meal.slot === slot),
-            );
-            if (!line) return [];
+            const foods = lines
+                .filter(
+                    (line) =>
+                        line.is_active &&
+                        line.id !== exceptLineId &&
+                        line.pet_ids.includes(petId) &&
+                        line.meals.some((meal) => meal.slot === slot),
+                )
+                .map((line) => line.food_type);
+            if (foods.length === 0) return [];
             return [
                 {
-                    pet: pets.find((pet) => pet.id === petId)?.name ?? line.label,
+                    pet: pets.find((pet) => pet.id === petId)?.name ?? String(petId),
                     slot,
-                    food: line.food_type,
+                    foods: [...new Set(foods)],
                 },
             ];
         }),
     );
+
+export const addedFoodsNotice = (existing: MealFoods[], added: string[]): string | null => {
+    if (existing.length === 0 || added.length === 0) return null;
+    const addedKeys = added.map(foodKey);
+    const already = existing.filter((item) =>
+        item.foods.some((food) => addedKeys.includes(foodKey(food))),
+    );
+    const plain = (food: string) => `« ${food} »`;
+    const facts = existing
+        .map(
+            (item) =>
+                `${item.pet} a déjà ${item.foods.map(plain).join(" et ")} au ${SLOT_LABELS[item.slot].toLowerCase()}`,
+        )
+        .join(", ");
+    const news = added.map(plain).join(" et ");
+    const then =
+        already.length > 0
+            ? `${news} y ${added.length > 1 ? "sont" : "est"} : sa quantité sera remplacée là où l'aliment est déjà.`
+            : `${news} s'y ${added.length > 1 ? "ajouteront" : "ajoutera"}. Pour remplacer, modifiez ce menu.`;
+    return `${facts} : ${then}`;
+};
+
+/** D-69 : un aliment déjà donné au même repas, sur une autre ligne, ne se rajoute pas par une modification. */
+export const foodTakenElsewhere = (
+    existing: MealFoods[],
+    foods: string[],
+): string | null => {
+    const keys = foods.map(foodKey);
+    for (const item of existing) {
+        const taken = item.foods.find((food) => keys.includes(foodKey(food)));
+        if (taken) {
+            return `${item.pet} a déjà « ${taken} » au ${SLOT_LABELS[item.slot].toLowerCase()}. Pour changer sa quantité, modifiez cette ligne-là.`;
+        }
+    }
+    return null;
+};
 
 /** L'identifiant serveur porte l'état (« :a », « :s ») : comme clé React, il recréerait la ligne et fermerait son menu. */
 export const rowKeys = (lines: SheetLine[]): Map<string, string> => {

@@ -6,6 +6,7 @@ import { isNetworkError } from "../../services/SheetService";
 import type { SheetMeal } from "../../types/sheet";
 import { foodTone, formatGrams, formatLongDate, formatTime } from "../../utils/sheet";
 import TotalsBar, { TONE_STYLES } from "../../components/Sheet/TotalsBar";
+import CheckedWith from "../../components/Sheet/CheckedWith";
 
 type State = "loading" | "ready" | "invalid" | "offline";
 
@@ -115,7 +116,9 @@ const SitterPage: React.FC = () => {
                                                         </span>
                                                     )}
                                                 </span>
-                                                {sheet.can_check ? (
+                                                {meal.check_with ? (
+                                                    <CheckedWith meal={meal} label={line.label} testId="sitter-check-with" />
+                                                ) : sheet.can_check ? (
                                                     <button
                                                         type="button"
                                                         onClick={() => toggle(meal)}

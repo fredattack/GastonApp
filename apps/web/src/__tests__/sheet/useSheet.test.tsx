@@ -77,7 +77,7 @@ const serve = (initial: Sheet = makeSheet()) => {
 const total = (sheet: Sheet | null, key: string): number | undefined =>
     sheet?.totals.by_food.find((item) => item.key === key)?.quantity;
 
-const PABLO_MENUS = { pet_ids: [4], meal_slots: ["morning", "evening"], replaces: [7, 8] };
+const PABLO_MENUS = { pet_ids: [4], meal_slots: ["morning", "evening"], replaces: [7, 8], version: 2 };
 
 describe("état de la feuille", () => {
     beforeEach(() => {
@@ -245,6 +245,7 @@ describe("modifier un menu depuis la feuille", () => {
                 pet_ids: [4],
                 meal_slots: ["morning", "noon", "evening"],
                 replaces: [7, 8],
+                version: 2,
                 food_type: "Croquettes",
                 group_quantity: 400,
                 notes: null,
@@ -347,6 +348,7 @@ describe("modifier un menu depuis la feuille", () => {
                 pet_ids: [5],
                 meal_slots: ["morning"],
                 replaces: [9],
+                version: 2,
                 is_active: false,
             }),
         );
@@ -360,6 +362,7 @@ describe("modifier un menu depuis la feuille", () => {
                 pet_ids: [5],
                 meal_slots: ["morning"],
                 replaces: [9],
+                version: 2,
                 is_active: true,
             }),
         );
@@ -637,6 +640,7 @@ describe("ajouter un menu", () => {
         expect(created).toBe(true);
         expect(api.createPet).not.toHaveBeenCalled();
         expect(api.saveMenu).toHaveBeenCalledWith({
+            version: 2,
             pet_ids: [6],
             meal_slots: ["evening"],
             food_type: "Pâtée",

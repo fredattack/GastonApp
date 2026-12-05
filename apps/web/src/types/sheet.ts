@@ -17,6 +17,8 @@ export interface SheetMeal {
     done: number;
     check: SheetCheck | null;
     pets?: SheetMealPet[];
+    /** Une case par animal et par repas : ce repas se coche avec la ligne de cet aliment. */
+    check_with?: string | null;
 }
 
 export interface SheetMealPet {
@@ -143,6 +145,11 @@ export interface Sheet {
     settings: SheetSettings;
 }
 
+export interface MenuPortion {
+    food_type: string;
+    quantity_per_meal: number;
+}
+
 /** Ce que la personne saisit pour une ligne : « ces animaux mangent ceci à ces repas ». */
 export interface MenuDraft {
     pet_ids: number[];
@@ -152,7 +159,11 @@ export interface MenuDraft {
     quantity_per_meal: number;
     note: string | null;
     is_active?: boolean;
+    /** Les aliments ajoutés au même repas, en plus de celui de la ligne. */
+    portions?: MenuPortion[];
 }
+
+export const MENU_RULE = 2;
 
 /** Ce qui part vers l'API des menus. */
 export interface MenuPayload {
@@ -163,6 +174,8 @@ export interface MenuPayload {
     notes?: string | null;
     is_active?: boolean;
     replaces?: number[];
+    portions?: { food_type: string; group_quantity: number }[];
+    version?: number;
 }
 
 export interface MenuChange {

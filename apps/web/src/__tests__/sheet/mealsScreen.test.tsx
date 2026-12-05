@@ -6,7 +6,7 @@ import LineMenu from "../../components/Sheet/LineMenu";
 import PetOrderSheet from "../../components/Sheet/PetOrderSheet";
 import type { Food } from "../../types/sheet";
 import { forgetFoods } from "../../utils/foodStore";
-import { linesInPetOrder, replacedMenus, rowKeys } from "../../utils/sheet";
+import { addedFoodsNotice, foodTakenElsewhere, linesInPetOrder, mealFoods, rowKeys } from "../../utils/sheet";
 import { demoPets, IDS, makeLine, paperLines } from "./fixtures";
 
 const api = vi.hoisted(() => ({ getFoods: vi.fn(), addFood: vi.fn() }));
@@ -254,12 +254,12 @@ describe("dupliquer un menu", () => {
         expect(screen.getByTestId("editor-save")).toHaveTextContent("Ajouter à la feuille");
     });
 
-    it("pour le même animal, prévient qu'il remplacera son menu ; pour un autre animal libre, rien", () => {
+    it("pour le même animal, dit que l'aliment y est déjà ; pour un autre animal libre, rien", () => {
         render(
             <LineEditor template={lineOf(IDS.marley)} existing={paperLines()} pets={pets} onClose={vi.fn()} onSave={vi.fn()} />,
         );
         expect(screen.getByTestId("editor-replaces")).toHaveTextContent(
-            "ce menu remplacera celui de Marley au matin (pâtée), celui de Marley au soir (pâtée)",
+            "Marley a déjà « Pâtée » au matin, Marley a déjà « Pâtée » au soir : « Pâtée » y est : sa quantité sera remplacée là où l'aliment est déjà.",
         );
 
         fireEvent.click(screen.getByTestId("editor-pet-3"));
@@ -310,12 +310,22 @@ describe("outils de l'écran des repas", () => {
         expect(ordered.map((line) => line.position)).toEqual([1, 2, 3, 4, 5, 6, 7]);
     });
 
-    it("un menu suspendu compte aussi : un animal n'a qu'un menu par repas", () => {
-        const lines = [makeLine({ pets: [5], label: "Lewis", slots: ["morning"], grams: 10, food: "Pâtée", extra: { is_active: false } })];
+    it("liste tous les aliments déjà donnés au repas, sans les menus suspendus", () => {
+        const lines = [
+            makeLine({ pets: [5], label: "Lewis", slots: ["morning"], grams: 10, food: "Croquettes", extra: { id: "5:croquettes:a" } }),
+            makeLine({ pets: [5], label: "Lewis", slots: ["morning"], grams: 10, food: "Pâtée", extra: { id: "5:patee:a" } }),
+            makeLine({ pets: [5], label: "Lewis", slots: ["morning"], grams: 10, food: "Thon", extra: { id: "5:thon:s", is_active: false } }),
+        ];
+        const present = mealFoods(lines, [5], ["morning", "evening"], [{ id: 5, name: "Lewis" }]);
 
-        expect(replacedMenus(lines, [5], ["morning", "evening"], [{ id: 5, name: "Lewis" }])).toEqual([
-            { pet: "Lewis", slot: "morning", food: "Pâtée" },
-        ]);
+        expect(present).toEqual([{ pet: "Lewis", slot: "morning", foods: ["Croquettes", "Pâtée"] }]);
+        expect(addedFoodsNotice(present, ["Riz"])).toBe(
+            "Lewis a déjà « Croquettes » et « Pâtée » au matin : « Riz » s'y ajoutera. Pour remplacer, modifiez ce menu.",
+        );
+        expect(foodTakenElsewhere(present, ["pâtée"])).toBe(
+            "Lewis a déjà « Pâtée » au matin. Pour changer sa quantité, modifiez cette ligne-là.",
+        );
+        expect(foodTakenElsewhere(mealFoods(lines, [5], ["morning"], [], "5:patee:a"), ["Pâtée"])).toBeNull();
     });
 
     it("une ligne garde sa clé d'affichage quand elle passe de suspendue à active", () => {

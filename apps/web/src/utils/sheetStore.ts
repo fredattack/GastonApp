@@ -5,6 +5,7 @@ import type {
     Sheet,
     SheetLine,
 } from "../types/sheet";
+import { MENU_RULE } from "../types/sheet";
 import { forgetFeedingScreen } from "./feedingScreen";
 import { forgetFoods } from "./foodStore";
 import { applyDraft, computeTotals } from "./sheet";
@@ -27,6 +28,7 @@ export type PendingAction =
           line_id: string;
           slot: MealSlot;
           schedule_ids: number[];
+          pet_ids?: number[];
           date: string;
           checked_at: string;
           by: string;
@@ -36,6 +38,7 @@ export type PendingAction =
           line_id: string;
           slot: MealSlot;
           schedule_ids: number[];
+          pet_ids?: number[];
           date: string;
       }
     | {
@@ -47,6 +50,8 @@ export type PendingAction =
           meal_slots?: MealSlot[];
           replaces: number[];
           draft: Partial<MenuDraft>;
+          /** Règle des menus au moment du geste ; absente pour un geste mis en file avant la règle 2. */
+          rule?: number;
       };
 
 const read = <T>(key: string): T | null => {
@@ -146,11 +151,26 @@ export const enqueue = (
     return duplicate ? queue : [...queue, action];
 };
 
+/** Un repas se coche par animal : un repas dont tous les animaux sont cochés ailleurs suit. */
+export const sharesCheck = (
+    line: SheetLine,
+    slot: MealSlot,
+    lineId: string,
+    petIds?: number[],
+): boolean => {
+    if (line.id === lineId) return true;
+    if (!petIds || petIds.length === 0) return false;
+    const meal = line.meals.find((item) => item.slot === slot);
+    const mealPets = meal?.pets?.map((pet) => pet.pet_id) ?? line.pet_ids;
+    return !!meal && mealPets.length > 0 && mealPets.every((id) => petIds.includes(id));
+};
+
 /** Applique un geste à une ligne, comme le serveur le fera. */
 const applyToLine = (line: SheetLine, action: PendingAction): SheetLine => {
-    if (action.line_id !== line.id) return line;
-
-    if (action.kind === "update") return applyDraft(line, action.draft);
+    if (action.kind === "update") {
+        return action.line_id === line.id ? applyDraft(line, action.draft) : line;
+    }
+    if (!sharesCheck(line, action.slot, action.line_id, action.pet_ids)) return line;
 
     return {
         ...line,
@@ -183,9 +203,25 @@ export const menuPayload = (
             [],
         replaces: action.replaces,
     };
-    if (draft.food_type !== undefined) payload.food_type = draft.food_type;
-    if (draft.quantity_per_meal !== undefined) {
-        payload.group_quantity = draft.quantity_per_meal;
+    if (action.rule !== undefined) payload.version = action.rule;
+    if (draft.portions && draft.portions.length > 0 && action.rule === MENU_RULE) {
+        const first = {
+            food_type: draft.food_type ?? line?.food_type ?? "",
+            quantity_per_meal:
+                draft.quantity_per_meal ??
+                line?.quantity_per_meal ??
+                line?.meals[0]?.quantity ??
+                0,
+        };
+        payload.portions = [first, ...draft.portions].map((portion) => ({
+            food_type: portion.food_type,
+            group_quantity: portion.quantity_per_meal,
+        }));
+    } else {
+        if (draft.food_type !== undefined) payload.food_type = draft.food_type;
+        if (draft.quantity_per_meal !== undefined) {
+            payload.group_quantity = draft.quantity_per_meal;
+        }
     }
     if (draft.note !== undefined) payload.notes = draft.note;
     if (draft.is_active !== undefined) payload.is_active = draft.is_active;

@@ -333,6 +333,7 @@ const PetMenuTab: React.FC<PetMenuTabProps> = ({ petId, petName, species = null 
             {dialog?.kind === "edit" && dialogLine && sheet && (
                 <LineEditor
                     line={dialogLine}
+                    existing={sheet.lines}
                     pets={sheet.pets}
                     forPet={pet}
                     onClose={closeDialog}
@@ -344,6 +345,7 @@ const PetMenuTab: React.FC<PetMenuTabProps> = ({ petId, petName, species = null 
             {dialog?.kind === "create" && sheet && (
                 <LineEditor
                     pets={sheet.pets}
+                    existing={sheet.lines}
                     forPet={pet}
                     onClose={closeDialog}
                     onSave={(draft) => controller.createLine(draft)}

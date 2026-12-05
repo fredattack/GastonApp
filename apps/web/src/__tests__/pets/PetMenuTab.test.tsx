@@ -202,6 +202,7 @@ describe("onglet Alimentation de la fiche d'un animal", () => {
 
         await waitFor(() =>
             expect(api.saveMenu).toHaveBeenCalledWith({
+                version: 2,
                 pet_ids: [ZORRO],
                 meal_slots: ["morning"],
                 food_type: "Croquettes",

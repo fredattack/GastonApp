@@ -76,8 +76,18 @@ const FeedingPetRow: React.FC<FeedingPetRowProps> = ({
                     </button>
                 </div>
                 <div className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
-                    {item.food_type} · {Number(item.quantity)} 
-                    {item.unit}
+                    {item.foods && item.foods.length > 1 ? (
+                        <span data-testid={`feeding-foods-${item.pet_name}`}>
+                            {item.foods
+                                .map((food) => `${Number(food.quantity)} ${food.unit} ${food.food_type.toLowerCase()}`)
+                                .join(" + ")}
+                        </span>
+                    ) : (
+                        <>
+                            {item.food_type} · {Number(item.quantity)}
+                            {item.unit}
+                        </>
+                    )}
                     {item.notes && (
                         <span className="ml-1 text-gray-400">
                             · {item.notes}

@@ -195,7 +195,7 @@ test.describe('FRP-80 : écran des repas (téléphone)', () => {
     await expect(page.getByTestId('editor-copy-of')).toContainText('Copie du menu de Lewis');
     await expect(page.getByTestId(`editor-pet-${id('Lewis')}`)).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByTestId('editor-grams')).toHaveValue('160');
-    await expect(page.getByTestId('editor-replaces')).toContainText('celui de Lewis au matin');
+    await expect(page.getByTestId('editor-replaces')).toContainText('Lewis a déjà');
 
     await page.getByTestId(`editor-pet-${id('Lewis')}`).click();
     await page.getByTestId(`editor-pet-${id('Athos')}`).click();
