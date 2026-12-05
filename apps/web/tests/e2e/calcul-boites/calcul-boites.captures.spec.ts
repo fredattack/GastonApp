@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { capture, expectNoHorizontalOverflow, openAs, resetDemo, sheetReady } from '../support/demo';
-import { fredsMorning, givePackages, openCalculator, result, treatsForAthos } from './support';
+import { croquettesForLewisAtMorning, fredsMorning, givePackages, openCalculator, result, treatsForAthos } from './support';
 
 const FOLDER = 'calcul-boites';
 
@@ -63,5 +63,25 @@ test.describe('FRP-91 : calcul des boîtes, captures', () => {
     await alex.getByTestId('box-scope').scrollIntoViewIfNeeded();
     await capture(alex, testInfo, FOLDER, '8-journee-total-du-jour');
     await other.close();
+  });
+  test('un animal à deux aliments au même repas', async ({ page }, testInfo) => {
+    await fredsMorning();
+    await openAs(page, 'camille', '/');
+    await sheetReady(page);
+    await page.getByTestId('slot-morning').click();
+    await croquettesForLewisAtMorning(page, '60');
+    await page.locator('[data-label="Lewis"]').first().scrollIntoViewIfNeeded();
+    await expectNoHorizontalOverflow(page);
+    await capture(page, testInfo, FOLDER, '9-lewis-deux-aliments-au-matin', true);
+
+    await openCalculator(page);
+    await givePackages(page, 'patee', 'boîte', ['800']);
+    await givePackages(page, 'croquettes', 'boudin', ['1000']);
+    await page.getByTestId('box-opened-patee').fill('600');
+    await page.getByTestId('box-opened-croquettes').fill('300');
+    await expect(result(page, 'croquettes')).toContainText('Restera 790 g après le repas');
+    await page.getByTestId('box-result-croquettes').scrollIntoViewIfNeeded();
+    await expectNoHorizontalOverflow(page);
+    await capture(page, testInfo, FOLDER, '10-deux-aliments-chacun-son-calcul');
   });
 });

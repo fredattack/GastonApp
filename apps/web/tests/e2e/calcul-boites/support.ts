@@ -75,3 +75,27 @@ export async function givePackages(page: Page, key: string, container: string, s
 }
 
 export const result = (page: Page, key: string) => page.getByTestId(`box-result-${key}`);
+
+export async function croquettesForLewisAtMorning(page: Page, grams: string): Promise<void> {
+  await page.getByTestId('sheet-add').click();
+  const editor = page.getByTestId('line-editor');
+  await editor.locator('[data-pet="Lewis"]').click();
+  for (const slot of ['noon', 'evening'] as const) {
+    const chip = page.getByTestId(`editor-slot-${slot}`);
+    if ((await chip.getAttribute('aria-pressed')) === 'true') await chip.click();
+  }
+  const morning = page.getByTestId('editor-slot-morning');
+  if ((await morning.getAttribute('aria-pressed')) !== 'true') await morning.click();
+  await page.getByTestId('editor-grams').fill(grams);
+  await page.getByTestId('editor-food-croquettes').click();
+  await page.getByTestId('editor-save').click();
+  await expect(editor).toHaveCount(0);
+}
+
+export async function lewisMorning(): Promise<string[]> {
+  const sheet = await sheetOf('camille');
+  return sheet.lines
+    .filter((item) => item.label === 'Lewis' && item.is_active)
+    .flatMap((item) => item.meals.filter((meal) => meal.slot === 'morning').map((meal) => `${item.food_key} ${meal.quantity}`))
+    .sort();
+}

@@ -4,6 +4,8 @@ import {
   foodsOf,
   fredsMorning,
   givePackages,
+  croquettesForLewisAtMorning,
+  lewisMorning,
   openCalculator,
   result,
   stockOf,
@@ -127,5 +129,36 @@ test.describe('FRP-91 : calculer les boîtes et boudins à sortir', () => {
     expect(Object.values(neighbourFoods).every((food) => food.packages === null)).toBe(true);
     const neighbourStock = await stockOf('dominique');
     expect(Object.values(neighbourStock).every((item) => !item.opened)).toBe(true);
+  });
+  test('un animal à deux aliments au même repas : chaque aliment compte dans son propre calcul', async ({ page }) => {
+    const crashes = watchForCrashes(page);
+    await fredsMorning();
+    await openAs(page, 'camille', '/');
+    await sheetReady(page);
+    await page.getByTestId('slot-morning').click();
+
+    await croquettesForLewisAtMorning(page, '60');
+    await expect.poll(lewisMorning).toEqual(['croquettes 60', 'patee 160']);
+
+    await openCalculator(page);
+    await expect(page.getByTestId('box-need-patee')).toHaveText('2150\u00a0g');
+    await expect(page.getByTestId('box-need-croquettes')).toHaveText('1510\u00a0g');
+    await givePackages(page, 'patee', 'boîte', ['800']);
+    await givePackages(page, 'croquettes', 'boudin', ['1000']);
+    await page.getByTestId('box-opened-patee').fill('600');
+    await page.getByTestId('box-opened-croquettes').fill('300');
+
+    await expect(result(page, 'patee')).toContainText('Sortir 2 boîtes de 800 g');
+    await expect(result(page, 'patee')).toContainText('Restera 50 g après le repas');
+    await expect(result(page, 'croquettes')).toContainText('Sortir 2 boudins de 1 kg');
+    await expect(result(page, 'croquettes')).toContainText('Restera 790 g après le repas');
+
+    await page.getByTestId('box-save').click();
+    await expect(page.getByTestId('box-calculator')).toHaveCount(0);
+    const stock = await stockOf('camille');
+    expect(stock.patee.opened?.quantity).toBe(50);
+    expect(stock.croquettes.opened?.quantity).toBe(790);
+    await expect(page.locator('[data-label="Lewis"] [data-testid="line-check"]')).toHaveCount(1);
+    expect(crashes).toEqual([]);
   });
 });
