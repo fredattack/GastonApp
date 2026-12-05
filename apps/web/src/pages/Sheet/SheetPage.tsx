@@ -6,6 +6,7 @@ import {
     BellRinging,
     Eye,
     EyeSlash,
+    FirstAidKit,
     Checks,
     CloudSlash,
     GearSix,
@@ -47,6 +48,8 @@ import SettingsSheet from "../../components/Sheet/SettingsSheet";
 import SheetRow from "../../components/Sheet/SheetRow";
 import TotalsBar from "../../components/Sheet/TotalsBar";
 import VoiceSheet from "../../components/Sheet/VoiceSheet";
+import SheetCare from "../../components/Care/SheetCare";
+import TreatmentEditor from "../../components/Care/TreatmentEditor";
 
 const TEXT_SIZES = { normal: 16, large: 18.5, xlarge: 21 } as const;
 
@@ -70,6 +73,7 @@ type Dialog =
     | { kind: "voice" }
     | { kind: "meal-end" }
     | { kind: "boxes" }
+    | { kind: "treatment"; treatmentId?: number }
     | null;
 
 /**
@@ -241,6 +245,18 @@ const SheetPage: React.FC = () => {
         );
     };
 
+    const renderCare = (slot: MealSlot) => (
+        <div className="mt-2">
+            <SheetCare
+                slot={slot}
+                items={sheet?.care?.[slot] ?? []}
+                readOnly={readOnly}
+                onChanged={reload}
+                onOpen={(treatmentId) => setDialog({ kind: "treatment", treatmentId })}
+            />
+        </div>
+    );
+
     let body: React.ReactNode;
 
     if (status === "loading") {
@@ -332,8 +348,11 @@ const SheetPage: React.FC = () => {
                             </h2>
                         )}
                         {renderRows(group.lines, group.slot ?? activeSlot, byMeal)}
+                        {byMeal && group.slot && renderCare(group.slot)}
                     </section>
                 ))}
+
+                {!byMeal && renderCare(activeSlot)}
 
                 {suspended.length > 0 && showSuspended && (
                     <section data-testid="group-suspended">
@@ -374,6 +393,18 @@ const SheetPage: React.FC = () => {
                     >
                         <Plus size={22} weight="bold" aria-hidden="true" />
                         Ajouter un menu
+                    </button>
+                )}
+
+                {!readOnly && (
+                    <button
+                        type="button"
+                        onClick={() => setDialog({ kind: "treatment" })}
+                        data-testid="sheet-add-treatment"
+                        className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-feuille-dur text-lg font-bold text-feuille-dur focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-dur"
+                    >
+                        <FirstAidKit size={22} weight="bold" aria-hidden="true" />
+                        Ajouter un traitement
                     </button>
                 )}
 
@@ -662,6 +693,15 @@ const SheetPage: React.FC = () => {
                     slots={slots}
                     initialSlot={activeSlot}
                     onClose={closeDialog}
+                />
+            )}
+            {dialog?.kind === "treatment" && sheet && (
+                <TreatmentEditor
+                    pets={sheet.pets}
+                    treatmentId={dialog.treatmentId}
+                    defaultSlot={activeSlot}
+                    onClose={closeDialog}
+                    onSaved={() => reload()}
                 />
             )}
             {dialog?.kind === "voice" && (

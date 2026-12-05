@@ -7,6 +7,7 @@ import {
     leftoverService,
 } from "../../services/LeftoverService";
 import { apiErrorMessage } from "../../services/SheetService";
+import { careService } from "../../services/CareService";
 
 interface ReminderProposalProps {
     proposal: LeftoverProposal;
@@ -35,10 +36,11 @@ const ReminderProposal: React.FC<ReminderProposalProps> = ({
         setState({ kind: "saving" });
         setError(null);
         try {
-            const reminder = await leftoverService.remind(
-                proposal.feeding_log_ids,
-                atClock(proposal.suggested_at, clock),
-            );
+            const at = atClock(proposal.suggested_at, clock);
+            const reminder =
+                proposal.kind === "care"
+                    ? await careService.remind(proposal.dose_ids ?? [], at)
+                    : await leftoverService.remind(proposal.feeding_log_ids ?? [], at);
             setState({ kind: "saved", reminder });
             onSaved?.(reminder);
         } catch (failure) {
@@ -66,7 +68,9 @@ const ReminderProposal: React.FC<ReminderProposalProps> = ({
     if (state.kind === "refused") {
         return (
             <p role="status" data-testid="leftover-refused" className="mt-3 text-lg text-feuille-muted">
-                Pas de rappel. Le repas reste noté « pas fini ».
+                {proposal.kind === "care"
+                    ? "Pas de rappel. Le soin reste noté « pas pris »."
+                    : "Pas de rappel. Le repas reste noté « pas fini »."}
             </p>
         );
     }

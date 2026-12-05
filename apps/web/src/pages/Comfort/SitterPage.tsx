@@ -3,10 +3,14 @@ import { useParams } from "react-router-dom";
 import { Check, Info } from "@phosphor-icons/react";
 import { comfortService, SitterSheet } from "../../services/ComfortService";
 import { isNetworkError } from "../../services/SheetService";
-import type { SheetMeal } from "../../types/sheet";
-import { foodTone, formatGrams, formatLongDate, formatTime } from "../../utils/sheet";
+import type { MealSlot, SheetMeal } from "../../types/sheet";
+import { foodTone, formatGrams, formatLongDate, formatTime, SLOT_LABELS } from "../../utils/sheet";
 import TotalsBar, { TONE_STYLES } from "../../components/Sheet/TotalsBar";
 import CheckedWith from "../../components/Sheet/CheckedWith";
+import CareBlock from "../../components/Care/CareBlock";
+import type { CareItem } from "../../types/care";
+
+const CARE_SLOTS: MealSlot[] = ["morning", "noon", "evening"];
 
 type State = "loading" | "ready" | "invalid" | "offline";
 
@@ -44,6 +48,21 @@ const SitterPage: React.FC = () => {
             setSheet(await comfortService.sitterCheck(token, meal.schedule_ids, !meal.check));
         } catch {
             setError("La coche n'a pas pu être enregistrée. Vérifiez le réseau et réessayez.");
+        }
+    };
+
+    const toggleCare = async (item: CareItem) => {
+        setError(null);
+        try {
+            setSheet(
+                await comfortService.sitterCareCheck(
+                    token,
+                    [{ treatment_id: item.treatment_id, meal_slot: item.meal_slot }],
+                    !item.done,
+                ),
+            );
+        } catch {
+            setError("Le soin n'a pas pu être enregistré. Vérifiez le réseau et réessayez.");
         }
     };
 
@@ -140,6 +159,15 @@ const SitterPage: React.FC = () => {
                                 </li>
                             ))}
                         </ul>
+                        {CARE_SLOTS.map((slot) => (
+                            <CareBlock
+                                key={slot}
+                                slotLabel={SLOT_LABELS[slot]}
+                                items={sheet.care?.[slot] ?? []}
+                                canCheck={sheet.can_check}
+                                onToggle={toggleCare}
+                            />
+                        ))}
                         {!sheet.can_check && (
                             <p className="text-lg text-feuille-muted" data-testid="sitter-readonly">
                                 Ce lien permet de lire la feuille. Les coches sont faites par le foyer.

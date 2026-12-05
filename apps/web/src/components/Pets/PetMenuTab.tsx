@@ -13,6 +13,7 @@ import {
 import { useAuthContext } from "../../contexts/AuthContext";
 import { useFoods } from "../../hooks/useFoods";
 import { useSheet } from "../../hooks/useSheet";
+import SheetCare from "../Care/SheetCare";
 import { sheetService } from "../../services/SheetService";
 import type { SheetLine, SheetPet } from "../../types/sheet";
 import { foodTone, formatGrams, SLOT_LABELS, sortLines } from "../../utils/sheet";
@@ -272,6 +273,12 @@ const PetMenuTab: React.FC<PetMenuTabProps> = ({ petId, petName, species = null 
                         En tout : {formatGrams(sheet.totals.all)} par jour.
                     </p>
                 )}
+
+                {(["morning", "noon", "evening"] as const).map((slot) => (
+                    <div key={slot} className="mt-3 empty:hidden" data-testid={`pet-care-${slot}`}>
+                        <SheetCare slot={slot} items={sheet.care?.[slot] ?? []} readOnly={false} onChanged={reload} />
+                    </div>
+                ))}
 
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
                     <p className="min-w-0 flex-1 basis-56 text-base text-feuille-muted">

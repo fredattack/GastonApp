@@ -1,3 +1,4 @@
+import type { CareBySlot, CareDose } from "../types/care";
 import axiosClient from "../providers/apiClientProvider/axiosClient";
 import type { SheetLine, SheetTotals } from "../types/sheet";
 
@@ -21,6 +22,7 @@ export interface SitterSheet {
     instructions: string | null;
     lines: SheetLine[];
     totals: SheetTotals;
+    care?: CareBySlot;
 }
 
 export interface HistoryDay {
@@ -66,6 +68,13 @@ export const comfortService = {
         const response = done
             ? await axiosClient.post<SitterSheet>(`/public/sheet/${token}/checks`, payload)
             : await axiosClient.delete<SitterSheet>(`/public/sheet/${token}/checks`, { data: payload });
+        return response.data;
+    },
+    async sitterCareCheck(token: string, doses: CareDose[], given: boolean): Promise<SitterSheet> {
+        const payload = { doses };
+        const response = given
+            ? await axiosClient.post<SitterSheet>(`/public/sheet/${token}/care-checks`, payload)
+            : await axiosClient.delete<SitterSheet>(`/public/sheet/${token}/care-checks`, { data: payload });
         return response.data;
     },
     async history(days = 30): Promise<HistoryDay[]> {

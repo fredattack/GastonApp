@@ -1,3 +1,5 @@
+import type { CareItem } from "./care";
+
 /** Repas de la journée, tels que les menus les enregistrent. */
 export type MealSlot = "morning" | "noon" | "evening";
 
@@ -31,7 +33,9 @@ export interface SheetMealPet {
 }
 
 export interface LeftoverProposal {
-    feeding_log_ids: number[];
+    kind?: "meal" | "care";
+    feeding_log_ids?: number[];
+    dose_ids?: number[];
     pet_names: string[];
     meal_slot: MealSlot;
     suggested_at: string;
@@ -150,6 +154,7 @@ export interface Sheet {
     last_change: { at: string; by: string | null } | null;
     pets: SheetPet[];
     leftover_reminders?: LeftoverReminder[];
+    care?: Record<MealSlot, CareItem[]>;
     settings: SheetSettings;
 }
 
