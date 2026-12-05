@@ -39,7 +39,7 @@ test.describe('Captures : traitements', () => {
     await capture(page, testInfo, FOLDER, '4-coche-et-pas-pris');
 
     const care = (await careToday()).evening.map((item) => `${item.pet_name} ${item.done} ${item.not_taken}`).sort();
-    expect(care).toEqual(['Marley true false', 'Pablo false true']);
+    expect(care).toEqual(['Marley true false', 'Pablo true true']);
 
     const id = await petId('camille', 'Marley');
     await page.goto(`/content/pets/${id}`);

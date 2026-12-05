@@ -156,6 +156,11 @@ describe("le bloc Soins", () => {
         expect(container).toBeEmptyDOMElement();
     });
 
+    it("n'apparaît pas non plus sur la fiche de l'animal sans soin à ce repas", () => {
+        const { container } = render(<SheetCare slot="morning" items={[]} readOnly={false} onChanged={vi.fn()} />);
+        expect(container).toBeEmptyDOMElement();
+    });
+
     it("cocher puis décocher un soin", async () => {
         http.post.mockResolvedValue({ data: { proposal: null } });
         http.delete.mockResolvedValue({ data: { removed: 1 } });

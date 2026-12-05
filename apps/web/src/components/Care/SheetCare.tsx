@@ -45,6 +45,8 @@ const SheetCare: React.FC<SheetCareProps> = ({ slot, items, readOnly, onChanged,
 
     const onNotTaken = (item: CareItem) => run(item, () => careService.give(dose(item), true));
 
+    if (items.length === 0 && !error && !proposal) return null;
+
     return (
         <CareBlock
             slotLabel={SLOT_LABELS[slot] ?? slot}
