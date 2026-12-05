@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { sheetService } from "../services/SheetService";
-import type { Food, FoodKind } from "../types/sheet";
+import type { Food, FoodKind, FoodPackages } from "../types/sheet";
 import { commitFoods, currentFoods, subscribeFoods } from "../utils/foodStore";
 
 const keepKnownFoods = (): void => undefined;
@@ -16,8 +16,13 @@ export const useFoods = () => {
     }, []);
 
     const add = useCallback(
-        async (name: string, brand: string | null, type: FoodKind): Promise<Food> => {
-            const food = await sheetService.addFood(name, brand, type);
+        async (
+            name: string,
+            brand: string | null,
+            type: FoodKind,
+            packages: FoodPackages | null = null,
+        ): Promise<Food> => {
+            const food = await sheetService.addFood(name, brand, type, packages);
             const others = currentFoods().filter((item) => item.key !== food.key);
             commitFoods([...others, food]);
             reload();
@@ -26,5 +31,14 @@ export const useFoods = () => {
         [],
     );
 
-    return { foods, add, reload };
+    const setPackages = useCallback(
+        async (id: number, packages: FoodPackages | null): Promise<Food> => {
+            const food = await sheetService.setFoodPackages(id, packages);
+            commitFoods(currentFoods().map((item) => (item.id === food.id ? food : item)));
+            return food;
+        },
+        [],
+    );
+
+    return { foods, add, reload, setPackages };
 };

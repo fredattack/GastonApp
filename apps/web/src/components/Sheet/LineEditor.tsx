@@ -9,6 +9,7 @@ import {
     X,
 } from "@phosphor-icons/react";
 import BottomSheet from "./BottomSheet";
+import PackagesField, { EMPTY_PACKAGES, packagesOf, type PackagesDraft } from "./PackagesField";
 import Segmented from "./Segmented";
 import { useFoods } from "../../hooks/useFoods";
 import type {
@@ -180,6 +181,7 @@ const LineEditor: React.FC<LineEditorProps> = ({
     const [otherFood, setOtherFood] = useState("");
     const [brand, setBrand] = useState("");
     const [kind, setKind] = useState<FoodKind | null>(null);
+    const [packDraft, setPackDraft] = useState<PackagesDraft | null>(null);
     const [saving, setSaving] = useState(false);
     const [note, setNote] = useState(source?.note ?? "");
     const [tried, setTried] = useState(false);
@@ -309,7 +311,12 @@ const LineEditor: React.FC<LineEditorProps> = ({
         let name = foodType;
         if (addingFood && !alreadyKnown) {
             setSaving(true);
-            name = await addFood(typedFood, brand.trim() === "" ? null : brand.trim(), newKind)
+            name = await addFood(
+                typedFood,
+                brand.trim() === "" ? null : brand.trim(),
+                newKind,
+                packDraft ? packagesOf(packDraft) : null,
+            )
                 .then((added) => added.name)
                 .catch(() => typedFood);
         }
@@ -624,6 +631,22 @@ const LineEditor: React.FC<LineEditorProps> = ({
                                             }))}
                                         />
                                     </div>
+                                    {packDraft ? (
+                                        <PackagesField
+                                            value={packDraft}
+                                            onChange={setPackDraft}
+                                            testId="editor-food-packages"
+                                        />
+                                    ) : (
+                                        <button
+                                            type="button"
+                                            data-testid="editor-food-packages-open"
+                                            onClick={() => setPackDraft(EMPTY_PACKAGES)}
+                                            className="flex min-h-[44px] items-center rounded-full px-1 text-base font-semibold text-feuille-sauge focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-sauge"
+                                        >
+                                            Vendu en boîte ou en boudin ? Taille (facultatif)
+                                        </button>
+                                    )}
                                 </>
                             )}
                         </div>

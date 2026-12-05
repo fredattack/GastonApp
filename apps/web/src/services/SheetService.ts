@@ -2,6 +2,7 @@ import axiosClient from "../providers/apiClientProvider/axiosClient";
 import type {
     Food,
     FoodKind,
+    FoodPackages,
     MenuChange,
     MenuPayload,
     Sheet,
@@ -88,11 +89,24 @@ export const sheetService = {
         return response.data.foods;
     },
 
-    async addFood(name: string, brand: string | null, type: FoodKind): Promise<Food> {
+    async addFood(
+        name: string,
+        brand: string | null,
+        type: FoodKind,
+        packages: FoodPackages | null = null,
+    ): Promise<Food> {
         const response = await axiosClient.post<{ food: Food }>("/feeding/foods", {
             name,
             brand,
             type,
+            ...(packages ? { packages } : {}),
+        });
+        return response.data.food;
+    },
+
+    async setFoodPackages(id: number, packages: FoodPackages | null): Promise<Food> {
+        const response = await axiosClient.patch<{ food: Food }>(`/feeding/foods/${id}`, {
+            packages,
         });
         return response.data.food;
     },

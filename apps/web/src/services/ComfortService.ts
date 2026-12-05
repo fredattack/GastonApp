@@ -39,6 +39,7 @@ export interface StockEstimate {
     measured_on: string | null;
     remaining: number | null;
     days_left: number | null;
+    opened?: { quantity: number; on: string; by: string } | null;
 }
 
 type SitterDraft = Pick<SitterLink, "label" | "can_check" | "instructions">;
@@ -72,6 +73,9 @@ export const comfortService = {
     },
     async stock(): Promise<StockEstimate[]> {
         return (await axiosClient.get<{ stock: StockEstimate[] }>("/feeding/stock")).data.stock;
+    },
+    async setOpened(opened: { food_type: string; quantity: number }[]): Promise<StockEstimate[]> {
+        return (await axiosClient.put<{ stock: StockEstimate[] }>("/feeding/stock/opened", { opened })).data.stock;
     },
     async setStock(foodType: string, grams: number): Promise<StockEstimate[]> {
         return (await axiosClient.put<{ stock: StockEstimate[] }>("/feeding/stock", { food_type: foodType, quantity: grams })).data.stock;

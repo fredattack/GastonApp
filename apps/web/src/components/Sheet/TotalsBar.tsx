@@ -1,9 +1,11 @@
 import React from "react";
+import { Calculator } from "@phosphor-icons/react";
 import type { SheetTotals } from "../../types/sheet";
 import { foodTone, formatGrams } from "../../utils/sheet";
 
 interface TotalsBarProps {
     totals: SheetTotals;
+    onCalculate?: () => void;
 }
 
 export const TONE_STYLES = {
@@ -16,7 +18,7 @@ const amount = (quantity: number, unit: string): string =>
     unit === "g" ? formatGrams(quantity) : `${quantity}\u00a0${unit}`;
 
 /** Totaux du jour par aliment, calculés à partir des menus et toujours visibles. */
-const TotalsBar: React.FC<TotalsBarProps> = ({ totals }) => (
+const TotalsBar: React.FC<TotalsBarProps> = ({ totals, onCalculate }) => (
     <div
         data-testid="sheet-totals"
         role="status"
@@ -40,6 +42,18 @@ const TotalsBar: React.FC<TotalsBarProps> = ({ totals }) => (
                 </span>
             </span>
         ))}
+        {onCalculate && (
+            <button
+                type="button"
+                onClick={onCalculate}
+                data-testid="totals-calculate"
+                aria-label="Calculer les boîtes et boudins à sortir"
+                className="flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full border-2 border-feuille-sauge bg-feuille-surface px-2.5 text-base font-bold text-feuille-sauge focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-sauge"
+            >
+                <Calculator size={22} weight="bold" aria-hidden="true" />
+                <span className="hidden min-[430px]:inline">Calculer</span>
+            </button>
+        )}
     </div>
 );
 

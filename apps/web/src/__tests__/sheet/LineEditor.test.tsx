@@ -156,7 +156,7 @@ describe("ajouter un menu", () => {
         save();
 
         await waitFor(() => expect(onSave).toHaveBeenCalled());
-        expect(api.addFood).toHaveBeenCalledWith("Thon", null, "patee");
+        expect(api.addFood).toHaveBeenCalledWith("Thon", null, "patee", null);
         expect(onSave.mock.calls[0][0]).toMatchObject({ food_type: "Thon", quantity_per_meal: 30 });
     });
 
@@ -585,9 +585,25 @@ describe("les aliments du foyer", () => {
         save();
 
         await waitFor(() => expect(onSave).toHaveBeenCalled());
-        expect(api.addFood).toHaveBeenCalledWith("Royal Canin Medium Adult", "Royal Canin", "croquettes");
+        expect(api.addFood).toHaveBeenCalledWith("Royal Canin Medium Adult", "Royal Canin", "croquettes", null);
         expect(onSave.mock.calls[0][0]).toMatchObject({ food_type: "Royal Canin Medium Adult" });
         expect(onClose).toHaveBeenCalled();
+    });
+
+    it("un nouvel aliment peut porter son conditionnement, facultatif", async () => {
+        const { onSave } = create();
+
+        fireEvent.click(screen.getByTestId("editor-pet-3"));
+        type("editor-grams", "400");
+        fireEvent.click(screen.getByTestId("editor-food-other"));
+        type("editor-food-name", "Boudin de dinde");
+        fireEvent.click(screen.getByTestId("editor-food-packages-open"));
+        fireEvent.click(screen.getByTestId("editor-food-packages-container-boudin"));
+        type("editor-food-packages-size-0", "1000");
+        save();
+
+        await waitFor(() => expect(onSave).toHaveBeenCalled());
+        expect(api.addFood).toHaveBeenCalledWith("Boudin de dinde", null, expect.any(String), { label: "boudin", sizes: [1000] });
     });
 
     it("devine le type au nom tant que la personne ne l'a pas choisi", () => {

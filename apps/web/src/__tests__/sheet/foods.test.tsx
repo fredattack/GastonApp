@@ -75,7 +75,7 @@ describe("les aliments du foyer sur l'appareil", () => {
             await here.result.current.add("Royal Canin Medium Adult", "Royal Canin", "croquettes");
         });
 
-        expect(api.addFood).toHaveBeenCalledWith("Royal Canin Medium Adult", "Royal Canin", "croquettes");
+        expect(api.addFood).toHaveBeenCalledWith("Royal Canin Medium Adult", "Royal Canin", "croquettes", null);
         expect(elsewhere.result.current.foods.map((food) => food.name)).toContain("Royal Canin Medium Adult");
     });
 

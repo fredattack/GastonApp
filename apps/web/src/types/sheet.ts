@@ -98,12 +98,20 @@ export type TextSize = "normal" | "large" | "xlarge";
 export type QuantityMode = "group" | "pet";
 export type FoodKind = "croquettes" | "patee" | "autre";
 
+export type Container = "boîte" | "boudin" | "sachet" | "sac" | "barquette";
+
+export interface FoodPackages {
+    label: Container;
+    sizes: number[];
+}
+
 export interface Food {
     id: number | null;
     name: string;
     brand: string | null;
     type: FoodKind;
     key: string;
+    packages?: FoodPackages | null;
 }
 
 export interface SheetSettings {

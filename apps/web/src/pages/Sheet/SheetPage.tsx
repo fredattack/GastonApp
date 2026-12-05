@@ -34,6 +34,7 @@ import {
     slotsOf,
     sortLines,
 } from "../../utils/sheet";
+import BoxCalculator from "../../components/Sheet/BoxCalculator";
 import DeleteMenuSheet from "../../components/Sheet/DeleteMenuSheet";
 import LeftoverReminders from "../../components/Sheet/LeftoverReminders";
 import LineEditor from "../../components/Sheet/LineEditor";
@@ -68,6 +69,7 @@ type Dialog =
     | { kind: "settings" }
     | { kind: "voice" }
     | { kind: "meal-end" }
+    | { kind: "boxes" }
     | null;
 
 /**
@@ -580,7 +582,10 @@ const SheetPage: React.FC = () => {
             <div className="flex-shrink-0">
                 <NoticeBar notice={notice} onDismiss={dismissNotice} />
                 {sheet && status === "ready" && settings.show_totals && lines.length > 0 && (
-                    <TotalsBar totals={sheet.totals} />
+                    <TotalsBar
+                        totals={sheet.totals}
+                        onCalculate={() => setDialog({ kind: "boxes" })}
+                    />
                 )}
             </div>
 
@@ -649,6 +654,14 @@ const SheetPage: React.FC = () => {
                     pets={slotPets}
                     onClose={closeDialog}
                     onSaved={reload}
+                />
+            )}
+            {dialog?.kind === "boxes" && (
+                <BoxCalculator
+                    lines={lines}
+                    slots={slots}
+                    initialSlot={activeSlot}
+                    onClose={closeDialog}
                 />
             )}
             {dialog?.kind === "voice" && (
