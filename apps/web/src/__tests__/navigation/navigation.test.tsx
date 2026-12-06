@@ -20,7 +20,7 @@ const EXPECTED = [
     { testId: "animaux", path: "/content/pets", label: "Animaux" },
     { testId: "assistant", path: "/ai-assistant", label: "Assistant" },
     { testId: "agenda", path: "/calendar", label: "Agenda" },
-    { testId: "sante", path: "/tableau-de-bord", label: "Santé" },
+    { testId: "sante", path: "/sante", label: "Santé" },
     { testId: "plus", path: "/plus", label: "Plus" },
 ];
 

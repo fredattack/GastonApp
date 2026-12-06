@@ -36,7 +36,7 @@ test.describe('Phase 0 : assainir', () => {
       await expect(page.locator(`[data-label="${mine}"]`)).toBeVisible();
       await expect(page.locator(`[data-label="${theirs}"]`)).toHaveCount(0);
 
-      for (const url of ['/', '/feuille', '/plus', '/content/pets', '/calendar', '/tableau-de-bord', '/profile', '/ai-assistant', '/feeding', '/components-showcase', '/foyer', '/historique', '/reserves', '/vacances', '/mur']) {
+      for (const url of ['/', '/feuille', '/plus', '/content/pets', '/calendar', '/tableau-de-bord', '/sante', '/profile', '/ai-assistant', '/feeding', '/components-showcase', '/foyer', '/historique', '/reserves', '/vacances', '/mur']) {
         await page.goto(url);
         await page.waitForLoadState('networkidle');
         await expect(page.getByText('Unexpected Application Error')).toHaveCount(0);
@@ -150,7 +150,7 @@ test.describe('Phase 0 : assainir', () => {
     });
 
     await openAs(page, 'camille', '/');
-    for (const url of ['/', '/feuille', '/plus', '/content/pets', '/calendar', '/tableau-de-bord', '/profile', '/feeding', '/ai-assistant', '/mur', '/foyer', '/vacances', '/historique', '/reserves', '/compte']) {
+    for (const url of ['/', '/feuille', '/plus', '/content/pets', '/calendar', '/tableau-de-bord', '/sante', '/profile', '/feeding', '/ai-assistant', '/mur', '/foyer', '/vacances', '/historique', '/reserves', '/compte']) {
       await page.goto(url);
       await page.waitForLoadState('networkidle');
     }

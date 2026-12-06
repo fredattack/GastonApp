@@ -97,7 +97,7 @@ test.describe('FRP-25 : captures', () => {
       ['/content/pets', '2-animaux'],
       ['/ai-assistant', '3-assistant'],
       ['/calendar', '4-agenda'],
-      ['/tableau-de-bord', '5-sante'],
+      ['/sante', '5-sante'],
       ['/plus', '6-plus'],
     ] as const) {
       await page.goto(url);

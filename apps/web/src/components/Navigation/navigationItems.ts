@@ -44,7 +44,7 @@ export const NAV_ITEMS: NavItem[] = [
         testId: "agenda",
     },
     {
-        path: "/tableau-de-bord",
+        path: "/sante",
         icon: Heartbeat,
         label: "Santé",
         testId: "sante",

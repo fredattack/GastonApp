@@ -7,7 +7,7 @@ const ENTRIES = [
   ['animaux', '/content/pets', 'pets-page'],
   ['assistant', '/ai-assistant', 'ai-assistant-page'],
   ['agenda', '/calendar', 'event-calendar'],
-  ['sante', '/tableau-de-bord', null],
+  ['sante', '/sante', 'health-page'],
   ['plus', '/plus', 'plus-page'],
 ] as const;
 
@@ -19,6 +19,7 @@ const EXISTING_SCREENS = [
   '/content/pets/create',
   '/calendar',
   '/tableau-de-bord',
+  '/sante',
   '/ai-assistant',
   '/profile',
   '/plus',

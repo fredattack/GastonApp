@@ -16,6 +16,7 @@ const HistoryPage = lazy(() => import("../pages/Comfort/HistoryPage"));
 const StockPage = lazy(() => import("../pages/Comfort/StockPage"));
 const AccountPage = lazy(() => import("../pages/Account/AccountPage"));
 const PlusPage = lazy(() => import("../pages/Plus/PlusPage"));
+const HealthPage = lazy(() => import("../pages/Health/HealthPage"));
 const ComponentsShowcase = lazy(() => import("../pages/ComponentsShowcase"));
 const LoginPage = lazy(() => import("../pages/Auth/LoginPage"));
 const RegisterPage = lazy(() => import("../pages/Auth/RegisterPage"));
@@ -209,7 +210,17 @@ const routes = [
         ),
         layout: "shell",
     },
-    // santé : alertes et suivi
+    {
+        path: "/sante",
+        element: (
+            <ProtectedRoute>
+                <ErrorBoundary>
+                    <HealthPage />
+                </ErrorBoundary>
+            </ProtectedRoute>
+        ),
+        layout: "shell",
+    },
     {
         path: "/tableau-de-bord",
         element: (
