@@ -103,7 +103,7 @@ const SheetRow: React.FC<SheetRowProps> = ({
                 >
                     {line.label}
                 </span>
-                <span className="mt-0.5 flex w-full min-w-0 items-center gap-1.5 text-[1em] leading-tight">
+                <span className={`mt-0.5 flex w-full min-w-0 items-center gap-x-1.5 gap-y-1 text-[1em] leading-tight ${marked ? "flex-wrap" : ""}`}>
                     <span
                         className={`max-w-[9em] flex-shrink-0 truncate rounded-md px-1.5 py-0.5 font-bold ${TONE_STYLES[foodTone(line.food_key)]} ${
                             check && showChecks
