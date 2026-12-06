@@ -12,7 +12,6 @@ import {
     nextSlotOf,
     takeOutFor,
     uncheckedLines,
-    unfinishedMeals,
     weekAhead,
 } from "../../utils/today";
 import { IDS, makeSheet, paperLines } from "../sheet/fixtures";
@@ -30,11 +29,7 @@ vi.mock("../../services/SheetService", () => ({
 }));
 vi.mock("../../services/ComfortService", () => ({ comfortService: { stock: api.stock } }));
 vi.mock("../../services/CareService", () => ({ careService: { list: api.list } }));
-vi.mock("../../services/EventService", () => ({
-    default: class {
-        getEventsForPeriod = api.events;
-    },
-}));
+vi.mock("../../services/HealthService", () => ({ healthService: { get: api.events } }));
 
 const checked = (lines: SheetLine[], id: string, slot: MealSlot): SheetLine[] =>
     lines.map((line) =>
@@ -112,36 +107,6 @@ describe("calculs de la page Aujourd'hui", () => {
         expect(dayProgress(sheet)).toEqual({ meals: { done: 11, total: 11 }, care: { done: 1, total: 3 } });
     });
 
-    it("relève les repas pas finis avec leur rappel", () => {
-        const lines = paperLines().map((line) =>
-            line.id === IDS.pepperSalt
-                ? {
-                      ...line,
-                      meals: line.meals.map((meal) =>
-                          meal.slot === "morning"
-                              ? {
-                                    ...meal,
-                                    pets: [
-                                        { pet_id: 1, name: "Pepper", schedule_id: 100, done: true, unfinished: true, log_id: 1 },
-                                        { pet_id: 2, name: "Salt", schedule_id: 102, done: true, unfinished: false, log_id: 2 },
-                                    ],
-                                }
-                              : meal,
-                      ),
-                  }
-                : line,
-        );
-        const sheet: Sheet = {
-            ...makeSheet(lines),
-            leftover_reminders: [
-                { id: 9, at: "2026-11-28T12:30:00+01:00", title: "Donner le reste", pet_names: ["Pepper"], is_done: false },
-            ],
-        };
-        const [first] = unfinishedMeals(sheet);
-        expect(first.label).toBe("Pepper");
-        expect(first.reminder?.id).toBe(9);
-    });
-
     it("calcule quoi sortir comme la fenêtre « Calculer », avec ce qui est déjà ouvert", () => {
         const foods = [
             { id: 2, name: "Pâtée", brand: null, type: "patee" as const, key: "patee", packages: { label: "boîte" as const, sizes: [800] } },
@@ -184,7 +149,7 @@ describe("page Aujourd'hui", () => {
         api.getFoods.mockResolvedValue([]);
         api.stock.mockResolvedValue([]);
         api.list.mockResolvedValue([]);
-        api.events.mockResolvedValue([]);
+        api.events.mockResolvedValue({ appointments: [], weights: [] });
     });
 
     const mount = () =>
@@ -210,11 +175,60 @@ describe("page Aujourd'hui", () => {
         expect(screen.getByTestId("today-meals-next-value")).toHaveTextContent("0/4");
         expect(screen.getByTestId("today-unchecked")).toHaveTextContent("6 repas du matin pas encore cochés");
         expect(screen.getByTestId("today-unchecked")).toHaveAttribute("href", "/");
-        expect(screen.getByTestId("today-not-taken")).toHaveTextContent("Pablo n'a pas pris Cortivet");
+        expect(screen.getByTestId("today-not-taken")).toHaveTextContent("Pablo n'a pas pris Cortivet au repas du matin");
+        expect(screen.getByTestId("today-not-taken")).toHaveAttribute("href", "/sante");
+        expect(screen.getByTestId("today-not-taken")).toContainElement(screen.getByTestId("missed-care"));
         expect(screen.getByTestId("today-yesterday-meals")).toHaveTextContent("0/11");
         expect(screen.getByTestId("today-yesterday")).toHaveTextContent("Repas donnés");
         expect(screen.getByTestId("today-takeout-croquettes")).toHaveAttribute("href", "/feuille?calculer=evening");
         expect(screen.getByTestId("today-wall")).toHaveAttribute("href", "/mur");
+    });
+
+    it("lit les rendez-vous santé comme la page Santé : en retard dans « À faire », à venir dans la semaine", async () => {
+        api.getSheet.mockResolvedValue(makeSheet(paperLines()));
+        api.events.mockResolvedValue({
+            appointments: [
+                { id: 1, master_id: null, title: "Vermifuge de Lewis", type: "deworming", start_date: "2026-11-25T09:00:00+01:00", is_full_day: true, is_overdue: true, pet_names: ["Lewis"] },
+                { id: 2, master_id: null, title: "Vétérinaire de Mina", type: "appointment", start_date: "2026-12-01T10:30:00+01:00", is_full_day: false, is_overdue: false, pet_names: ["Mina"] },
+            ],
+            weights: [],
+        });
+        mount();
+        await waitFor(() => expect(screen.getByTestId("today-overdue")).toHaveTextContent("Vermifuge de Lewis"));
+        expect(screen.getByTestId("today-overdue")).toHaveAttribute("href", "/sante");
+        expect(screen.getByTestId("today-week-event")).toHaveTextContent("Vétérinaire de Mina");
+    });
+
+    it("reprend le bloc « pas fini » de la page Santé, avec son rappel", async () => {
+        const lines = paperLines().map((line) =>
+            line.id === IDS.pepperSalt
+                ? {
+                      ...line,
+                      meals: line.meals.map((meal) =>
+                          meal.slot === "morning"
+                              ? {
+                                    ...meal,
+                                    pets: [
+                                        { pet_id: 1, name: "Pepper", schedule_id: 100, done: true, unfinished: true, log_id: 1 },
+                                        { pet_id: 2, name: "Salt", schedule_id: 102, done: true, unfinished: false, log_id: 2 },
+                                    ],
+                                }
+                              : meal,
+                      ),
+                  }
+                : line,
+        );
+        api.getSheet.mockResolvedValue({
+            ...makeSheet(lines),
+            leftover_reminders: [
+                { id: 9, at: "2026-11-28T12:30:00+01:00", title: "Donner le reste de la portion à Pepper", pet_names: ["Pepper"], is_done: false },
+            ],
+        });
+        mount();
+        await waitFor(() => expect(screen.getByTestId("today-unfinished")).toBeInTheDocument());
+        expect(screen.getByTestId("today-unfinished")).toContainElement(screen.getByTestId("unfinished-meals"));
+        expect(screen.getByTestId("today-unfinished")).toHaveTextContent("Pepper");
+        expect(screen.getByTestId("today-unfinished")).toHaveTextContent("rappel");
     });
 
     it("dit que tout est à jour quand le repas en cours est coché", async () => {

@@ -1,15 +1,13 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowClockwise, Monitor, WarningCircle } from "@phosphor-icons/react";
 import { useFoods } from "../../hooks/useFoods";
-import { careService } from "../../services/CareService";
+import { useHealthToday } from "../../hooks/useHealthToday";
 import {
     comfortService,
     type StockEstimate,
 } from "../../services/ComfortService";
-import EventService from "../../services/EventService";
 import { sheetService } from "../../services/SheetService";
-import type { Treatment } from "../../types/care";
 import type { Container, MealSlot, Sheet } from "../../types/sheet";
 import { describeContainers, formatSize } from "../../utils/boxes";
 import {
@@ -21,18 +19,18 @@ import {
     yesterdayOf,
 } from "../../utils/sheet";
 import {
-    type CalendarEvent,
     careProgress,
     currentSlotOf,
     dayProgress,
     nextSlotOf,
-    notTakenCare,
     takeOutFor,
     uncheckedLines,
-    unfinishedMeals,
     weekAhead,
 } from "../../utils/today";
 import { TONE_STYLES } from "../../components/Sheet/TotalsBar";
+import { MissedCareAlert } from "../../components/Care/TodayCare";
+import UnfinishedMeals from "../../components/Care/UnfinishedMeals";
+import { missedCare, unfinishedMeals } from "../../utils/health";
 
 const OF_SLOT: Record<MealSlot, string> = {
     morning: "du matin",
@@ -58,45 +56,14 @@ const namesPreview = (labels: string[], shown = 3): string =>
         ? labels.join(", ")
         : `${labels.slice(0, shown).join(", ")}…`;
 
-interface Loaded {
-    sheet: Sheet;
-    yesterday: Sheet | null;
-    stock: StockEstimate[];
-    treatments: Treatment[];
-    events: CalendarEvent[];
-}
-
-const addDays = (day: string, count: number): string => {
-    const date = new Date(`${day}T12:00:00Z`);
-    date.setUTCDate(date.getUTCDate() + count);
-    return date.toISOString().slice(0, 10);
-};
-
 const settled = <T,>(result: PromiseSettledResult<T>, fallback: T): T =>
     result.status === "fulfilled" ? result.value : fallback;
 
-const load = async (): Promise<Loaded> => {
-    const sheet = await sheetService.getSheet();
-    const [yesterday, stock, treatments, events] = await Promise.allSettled([
-        sheetService.getSheet(yesterdayOf(sheet.date)),
-        comfortService.stock(),
-        careService.list(),
-        new EventService().getEventsForPeriod(
-            sheet.date,
-            addDays(sheet.date, 8),
-        ),
-    ]);
-    return {
-        sheet,
-        yesterday: settled<Sheet | null>(yesterday, null),
-        stock: settled(stock, []),
-        treatments: settled(treatments, []),
-        events: settled(
-            events as PromiseSettledResult<unknown>,
-            [],
-        ) as CalendarEvent[],
-    };
-};
+interface Extras {
+    date: string;
+    yesterday: Sheet | null;
+    stock: StockEstimate[];
+}
 
 const Counter: React.FC<{
     value: string;
@@ -128,33 +95,55 @@ const Counter: React.FC<{
 
 const TodayPage: React.FC = () => {
     const { foods } = useFoods();
-    const [data, setData] = useState<Loaded | null>(null);
-    const [status, setStatus] = useState<"loading" | "ready" | "error">(
-        "loading",
-    );
-
-    const refresh = useCallback(() => {
-        load()
-            .then((loaded) => {
-                setData(loaded);
-                setStatus("ready");
-            })
-            .catch(() =>
-                setStatus((current) =>
-                    current === "ready" ? current : "error",
-                ),
-            );
-    }, []);
+    const today = useHealthToday();
+    const { reload } = today;
+    const [extras, setExtras] = useState<Extras | null>(null);
 
     useEffect(() => {
-        refresh();
+        if (!today.sheet) return undefined;
+        const { date } = today.sheet;
+        let alive = true;
+        Promise.allSettled([
+            sheetService.getSheet(yesterdayOf(date)),
+            comfortService.stock(),
+        ]).then(([yesterday, stock]) => {
+            if (!alive) return;
+            setExtras({
+                date,
+                yesterday: settled<Sheet | null>(yesterday, null),
+                stock: settled(stock, []),
+            });
+        });
+        return () => {
+            alive = false;
+        };
+    }, [today.sheet]);
+
+    useEffect(() => {
         const onVisible = () => {
-            if (document.visibilityState === "visible") refresh();
+            if (document.visibilityState === "visible") reload();
         };
         document.addEventListener("visibilitychange", onVisible);
         return () =>
             document.removeEventListener("visibilitychange", onVisible);
-    }, [refresh]);
+    }, [reload]);
+
+    const data = useMemo(
+        () =>
+            today.sheet && extras
+                ? {
+                      sheet: today.sheet,
+                      yesterday: extras.yesterday,
+                      stock: extras.stock,
+                      treatments: today.treatments,
+                      appointments: today.health.appointments,
+                  }
+                : null,
+        [today.sheet, today.treatments, today.health, extras],
+    );
+    let status: "loading" | "ready" | "error" = "loading";
+    if (today.status === "error" && !today.sheet) status = "error";
+    else if (data) status = "ready";
 
     const view = useMemo(() => {
         if (!data) return null;
@@ -171,12 +160,27 @@ const TodayPage: React.FC = () => {
                     ? slotProgressOf(sheet.lines, next.slot)
                     : null,
             unchecked: uncheckedLines(sheet.lines, slot),
-            notTaken: notTakenCare(sheet),
+            notTaken: missedCare(sheet),
             unfinished: unfinishedMeals(sheet),
             takeOut: next
                 ? takeOutFor(sheet.lines, next.slot, foods, data.stock)
                 : [],
-            week: weekAhead(sheet.date, data.events, data.treatments),
+            week: weekAhead(
+                sheet.date,
+                data.appointments
+                    .filter((appointment) => !appointment.is_overdue)
+                    .map((appointment) => ({
+                        id: appointment.id ?? appointment.title,
+                        title: appointment.title,
+                        type: appointment.type,
+                        start_date: appointment.start_date,
+                        is_done: false,
+                    })),
+                data.treatments,
+            ),
+            overdue: data.appointments.filter(
+                (appointment) => appointment.is_overdue,
+            ),
             yesterday: data.yesterday ? dayProgress(data.yesterday) : null,
             hasMeals: sheet.lines.some((line) => line.is_active),
         };
@@ -216,10 +220,7 @@ const TodayPage: React.FC = () => {
                 </h2>
                 <button
                     type="button"
-                    onClick={() => {
-                        setStatus("loading");
-                        refresh();
-                    }}
+                    onClick={() => reload()}
                     data-testid="today-retry"
                     className="mt-4 inline-flex min-h-[52px] items-center gap-2 rounded-full bg-feuille-sauge px-6 text-lg font-bold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-sauge focus-visible:ring-offset-2"
                 >
@@ -259,7 +260,8 @@ const TodayPage: React.FC = () => {
         const todo =
             view.unchecked.length > 0 ||
             view.notTaken.length > 0 ||
-            view.unfinished.length > 0;
+            view.unfinished.length > 0 ||
+            view.overdue.length > 0;
         body = (
             <div className="px-3 pb-6 pt-2" data-testid="today-body">
                 <div
@@ -311,7 +313,10 @@ const TodayPage: React.FC = () => {
 
                 <div className="flex flex-col lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-4">
                     <div className="contents lg:block">
-                        <section data-testid="today-todo" className="order-1 lg:order-none">
+                        <section
+                            data-testid="today-todo"
+                            className="order-1 lg:order-none"
+                        >
                             <h2 className={heading}>À faire maintenant</h2>
                             {!todo && (
                                 <p
@@ -339,45 +344,46 @@ const TodayPage: React.FC = () => {
                                         )}
                                     </Link>
                                 )}
-                                {view.notTaken.map((item) => (
+                                {view.overdue.map((appointment) => (
                                     <Link
-                                        key={`${item.treatment_id}-${item.meal_slot}`}
+                                        key={`${appointment.id ?? appointment.title}-${appointment.start_date}`}
+                                        to="/sante"
+                                        data-testid="today-overdue"
+                                        className="block rounded-2xl border-2 border-feuille-danger bg-feuille-danger-soft px-3 py-2.5 font-bold text-feuille-danger focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-danger"
+                                    >
+                                        En retard depuis le{" "}
+                                        {formatShortDate(
+                                            appointment.start_date,
+                                        )}{" "}
+                                        · {appointment.title}
+                                    </Link>
+                                ))}
+                                {view.notTaken.length > 0 && (
+                                    <Link
                                         to="/sante"
                                         data-testid="today-not-taken"
-                                        className="block rounded-2xl border-2 border-feuille-mou bg-feuille-mou-soft px-3 py-2.5 font-bold text-feuille-mou focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-mou"
+                                        className="block rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-danger"
                                     >
-                                        {item.pet_name} n'a pas pris{" "}
-                                        {item.medication} (
-                                        {OF_SLOT[item.meal_slot]})
+                                        <MissedCareAlert sheet={data.sheet} />
                                     </Link>
-                                ))}
-                                {view.unfinished.map((item) => (
+                                )}
+                                {view.unfinished.length > 0 && (
                                     <Link
-                                        key={item.key}
-                                        to="/"
+                                        to="/sante"
                                         data-testid="today-unfinished"
-                                        className={card}
+                                        className="block rounded-2xl text-feuille-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-sauge"
                                     >
-                                        <span className="font-bold">
-                                            {item.label}
-                                        </span>{" "}
-                                        <span
-                                            className={`rounded-lg px-1.5 py-0.5 text-base font-bold ${TONE_STYLES[foodTone(item.food_key)]}`}
-                                        >
-                                            {item.food_type.toLowerCase()}
-                                        </span>{" "}
-                                        <span className="text-feuille-muted">
-                                            pas fini {OF_SLOT[item.slot]}
-                                            {item.reminder &&
-                                                ` · reste à donner à ${formatTime(item.reminder.at)}`}
-                                        </span>
+                                        <UnfinishedMeals sheet={data.sheet} />
                                     </Link>
-                                ))}
+                                )}
                             </div>
                         </section>
 
                         {view.yesterday && view.yesterday.meals.total > 0 && (
-                            <section data-testid="today-yesterday" className="order-4 lg:order-none">
+                            <section
+                                data-testid="today-yesterday"
+                                className="order-4 lg:order-none"
+                            >
                                 <h2 className={heading}>Hier</h2>
                                 <Link to="/historique" className={card}>
                                     {view.yesterday.meals.done ===
@@ -409,7 +415,10 @@ const TodayPage: React.FC = () => {
                     </div>
                     <div className="contents lg:block">
                         {next && view.takeOut.length > 0 && (
-                            <section data-testid="today-takeout" className="order-2 lg:order-none">
+                            <section
+                                data-testid="today-takeout"
+                                className="order-2 lg:order-none"
+                            >
                                 <h2 className={heading}>
                                     Quoi sortir pour{" "}
                                     {next.tomorrow
@@ -467,7 +476,10 @@ const TodayPage: React.FC = () => {
                         )}
 
                         {view.week.length > 0 && (
-                            <section data-testid="today-week" className="order-3 lg:order-none">
+                            <section
+                                data-testid="today-week"
+                                className="order-3 lg:order-none"
+                            >
                                 <h2 className={heading}>Cette semaine</h2>
                                 <div className="space-y-2">
                                     {view.week.map((item) => (

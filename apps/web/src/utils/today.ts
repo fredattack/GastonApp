@@ -31,15 +31,6 @@ export interface UncheckedLine {
     label: string;
 }
 
-export interface Unfinished {
-    key: string;
-    label: string;
-    food_type: string;
-    food_key: string;
-    slot: MealSlot;
-    reminder: LeftoverReminder | null;
-}
-
 export interface TakeOut {
     need: FoodNeed;
     plan: OpeningPlan | null;
@@ -122,49 +113,6 @@ export const uncheckedLines = (
             ),
         )
         .map((line) => ({ id: line.id, label: line.label }));
-
-export const notTakenCare = (sheet: Sheet): CareItem[] =>
-    MEAL_SLOTS.flatMap((slot) => sheet.care?.[slot] ?? []).filter(
-        (item) => item.not_taken,
-    );
-
-const reminderFor = (
-    reminders: LeftoverReminder[],
-    names: string[],
-): LeftoverReminder | null =>
-    reminders.find(
-        (reminder) =>
-            !reminder.is_done &&
-            reminder.pet_names.some((name) => names.includes(name)),
-    ) ?? null;
-
-export const unfinishedMeals = (sheet: Sheet): Unfinished[] => {
-    const reminders = sheet.leftover_reminders ?? [];
-    return sortLines(
-        sheet.lines.filter((line) => line.is_active),
-        "manual",
-    ).flatMap((line) =>
-        line.meals
-            .map((meal) => ({
-                meal,
-                names: (meal.pets ?? [])
-                    .filter((pet) => pet.unfinished)
-                    .map((pet) => pet.name),
-            }))
-            .filter(({ names }) => names.length > 0)
-            .map(({ meal, names }) => ({
-                key: `${line.id}-${meal.slot}`,
-                label:
-                    names.length === line.pet_ids.length
-                        ? line.label
-                        : names.join(" & "),
-                food_type: line.food_type,
-                food_key: line.food_key,
-                slot: meal.slot,
-                reminder: reminderFor(reminders, names),
-            })),
-    );
-};
 
 export const takeOutFor = (
     lines: SheetLine[],
