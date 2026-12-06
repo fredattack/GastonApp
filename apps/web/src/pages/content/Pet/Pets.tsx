@@ -11,7 +11,6 @@ import {
     Trash,
     FirstAid,
     BowlFood,
-    CalendarPlus,
     Funnel,
 } from "@phosphor-icons/react";
 import { useNavigate } from "react-router-dom";
@@ -136,16 +135,13 @@ const Pets = () => {
                 label: t("pets.add_treatment"),
                 icon: <FirstAid size={18} />,
                 onClick: () => addTreatment(id),
+                testId: "pet-action-add-treatment",
             },
             {
                 label: t("pets.add_menu"),
                 icon: <BowlFood size={18} />,
                 onClick: () => addMenu(id),
-            },
-            {
-                label: t("pets.add_rendezvous"),
-                icon: <CalendarPlus size={18} />,
-                onClick: () => addRendezvous(id),
+                testId: "pet-action-add-menu",
             },
         ];
     };
@@ -215,15 +211,11 @@ const Pets = () => {
     };
 
     const addTreatment = (id: number | string) => {
-        // TODO: implement
+        navigate(`/content/pets/${id}?onglet=soins&ajout=traitement`);
     };
 
     const addMenu = (id: number | string) => {
-        // TODO: implement
-    };
-
-    const addRendezvous = (id: number | string) => {
-        // TODO: implement
+        navigate(`/content/pets/${id}?onglet=alimentation`);
     };
 
     const petCount = filteredData.length;

@@ -14,6 +14,7 @@ import { useToast } from "../../../providers/ToastProvider";
 import PetForm from "../../../components/Pets/form/PetForm";
 import PetMenuTab from "../../../components/Pets/PetMenuTab";
 import PetGalleryTab from "../../../components/Pets/PetGalleryTab";
+import PetCareTab from "../../../components/Pets/PetCareTab";
 import PetProfilePhoto from "../../../components/Pets/PetProfilePhoto";
 import { usePets } from "../../../contexts/PetsContext";
 import { modelService } from "../../../services";
@@ -56,8 +57,10 @@ const ThePetFormPage = ({ pet }: { pet?: Pet }) => {
         breed: "",
     });
 
+    const openTreatmentEditor = searchParams.get("ajout") === "traitement";
+
     const [activeTab, setActiveTab] = useState(
-        ({ alimentation: "fooding", galeries: "galleries" } as Record<string, string>)[searchParams.get("onglet") ?? ""] ?? "infos",
+        ({ alimentation: "fooding", galeries: "galleries", soins: "cares" } as Record<string, string>)[searchParams.get("onglet") ?? ""] ?? "infos",
     );
 
     useEffect(() => {
@@ -115,13 +118,6 @@ const ThePetFormPage = ({ pet }: { pet?: Pet }) => {
                         onSubmit={handleSubmit}
                         submitable
                     />
-                );
-            case "cares":
-                return (
-                    <div className="py-12 text-center text-feuille-muted">
-                        <FirstAid size={40} className="mx-auto mb-3 text-feuille-muted" />
-                        <p className="text-sm">{t("pets.tab_cares")} - Bientôt disponible</p>
-                    </div>
                 );
             case "galleries":
                 return currentPet ? <PetGalleryTab pet={currentPet} onPetChanged={onPetChanged} /> : null;
@@ -198,7 +194,14 @@ const ThePetFormPage = ({ pet }: { pet?: Pet }) => {
                 </div>
             )}
 
-            {id && activeTab === "fooding" ? (
+            {id && activeTab === "cares" ? (
+                currentPet ? (
+                    <PetCareTab
+                        pet={{ id: Number(currentPet.id), name: currentPet.name, species: currentPet.species ?? null }}
+                        openEditorOnMount={openTreatmentEditor}
+                    />
+                ) : null
+            ) : id && activeTab === "fooding" ? (
                 <PetMenuTab
                     petId={Number(id)}
                     petName={formData.name}

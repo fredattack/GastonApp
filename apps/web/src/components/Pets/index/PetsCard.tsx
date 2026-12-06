@@ -100,6 +100,7 @@ const PetDropdown = ({ actions }: { actions: any[] }) => {
                         <button
                             key={index}
                             type="button"
+                            data-testid={action.testId}
                             onClick={() => {
                                 action.onClick();
                                 setOpen(false);
