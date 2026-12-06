@@ -1,15 +1,15 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { PencilSimple } from "@phosphor-icons/react";
 import { useFoods } from "../../hooks/useFoods";
 import { comfortService } from "../../services/ComfortService";
 import { apiErrorMessage } from "../../services/SheetService";
-import type { Food, MealSlot, SheetLine } from "../../types/sheet";
+import type { MealSlot } from "../../types/sheet";
 import {
     describeContainers,
     firstSelection,
     type FoodNeed,
-    needsFor,
-    planOpening,
+    type OpeningRequest,
+    type OpeningRow,
     toggleSlot,
 } from "../../utils/boxes";
 import { foodTone, formatGrams, gramsToText, parseGrams } from "../../utils/sheet";
@@ -19,55 +19,72 @@ import SlotPicker from "./SlotPicker";
 import { TONE_STYLES } from "./TotalsBar";
 
 interface BoxCalculatorProps {
-    lines: SheetLine[];
     slots: MealSlot[];
     initialSlot: MealSlot;
     onClose: () => void;
 }
 
+const DEBOUNCE_MS = 150;
+
 const amount = (need: FoodNeed): string =>
     need.unit === "g" ? formatGrams(need.quantity) : `${need.quantity}\u00a0${need.unit}`;
 
-const BoxCalculator: React.FC<BoxCalculatorProps> = ({ lines, slots, initialSlot, onClose }) => {
-    const { foods, setPackages } = useFoods();
+const BoxCalculator: React.FC<BoxCalculatorProps> = ({ slots, initialSlot, onClose }) => {
+    const { setPackages } = useFoods();
     const [selected, setSelected] = useState<MealSlot[]>(() => firstSelection(initialSlot));
     const [opened, setOpened] = useState<Record<string, string>>({});
     const [typed, setTyped] = useState<Set<string>>(new Set());
     const [drafts, setDrafts] = useState<Record<string, PackagesDraft>>({});
+    const [served, setServed] = useState<OpeningRow[] | null>(null);
+    const [planError, setPlanError] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const asked = useRef(0);
+
+    const request = useMemo<OpeningRequest>(() => {
+        const packages = Object.entries(drafts)
+            .map(([key, draft]) => ({ key, packages: packagesOf(draft) }))
+            .filter((item) => item.packages !== null)
+            .map(({ key, packages }) => ({ key, ...packages! }));
+        return {
+            slots: selected,
+            opened: Object.entries(opened).map(([key, text]) => ({ key, quantity: parseGrams(text) ?? 0 })),
+            packages,
+        };
+    }, [selected, opened, drafts]);
 
     useEffect(() => {
-        let alive = true;
-        comfortService
-            .stock()
-            .then((stock) => {
-                if (!alive) return;
-                const known: Record<string, string> = {};
-                stock.forEach((item) => {
-                    if (item.opened) known[item.key] = gramsToText(item.opened.quantity);
+        const ticket = asked.current + 1;
+        asked.current = ticket;
+        const timer = window.setTimeout(() => {
+            comfortService
+                .openingPlan(request)
+                .then((rows) => {
+                    if (asked.current !== ticket) return;
+                    setServed(rows);
+                    setPlanError(null);
+                    setOpened((current) => {
+                        const known: Record<string, string> = {};
+                        rows.forEach((row) => {
+                            if (row.opened && !(row.key in current)) known[row.key] = gramsToText(row.opened);
+                        });
+                        return Object.keys(known).length > 0 ? { ...known, ...current } : current;
+                    });
+                })
+                .catch((problem) => {
+                    if (asked.current !== ticket) return;
+                    setPlanError(apiErrorMessage(problem, "Impossible de calculer pour l'instant. Réessayez quand le réseau revient."));
                 });
-                setOpened((current) => ({ ...known, ...current }));
-            })
-            .catch(() => undefined);
-        return () => {
-            alive = false;
-        };
-    }, []);
+        }, DEBOUNCE_MS);
+        return () => window.clearTimeout(timer);
+    }, [request]);
 
-    const needs = useMemo(() => needsFor(lines, selected), [lines, selected]);
     const several = selected.length > 1;
     const meal = several ? "ces repas" : "ce repas";
-    const foodOf = (need: FoodNeed): Food | undefined =>
-        foods.find((food) => food.key === need.food_key);
 
-    const rows = needs.map((need) => {
-        const food = foodOf(need);
+    const rows = (served ?? []).map((need) => {
         const draft = drafts[need.key];
-        const packages = draft ? packagesOf(draft) : (food?.packages ?? null);
-        const openedGrams = parseGrams(opened[need.key] ?? "") ?? 0;
-        const plan = need.unit === "g" ? planOpening(need.quantity, openedGrams, packages?.sizes ?? []) : null;
-        return { need, food, draft, packages, plan };
+        return { need, draft, packages: need.packages, plan: need.plan };
     });
 
     const typeOpened = (key: string, text: string) => {
@@ -82,8 +99,8 @@ const BoxCalculator: React.FC<BoxCalculatorProps> = ({ lines, slots, initialSlot
         try {
             await Promise.all(
                 rows
-                    .filter((row) => row.draft && row.food?.id && row.packages)
-                    .map((row) => setPackages(row.food!.id as number, row.packages)),
+                    .filter((row) => row.draft && row.need.food_id && packagesOf(row.draft))
+                    .map((row) => setPackages(row.need.food_id as number, packagesOf(row.draft!))),
             );
             const leftovers = rows
                 .filter((row) => row.plan && (row.packages || typed.has(row.need.key)))
@@ -106,15 +123,27 @@ const BoxCalculator: React.FC<BoxCalculatorProps> = ({ lines, slots, initialSlot
                     onAll={() => setSelected((current) => (slots.length > 0 ? slots : current))}
                 />
 
-                {rows.length === 0 && (
+                {served === null && !planError && (
+                    <p className="text-base text-feuille-muted" data-testid="box-loading" aria-busy="true">
+                        Calcul en cours…
+                    </p>
+                )}
+
+                {planError && (
+                    <p role="alert" className="text-base font-semibold text-feuille-danger" data-testid="box-plan-error">
+                        {planError}
+                    </p>
+                )}
+
+                {served !== null && rows.length === 0 && (
                     <p className="text-base text-feuille-muted" data-testid="box-empty">
                         Rien à servir pour {meal}.
                     </p>
                 )}
 
-                {rows.map(({ need, food, draft, packages, plan }) => {
+                {rows.map(({ need, draft, packages, plan }) => {
                     const tone = foodTone(need.food_key);
-                    const canPack = !!food?.id;
+                    const canPack = !!need.food_id;
                     return (
                         <section
                             key={need.key}
@@ -176,7 +205,7 @@ const BoxCalculator: React.FC<BoxCalculatorProps> = ({ lines, slots, initialSlot
                                         <button
                                             type="button"
                                             data-testid={`box-pack-${need.key}`}
-                                            onClick={() => setDrafts((current) => ({ ...current, [need.key]: draftOf(food?.packages) }))}
+                                            onClick={() => setDrafts((current) => ({ ...current, [need.key]: draftOf(need.packages) }))}
                                             className="mt-1 flex min-h-[44px] items-center gap-1.5 rounded-full px-1 text-base font-semibold text-feuille-sauge focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-sauge"
                                         >
                                             <PencilSimple size={18} aria-hidden="true" />

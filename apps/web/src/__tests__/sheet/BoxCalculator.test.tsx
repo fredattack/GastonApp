@@ -5,9 +5,10 @@ import TotalsBar from "../../components/Sheet/TotalsBar";
 import type { Food } from "../../types/sheet";
 import { commitFoods, forgetFoods } from "../../utils/foodStore";
 import { makeLine } from "./fixtures";
+import { openingServer } from "./openingServer";
 
 const sheetApi = vi.hoisted(() => ({ getFoods: vi.fn(), addFood: vi.fn(), setFoodPackages: vi.fn() }));
-const comfortApi = vi.hoisted(() => ({ stock: vi.fn(), setOpened: vi.fn() }));
+const comfortApi = vi.hoisted(() => ({ stock: vi.fn(), setOpened: vi.fn(), openingPlan: vi.fn() }));
 
 vi.mock("../../services/SheetService", () => ({
     sheetService: sheetApi,
@@ -28,10 +29,21 @@ const lines = [
     makeLine({ pets: [5], label: "Lapin", slots: ["morning"], grams: 2, food: "Foin", extra: { unit: "poignée" } }),
 ];
 
-const open = (slot: "morning" | "evening" = "morning") =>
-    render(<BoxCalculator lines={lines} slots={["morning", "evening"]} initialSlot={slot} onClose={vi.fn()} />);
+const serve = (served: typeof lines, stored: Record<string, number> = {}) =>
+    comfortApi.openingPlan.mockImplementation(openingServer(served, catalog, stored));
+
+const open = async (slot: "morning" | "evening" = "morning") => {
+    render(<BoxCalculator slots={["morning", "evening"]} initialSlot={slot} onClose={vi.fn()} />);
+    await screen.findByTestId("box-save");
+};
 
 const result = (key: string) => screen.getByTestId(`box-result-${key}`);
+
+const shows = (testId: string, text: string) =>
+    waitFor(() => expect(screen.getByTestId(testId).textContent).toContain(text));
+
+const reads = (testId: string, text: string) =>
+    waitFor(() => expect(screen.getByTestId(testId).textContent).toBe(text));
 
 beforeEach(() => {
     localStorage.clear();
@@ -41,6 +53,8 @@ beforeEach(() => {
     sheetApi.setFoodPackages.mockReset();
     comfortApi.stock.mockResolvedValue([]);
     comfortApi.setOpened.mockReset().mockResolvedValue([]);
+    comfortApi.openingPlan.mockReset();
+    serve(lines);
 });
 
 describe("la ligne des totaux", () => {
@@ -58,40 +72,51 @@ describe("la ligne des totaux", () => {
 });
 
 describe("quoi sortir pour ce repas", () => {
-    it("l'exemple de Fred : 2 boîtes, restera 50 g ; 2 boudins, restera 850 g", () => {
-        open();
+    it("demande le calcul au serveur pour le repas affiché", async () => {
+        await open("evening");
+        expect(comfortApi.openingPlan).toHaveBeenCalledWith(expect.objectContaining({ slots: ["evening"] }));
+    });
+
+    it("l'exemple de Fred : 2 boîtes, restera 50 g ; 2 boudins, restera 850 g", async () => {
+        await open();
         fireEvent.change(screen.getByTestId("box-opened-patee"), { target: { value: "600" } });
         fireEvent.change(screen.getByTestId("box-opened-croquettes"), { target: { value: "300" } });
 
-        expect(screen.getByTestId("box-need-patee").textContent).toBe("2150\u00a0g");
-        expect(result("patee").textContent).toContain("Sortir 2\u00a0boîtes de 800\u00a0g");
-        expect(result("patee").textContent).toContain("Restera 50\u00a0g après le repas");
-        expect(result("croquettes").textContent).toContain("Sortir 2\u00a0boudins de 1\u00a0kg");
-        expect(result("croquettes").textContent).toContain("Restera 850\u00a0g après le repas");
+        await reads("box-need-patee", "2150\u00a0g");
+        await shows("box-result-patee", "Sortir 2\u00a0boîtes de 800\u00a0g");
+        await shows("box-result-patee", "Restera 50\u00a0g après le repas");
+        await shows("box-result-croquettes", "Sortir 2\u00a0boudins de 1\u00a0kg");
+        await shows("box-result-croquettes", "Restera 850\u00a0g après le repas");
+        expect(comfortApi.openingPlan).toHaveBeenLastCalledWith(
+            expect.objectContaining({
+                opened: expect.arrayContaining([
+                    { key: "patee", quantity: 600 },
+                    { key: "croquettes", quantity: 300 },
+                ]),
+            }),
+        );
     });
 
-    it("part du repas de l'onglet affiché, et la journée donne le total du jour", () => {
-        open("evening");
+    it("part du repas de l'onglet affiché, et la journée donne le total du jour", async () => {
+        await open("evening");
         expect(screen.queryByTestId("box-food-foin|poignée")).toBeNull();
         expect(screen.getByTestId("box-need-thon").textContent).toBe("120\u00a0g");
 
         fireEvent.click(screen.getByTestId("box-scope-day"));
-        expect(screen.getByTestId("box-need-patee").textContent).toBe("4300\u00a0g");
+        await reads("box-need-patee", "4300\u00a0g");
         expect(screen.getByTestId("box-need-thon").textContent).toBe("120\u00a0g");
     });
 
-    it("une ligne qui n'est pas en grammes est montrée sans calcul", () => {
-        open();
+    it("une ligne qui n'est pas en grammes est montrée sans calcul", async () => {
+        await open();
         const row = screen.getByTestId("box-food-foin|poignée");
         expect(within(row).getByTestId("box-no-calc-foin|poignée").textContent).toContain("poignée");
         expect(within(row).queryByTestId("box-opened-foin|poignée")).toBeNull();
     });
 
     it("préremplit le reste ouvert gardé par le foyer", async () => {
-        comfortApi.stock.mockResolvedValue([
-            { key: "patee", food_type: "Pâtée", daily: 0, measured: null, measured_on: null, remaining: null, days_left: null, opened: { quantity: 600, on: "", by: "Alex" } },
-        ]);
-        open();
+        serve(lines, { patee: 600 });
+        await open();
         await waitFor(() => expect((screen.getByTestId("box-opened-patee") as HTMLInputElement).value).toBe("600"));
         expect(result("patee").textContent).toContain("2\u00a0boîtes");
     });
@@ -99,14 +124,14 @@ describe("quoi sortir pour ce repas", () => {
     it("sans conditionnement, les grammes à prendre ; la taille saisie calcule aussitôt et est gardée", async () => {
         sheetApi.setFoodPackages.mockImplementation(async (id: number, packages: Food["packages"]) => ({ ...catalog[2], id, packages }));
         const onClose = vi.fn();
-        render(<BoxCalculator lines={lines} slots={["morning", "evening"]} initialSlot="evening" onClose={onClose} />);
-        expect(result("thon").textContent).toContain("120\u00a0g à prendre");
+        render(<BoxCalculator slots={["morning", "evening"]} initialSlot="evening" onClose={onClose} />);
+        await shows("box-result-thon", "120\u00a0g à prendre");
 
         fireEvent.click(screen.getByTestId("box-pack-thon"));
         fireEvent.click(screen.getByTestId("box-packages-thon-container-sachet"));
         fireEvent.change(screen.getByTestId("box-packages-thon-size-0"), { target: { value: "85" } });
-        expect(result("thon").textContent).toContain("Sortir 2\u00a0sachets de 85\u00a0g");
-        expect(result("thon").textContent).toContain("Restera 50\u00a0g");
+        await shows("box-result-thon", "Sortir 2\u00a0sachets de 85\u00a0g");
+        await shows("box-result-thon", "Restera 50\u00a0g");
 
         fireEvent.click(screen.getByTestId("box-save"));
         await waitFor(() => expect(onClose).toHaveBeenCalled());
@@ -120,30 +145,37 @@ describe("quoi sortir pour ce repas", () => {
         );
     });
 
-    it("deux tailles : la combinaison au plus petit surplus", () => {
-        open("evening");
+    it("deux tailles : la combinaison au plus petit surplus", async () => {
+        await open("evening");
         fireEvent.click(screen.getByTestId("box-pack-patee"));
         fireEvent.click(screen.getByTestId("box-packages-patee-add-size"));
         fireEvent.change(screen.getByTestId("box-packages-patee-size-0"), { target: { value: "600" } });
         fireEvent.change(screen.getByTestId("box-packages-patee-size-1"), { target: { value: "800" } });
         fireEvent.change(screen.getByTestId("box-opened-patee"), { target: { value: "1000" } });
-        expect(result("patee").textContent).toContain("Sortir 2\u00a0boîtes de 600\u00a0g");
+        await shows("box-result-patee", "Sortir 2\u00a0boîtes de 600\u00a0g");
     });
 
-    it("le reste suffit : rien à ouvrir", () => {
-        open();
+    it("le reste suffit : rien à ouvrir", async () => {
+        await open();
         fireEvent.change(screen.getByTestId("box-opened-croquettes"), { target: { value: "1500" } });
-        expect(result("croquettes").textContent).toContain("Rien à ouvrir");
-        expect(result("croquettes").textContent).toContain("Restera 50\u00a0g");
+        await shows("box-result-croquettes", "Rien à ouvrir");
+        await shows("box-result-croquettes", "Restera 50\u00a0g");
     });
 
     it("dit quand l'enregistrement échoue et reste ouverte", async () => {
         comfortApi.setOpened.mockRejectedValue(new Error("Network Error"));
         const onClose = vi.fn();
-        render(<BoxCalculator lines={lines} slots={["morning"]} initialSlot="morning" onClose={onClose} />);
-        fireEvent.click(screen.getByTestId("box-save"));
+        render(<BoxCalculator slots={["morning"]} initialSlot="morning" onClose={onClose} />);
+        fireEvent.click(await screen.findByTestId("box-save"));
         await screen.findByTestId("box-error");
         expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it("dit quand le calcul est impossible", async () => {
+        comfortApi.openingPlan.mockRejectedValue(new Error("Network Error"));
+        render(<BoxCalculator slots={["morning"]} initialSlot="morning" onClose={vi.fn()} />);
+        await screen.findByTestId("box-plan-error");
+        expect(screen.queryByTestId("box-save")).toBeNull();
     });
 });
 
@@ -155,8 +187,11 @@ describe("quoi sortir pour plusieurs repas (D-84)", () => {
         makeLine({ pets: [4], label: "Athos", slots: ["morning", "evening"], grams: 400, food: "Croquettes" }),
         makeLine({ pets: [5], label: "Porthos", slots: ["evening"], grams: 500, food: "Croquettes" }),
     ];
-    const openDay = (slot: "morning" | "noon" | "evening") =>
-        render(<BoxCalculator lines={day} slots={["morning", "noon", "evening"]} initialSlot={slot} onClose={vi.fn()} />);
+    const openDay = async (slot: "morning" | "noon" | "evening") => {
+        serve(day);
+        render(<BoxCalculator slots={["morning", "noon", "evening"]} initialSlot={slot} onClose={vi.fn()} />);
+        await screen.findByTestId("box-save");
+    };
     const fill = () => fireEvent.change(screen.getByTestId("box-opened-patee"), { target: { value: "100" } });
     const chip = (slot: string) => screen.getByTestId(`box-scope-${slot}`);
 
@@ -166,26 +201,26 @@ describe("quoi sortir pour plusieurs repas (D-84)", () => {
         { start: "evening", add: [], title: "ce repas", patee: ["500", "1\u00a0boîte de 800", "400\u00a0g après le repas"], croquettes: ["900", "1\u00a0boudin de 1\u00a0kg", "100\u00a0g après le repas"] },
         { start: "morning", add: ["evening"], title: "ces repas", patee: ["1200", "2\u00a0boîtes de 800", "500\u00a0g après ces repas"], croquettes: ["1300", "2\u00a0boudins de 1\u00a0kg", "700\u00a0g après ces repas"] },
         { start: "noon", add: ["morning", "evening"], title: "ces repas", patee: ["1500", "2\u00a0boîtes de 800", "200\u00a0g après ces repas"], croquettes: ["1300", "2\u00a0boudins de 1\u00a0kg", "700\u00a0g après ces repas"] },
-    ] as const)("$start + $add : besoin et à sortir justes", ({ start, add, title, patee, croquettes }) => {
-        openDay(start);
+    ] as const)("$start + $add : besoin et à sortir justes", async ({ start, add, title, patee, croquettes }) => {
+        await openDay(start);
         add.forEach((slot) => fireEvent.click(chip(slot)));
         fill();
 
         expect(screen.getByTestId("box-calculator").textContent).toContain(`Quoi sortir pour ${title} ?`);
-        expect(screen.getByTestId("box-need-patee").textContent).toBe(`${patee[0]}\u00a0g`);
-        expect(result("patee").textContent).toContain(`Sortir ${patee[1]}`);
-        expect(result("patee").textContent).toContain(`Restera ${patee[2]}`);
+        await reads("box-need-patee", `${patee[0]}\u00a0g`);
+        await shows("box-result-patee", `Sortir ${patee[1]}`);
+        await shows("box-result-patee", `Restera ${patee[2]}`);
         if (croquettes) {
-            expect(screen.getByTestId("box-need-croquettes").textContent).toBe(`${croquettes[0]}\u00a0g`);
-            expect(result("croquettes").textContent).toContain(`Sortir ${croquettes[1]}`);
-            expect(result("croquettes").textContent).toContain(`Restera ${croquettes[2]}`);
+            await reads("box-need-croquettes", `${croquettes[0]}\u00a0g`);
+            await shows("box-result-croquettes", `Sortir ${croquettes[1]}`);
+            await shows("box-result-croquettes", `Restera ${croquettes[2]}`);
         } else {
             expect(screen.queryByTestId("box-food-croquettes")).toBeNull();
         }
     });
 
-    it("à l'ouverture, seul le repas affiché est allumé ; « Toute la journée » allume les trois", () => {
-        openDay("noon");
+    it("à l'ouverture, seul le repas affiché est allumé ; « Toute la journée » allume les trois", async () => {
+        await openDay("noon");
         expect(chip("morning").getAttribute("aria-checked")).toBe("false");
         expect(chip("noon").getAttribute("aria-checked")).toBe("true");
         expect(chip("evening").getAttribute("aria-checked")).toBe("false");
@@ -193,28 +228,32 @@ describe("quoi sortir pour plusieurs repas (D-84)", () => {
 
         fireEvent.click(chip("day"));
         ["morning", "noon", "evening", "day"].forEach((slot) => expect(chip(slot).getAttribute("aria-checked")).toBe("true"));
-        expect(screen.getByTestId("box-need-patee").textContent).toBe("1500\u00a0g");
-        expect(screen.getByTestId("box-need-croquettes").textContent).toBe("1300\u00a0g");
+        await reads("box-need-patee", "1500\u00a0g");
+        await reads("box-need-croquettes", "1300\u00a0g");
     });
 
-    it("le dernier repas allumé ne s'éteint pas ; un repas se rallume et s'éteint seul", () => {
-        openDay("morning");
+    it("le dernier repas allumé ne s'éteint pas ; un repas se rallume et s'éteint seul", async () => {
+        await openDay("morning");
         fireEvent.click(chip("morning"));
         expect(chip("morning").getAttribute("aria-checked")).toBe("true");
-        expect(screen.getByTestId("box-need-patee").textContent).toBe("700\u00a0g");
+        await reads("box-need-patee", "700\u00a0g");
 
         fireEvent.click(chip("evening"));
         fireEvent.click(chip("morning"));
         expect(chip("morning").getAttribute("aria-checked")).toBe("false");
-        expect(screen.getByTestId("box-need-patee").textContent).toBe("500\u00a0g");
+        await reads("box-need-patee", "500\u00a0g");
         expect(screen.getByTestId("box-calculator").textContent).toContain("Quoi sortir pour ce repas ?");
     });
 
     it("garde le reste calculé sur la somme des repas choisis", async () => {
         const onClose = vi.fn();
-        render(<BoxCalculator lines={day} slots={["morning", "noon", "evening"]} initialSlot="morning" onClose={onClose} />);
+        serve(day);
+        render(<BoxCalculator slots={["morning", "noon", "evening"]} initialSlot="morning" onClose={onClose} />);
+        await screen.findByTestId("box-save");
         fireEvent.click(chip("evening"));
         fill();
+        await shows("box-result-patee", "Restera 500\u00a0g");
+        await shows("box-result-croquettes", "Restera 700\u00a0g");
         fireEvent.click(screen.getByTestId("box-save"));
         await waitFor(() => expect(onClose).toHaveBeenCalled());
         expect(comfortApi.setOpened).toHaveBeenCalledWith(

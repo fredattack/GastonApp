@@ -1,18 +1,12 @@
 import type { CareItem, Treatment } from "../types/care";
 import type {
-    Food,
     LeftoverReminder,
     MealSlot,
     Sheet,
     SheetLine,
 } from "../types/sheet";
 import type { StockEstimate } from "../services/ComfortService";
-import {
-    type FoodNeed,
-    needsFor,
-    type OpeningPlan,
-    planOpening,
-} from "./boxes";
+import type { FoodNeed, OpeningPlan, OpeningRow } from "./boxes";
 import {
     defaultSlotOf,
     MEAL_SLOTS,
@@ -115,30 +109,21 @@ export const uncheckedLines = (
         .map((line) => ({ id: line.id, label: line.label }));
 
 export const takeOutFor = (
-    lines: SheetLine[],
-    slot: MealSlot,
-    foods: Food[],
+    rows: OpeningRow[],
     stock: StockEstimate[],
 ): TakeOut[] =>
-    needsFor(lines, [slot]).map((need) => {
-        const food = foods.find((item) => item.key === need.food_key);
-        const estimate = stock.find((item) => item.key === need.key);
-        const sizes = food?.packages?.sizes ?? [];
-        const plan =
-            need.unit === "g" && sizes.length > 0
-                ? planOpening(
-                      need.quantity,
-                      estimate?.opened?.quantity ?? 0,
-                      sizes,
-                  )
-                : null;
-        return {
-            need,
-            plan,
-            container: food?.packages?.label ?? null,
-            daysLeft: estimate?.days_left ?? null,
-        };
-    });
+    rows.map((row) => ({
+        need: {
+            key: row.key,
+            food_key: row.food_key,
+            food_type: row.food_type,
+            unit: row.unit,
+            quantity: row.quantity,
+        },
+        plan: row.unit === "g" && (row.packages?.sizes.length ?? 0) > 0 ? row.plan : null,
+        container: row.packages?.label ?? null,
+        daysLeft: stock.find((item) => item.key === row.key)?.days_left ?? null,
+    }));
 
 const addDays = (day: string, count: number): string => {
     const date = new Date(`${day}T12:00:00Z`);

@@ -705,7 +705,6 @@ const SheetPage: React.FC = () => {
             )}
             {dialog?.kind === "boxes" && (
                 <BoxCalculator
-                    lines={lines}
                     slots={slots}
                     initialSlot={activeSlot}
                     onClose={closeDialog}

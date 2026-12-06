@@ -6,6 +6,7 @@ import {
     FirstAid,
     Sparkle,
 } from "@phosphor-icons/react";
+import { openingPlanIn } from "../AssistantOpeningPlan";
 import { proposalIn } from "../../../services/LeftoverService";
 import CommandBarInput from "./CommandBarInput";
 import CommandBarResults, { QuickAction } from "./CommandBarResults";
@@ -182,7 +183,8 @@ const CommandBar: React.FC<CommandBarProps> = ({
 
             if (
                 (response.status === "executed" || !response.status) &&
-                !proposalIn(response.result)
+                !proposalIn(response.result) &&
+                !openingPlanIn(response)
             ) {
                 setSuccessMessage(
                     response.conversationResponse ||

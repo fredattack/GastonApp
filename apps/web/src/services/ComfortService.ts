@@ -1,6 +1,7 @@
 import type { CareBySlot, CareDose } from "../types/care";
 import axiosClient from "../providers/apiClientProvider/axiosClient";
 import type { SheetLine, SheetTotals } from "../types/sheet";
+import type { OpeningRequest, OpeningRow } from "../utils/boxes";
 
 export interface SitterLink {
     id: number;
@@ -82,6 +83,9 @@ export const comfortService = {
     },
     async stock(): Promise<StockEstimate[]> {
         return (await axiosClient.get<{ stock: StockEstimate[] }>("/feeding/stock")).data.stock;
+    },
+    async openingPlan(request: OpeningRequest): Promise<OpeningRow[]> {
+        return (await axiosClient.post<{ foods: OpeningRow[] }>("/feeding/opening-plan", request)).data.foods;
     },
     async setOpened(opened: { food_type: string; quantity: number }[]): Promise<StockEstimate[]> {
         return (await axiosClient.put<{ stock: StockEstimate[] }>("/feeding/stock/opened", { opened })).data.stock;

@@ -15,11 +15,13 @@ import {
     weekAhead,
 } from "../../utils/today";
 import { IDS, makeSheet, paperLines } from "../sheet/fixtures";
+import { openingServer } from "../sheet/openingServer";
 
 const api = vi.hoisted(() => ({
     getSheet: vi.fn(),
     getFoods: vi.fn(),
     stock: vi.fn(),
+    openingPlan: vi.fn(),
     list: vi.fn(),
     events: vi.fn(),
 }));
@@ -27,7 +29,7 @@ const api = vi.hoisted(() => ({
 vi.mock("../../services/SheetService", () => ({
     sheetService: { getSheet: api.getSheet, getFoods: api.getFoods },
 }));
-vi.mock("../../services/ComfortService", () => ({ comfortService: { stock: api.stock } }));
+vi.mock("../../services/ComfortService", () => ({ comfortService: { stock: api.stock, openingPlan: api.openingPlan } }));
 vi.mock("../../services/CareService", () => ({ careService: { list: api.list } }));
 vi.mock("../../services/HealthService", () => ({ healthService: { get: api.events } }));
 
@@ -107,17 +109,18 @@ describe("calculs de la page Aujourd'hui", () => {
         expect(dayProgress(sheet)).toEqual({ meals: { done: 11, total: 11 }, care: { done: 1, total: 3 } });
     });
 
-    it("calcule quoi sortir comme la fenêtre « Calculer », avec ce qui est déjà ouvert", () => {
+    it("dit quoi sortir comme la fenêtre « Calculer », à partir du calcul du serveur", async () => {
         const foods = [
             { id: 2, name: "Pâtée", brand: null, type: "patee" as const, key: "patee", packages: { label: "boîte" as const, sizes: [800] } },
         ];
         const stock = [
             { key: "patee", food_type: "Pâtée", daily: 600, measured: null, measured_on: null, remaining: null, days_left: 9, opened: { quantity: 50, on: "2026-11-28", by: "Camille" } },
         ];
-        const patee = takeOutFor(paperLines(), "evening", foods, stock).find((item) => item.need.food_key === "patee")!;
+        const server = openingServer(paperLines(), foods, { patee: 50 });
+        const patee = takeOutFor(await server({ slots: ["evening"] }), stock).find((item) => item.need.food_key === "patee")!;
         expect(patee.need.quantity).toBe(220);
         expect(patee.plan?.leftover).toBe(630);
-        const morning = takeOutFor(paperLines(), "morning", foods, stock).find((item) => item.need.food_key === "patee")!;
+        const morning = takeOutFor(await server({ slots: ["morning"] }), stock).find((item) => item.need.food_key === "patee")!;
         expect(morning.plan?.count).toBe(1);
         expect(morning.plan?.leftover).toBe(470);
         expect(morning.daysLeft).toBe(9);
@@ -148,6 +151,7 @@ describe("page Aujourd'hui", () => {
         Object.values(api).forEach((mock) => mock.mockReset());
         api.getFoods.mockResolvedValue([]);
         api.stock.mockResolvedValue([]);
+        api.openingPlan.mockImplementation(openingServer(paperLines(), []));
         api.list.mockResolvedValue([]);
         api.events.mockResolvedValue({ appointments: [], weights: [] });
     });

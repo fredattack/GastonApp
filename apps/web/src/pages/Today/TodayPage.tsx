@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowClockwise, Monitor, WarningCircle } from "@phosphor-icons/react";
-import { useFoods } from "../../hooks/useFoods";
 import { useHealthToday } from "../../hooks/useHealthToday";
 import {
     comfortService,
@@ -9,7 +8,7 @@ import {
 } from "../../services/ComfortService";
 import { sheetService } from "../../services/SheetService";
 import type { Container, MealSlot, Sheet } from "../../types/sheet";
-import { describeContainers, formatSize } from "../../utils/boxes";
+import { describeContainers, formatSize, type OpeningRow } from "../../utils/boxes";
 import {
     foodTone,
     formatGrams,
@@ -63,6 +62,7 @@ interface Extras {
     date: string;
     yesterday: Sheet | null;
     stock: StockEstimate[];
+    opening: OpeningRow[];
 }
 
 const Counter: React.FC<{
@@ -94,7 +94,6 @@ const Counter: React.FC<{
 );
 
 const TodayPage: React.FC = () => {
-    const { foods } = useFoods();
     const today = useHealthToday();
     const { reload } = today;
     const [extras, setExtras] = useState<Extras | null>(null);
@@ -102,16 +101,19 @@ const TodayPage: React.FC = () => {
     useEffect(() => {
         if (!today.sheet) return undefined;
         const { date } = today.sheet;
+        const next = nextSlotOf(today.sheet);
         let alive = true;
         Promise.allSettled([
             sheetService.getSheet(yesterdayOf(date)),
             comfortService.stock(),
-        ]).then(([yesterday, stock]) => {
+            next ? comfortService.openingPlan({ slots: [next.slot] }) : Promise.resolve([]),
+        ]).then(([yesterday, stock, opening]) => {
             if (!alive) return;
             setExtras({
                 date,
                 yesterday: settled<Sheet | null>(yesterday, null),
                 stock: settled(stock, []),
+                opening: settled<OpeningRow[]>(opening, []),
             });
         });
         return () => {
@@ -135,6 +137,7 @@ const TodayPage: React.FC = () => {
                       sheet: today.sheet,
                       yesterday: extras.yesterday,
                       stock: extras.stock,
+                      opening: extras.opening,
                       treatments: today.treatments,
                       appointments: today.health.appointments,
                   }
@@ -163,7 +166,7 @@ const TodayPage: React.FC = () => {
             notTaken: missedCare(sheet),
             unfinished: unfinishedMeals(sheet),
             takeOut: next
-                ? takeOutFor(sheet.lines, next.slot, foods, data.stock)
+                ? takeOutFor(data.opening, data.stock)
                 : [],
             week: weekAhead(
                 sheet.date,
@@ -184,7 +187,7 @@ const TodayPage: React.FC = () => {
             yesterday: data.yesterday ? dayProgress(data.yesterday) : null,
             hasMeals: sheet.lines.some((line) => line.is_active),
         };
-    }, [data, foods]);
+    }, [data]);
 
     let body: React.ReactNode;
     if (status === "loading") {

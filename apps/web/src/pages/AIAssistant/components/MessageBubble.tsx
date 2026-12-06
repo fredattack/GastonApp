@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { User, Robot, WarningCircle, Check, X } from "@phosphor-icons/react";
 import { OpenAiService } from "../../../services/OpenAIService";
 import AssistantReminder from "../../../components/AI/AssistantReminder";
+import AssistantOpeningPlan from "../../../components/AI/AssistantOpeningPlan";
 
 interface MessageBubbleProps {
     message: Message;
@@ -84,6 +85,10 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
                         <span className="inline-block w-2 h-4 ml-1 bg-current animate-pulse" />
                     )}
                 </div>
+
+                {!isUser && (
+                    <AssistantOpeningPlan source={confirmedResult ?? metadata?.aiResponse} />
+                )}
 
                 {awaitsConfirmation && (
                     <div className="mt-3" data-testid="ai-confirmation">

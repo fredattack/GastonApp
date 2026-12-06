@@ -12,6 +12,7 @@ import {
     XCircle,
 } from "@phosphor-icons/react";
 import AssistantReminder from "../AssistantReminder";
+import AssistantOpeningPlan from "../AssistantOpeningPlan";
 
 interface CommandBarAIResponseProps {
     response: AIResponse;
@@ -156,6 +157,7 @@ const ExecutedResponse: React.FC<
                         </div>
                     )}
 
+                    <AssistantOpeningPlan source={response} />
                     <AssistantReminder result={response.result} />
 
                     <div className="mt-3 flex items-center gap-2 flex-wrap">
@@ -243,6 +245,8 @@ const ConfirmationResponse: React.FC<
                     <p className="text-sm text-gray-800 dark:text-gray-200 leading-relaxed">
                         {text}
                     </p>
+
+                    <AssistantOpeningPlan source={response} />
 
                     {summaryItems.length > 0 && (
                         <div className="mt-2 space-y-1 p-2 bg-white dark:bg-gray-800 rounded-lg border border-gray-100 dark:border-gray-700">
