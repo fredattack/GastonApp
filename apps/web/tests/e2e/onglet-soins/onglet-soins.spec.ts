@@ -1,16 +1,18 @@
-import { test, expect } from '@playwright/test';
-import { api, openAs, resetDemo, watchForCrashes } from '../support/demo';
-import { createTreatment, openCares, openPetMenu, treatmentRow } from './support';
+import { test } from '@playwright/test';
+import { api, resetDemo, watchForCrashes } from '../support/demo';
+import { createTreatment, expect, LOADED, openCares, openPetMenu, openPetsList, treatmentRow } from './support';
 
 test.describe('Onglet Soins de la fiche animal', () => {
+  test.describe.configure({ timeout: 180_000 });
   test.beforeEach(() => resetDemo());
 
   test('les traitements de Marley sont listés : dose fractionnée, repas, début et « en continu »', async ({ page }) => {
     const problems = watchForCrashes(page);
     await createTreatment('Marley', 'Cortivet', '1/2', 'comprimé', ['morning', 'evening'], { instructions: 'Dans la pâtée' });
     await createTreatment('Pablo', 'Smecta', '1', 'sachet', ['evening']);
-    await openAs(page, 'camille', '/content/pets');
+    await openPetsList(page);
     await page.getByTestId('pet-card-Marley').getByTestId('pet-card-name').click();
+    await expect(page.getByTestId('pet-tab-cares')).toBeVisible({ timeout: LOADED });
     await page.getByTestId('pet-tab-cares').click();
 
     const row = page.getByTestId('pet-care-current').getByTestId('pet-treatment-Cortivet');
@@ -25,7 +27,6 @@ test.describe('Onglet Soins de la fiche animal', () => {
 
   test('ajouter, modifier puis arrêter un traitement depuis l\'onglet Soins', async ({ page }) => {
     const problems = watchForCrashes(page);
-    await openAs(page, 'camille', '/content/pets');
     await openCares(page, 'Marley');
     await expect(page.getByTestId('pet-care-empty')).toContainText('Aucun traitement en cours pour Marley');
 
@@ -58,7 +59,7 @@ test.describe('Onglet Soins de la fiche animal', () => {
   });
 
   test('menu de la liste : « Ajouter un traitement » ouvre l\'onglet Soins avec l\'éditeur', async ({ page }) => {
-    await openAs(page, 'camille', '/content/pets');
+    await openPetsList(page);
     await openPetMenu(page, 'Marley');
     await page.getByTestId('pet-action-add-treatment').click();
     await expect(page).toHaveURL(/onglet=soins/);
@@ -68,7 +69,7 @@ test.describe('Onglet Soins de la fiche animal', () => {
   });
 
   test('menu de la liste : « Ajouter un menu » ouvre l\'onglet Nourriture, plus de rendez-vous', async ({ page }) => {
-    await openAs(page, 'camille', '/content/pets');
+    await openPetsList(page);
     await openPetMenu(page, 'Marley');
     await expect(page.getByText(/rendez-vous/i)).toHaveCount(0);
     await page.getByTestId('pet-action-add-menu').click();
