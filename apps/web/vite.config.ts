@@ -2,14 +2,32 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import path from 'path';
+import { execSync } from 'child_process';
+
+function buildVersion(): string {
+    if (process.env.GASTON_VERSION) return process.env.GASTON_VERSION;
+    if (process.env.GITHUB_SHA) return process.env.GITHUB_SHA.slice(0, 7);
+    try {
+        return execSync('git rev-parse --short HEAD').toString().trim();
+    } catch {
+        return 'inconnue';
+    }
+}
 
 // https://vitejs.dev/config/
 export default defineConfig({
     plugins: [
         react(),
+        {
+            name: 'gaston-version',
+            transformIndexHtml: () => [
+                { tag: 'meta', attrs: { name: 'gaston-version', content: buildVersion() }, injectTo: 'head' },
+            ],
+        },
         // Application installable sur l'écran d'accueil et lisible sans réseau.
         VitePWA({
             registerType: 'autoUpdate',
+            injectRegister: false,
             includeAssets: ['favicon.png', 'logo192.png', 'logo512.png'],
             manifest: {
                 name: 'Gaston, la feuille de nourrissage',
@@ -39,6 +57,8 @@ export default defineConfig({
                 globPatterns: ['**/*.{js,css,html,png,svg,ico,woff2}', 'locales/fr/*.json'],
                 maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
                 cleanupOutdatedCaches: true,
+                skipWaiting: true,
+                clientsClaim: true,
                 runtimeCaching: [
                     {
                         urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/i,

@@ -120,22 +120,30 @@ jobs:
           ENDSSH
 
       - name: Health check
+        env:
+          APP_URL: https://gaston.pet
         run: |
-          echo "🧪 Running health check..."
-          sleep 10
-          response=$(curl -s -o /dev/null -w "%{http_code}" http://${{ secrets.DROPLET_IP }}/health || echo "000")
-          if [ "$response" = "200" ]; then
-            echo "✅ Health check passed!"
-          else
-            echo "⚠️ Health check returned: $response"
-            exit 1
-          fi
+          echo "🧪 Running health check on $APP_URL..."
+          expected="${GITHUB_SHA::7}"
+          for attempt in 1 2 3 4 5 6; do
+            sleep 5
+            health=$(curl -s -o /dev/null -w "%{http_code}" "$APP_URL/health" || echo "000")
+            served=$(curl -s "$APP_URL/" | grep -o 'name="gaston-version" content="[^"]*"' | sed 's/.*content="//;s/"$//' || true)
+            sw_cache=$(curl -s -o /dev/null -D - "$APP_URL/sw.js" | tr -d '\r' | grep -i '^cache-control:' | head -1 || true)
+            echo "Attempt $attempt: health=$health version=$served expected=$expected sw.js $sw_cache"
+            if [ "$health" = "200" ] && [ "$served" = "$expected" ] && echo "$sw_cache" | grep -qi 'no-cache'; then
+              echo "✅ Health check passed!"
+              exit 0
+            fi
+          done
+          echo "⚠️ Health check failed"
+          exit 1
 
       - name: Notify deployment success
         if: success()
         run: |
           echo "✅ Deployment successful!"
-          echo "🌐 Application is live at: http://${{ secrets.DROPLET_IP }}"
+          echo "🌐 Application is live at: https://gaston.pet"
 
       - name: Notify deployment failure
         if: failure()

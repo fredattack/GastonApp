@@ -25,12 +25,18 @@ import store from "./store/index";
 // Auth
 import { AuthProvider } from "./contexts/AuthContext";
 
+import AppUpdateBanner from "./components/AppUpdateBanner";
+import { registerAppUpdates } from "./services/appUpdate";
+
+registerAppUpdates();
+
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
     <React.StrictMode>
         <Suspense>
             <Provider store={store}>
                 <AuthProvider>
                     <RouterProvider router={router} />
+                    <AppUpdateBanner />
                 </AuthProvider>
             </Provider>
         </Suspense>

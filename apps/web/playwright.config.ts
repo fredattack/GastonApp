@@ -40,7 +40,7 @@ export default defineConfig({
   projects: [
     {
       name: 'telephone',
-      testIgnore: ['**/legacy/**', '**/*.captures.spec.ts', '**/*.offline.spec.ts'],
+      testIgnore: ['**/legacy/**', '**/*.captures.spec.ts', '**/*.offline.spec.ts', '**/*.update.spec.ts'],
       use: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true },
     },
     {
