@@ -89,7 +89,6 @@ const Header = () => {
                         </button>
                     )}
 
-                    {/* Center: AI Search trigger */}
                     <div className="flex min-w-0 flex-1 justify-center lg:ml-0 lg:justify-start">
                         <button
                             type="button"

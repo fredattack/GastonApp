@@ -140,7 +140,7 @@ const ThePetFormPage = ({ pet }: { pet?: Pet }) => {
         }
     };
 
-    const title = id ? t("pets.edit_title") : t("pets.create_title");
+    const title = id ? currentPet?.name || t("pets.edit_title") : t("pets.create_title");
 
     return (
         <div className="py-6 pb-24 md:pb-6">

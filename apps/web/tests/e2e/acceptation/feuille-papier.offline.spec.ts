@@ -38,7 +38,6 @@ test.describe('Acceptation : sans réseau', () => {
     expect(meals).toHaveLength(3);
     expect(meals.every((meal) => meal.check?.by === 'Alex' && meal.done === meal.total)).toBe(true);
 
-    // Un repas enregistré par animal et par repas, pas un de plus : 4 animaux servis.
     const history = await api<{ days: Array<{ done: number }> }>('camille', 'GET', '/feeding/sheet/history?days=1');
     expect(history.body.days[0].done).toBe(4);
   });

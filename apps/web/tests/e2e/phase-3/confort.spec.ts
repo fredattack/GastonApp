@@ -165,7 +165,6 @@ test.describe('Phase 3 : confort', () => {
     await expect(dur.getByTestId('stock-estimate')).toContainText('Il reste environ 10 jours');
     await expect(dur.getByTestId('stock-estimate')).toContainText(/environ 12,5\skg, noté aujourd'hui/);
 
-    // L'estimation suit les menus : si Pablo mange moins, les réserves durent plus longtemps.
     const pablo = lineOf(await sheetOf('camille'), 'Pablo');
     await api('camille', 'PUT', '/feeding/menus', { pet_ids: pablo.pet_ids, meal_slots: ['morning', 'evening'], replaces: pablo.schedule_ids, group_quantity: 200 });
     await page.reload();

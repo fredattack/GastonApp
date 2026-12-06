@@ -115,7 +115,6 @@ test.describe('FRP-25 : navigation et écrans existants', () => {
     }
 
     expect(problems.join('\n')).toBe('');
-    // Seules images venues d'ailleurs : les photos d'exemple de la page de démonstration des composants.
     expect(external.filter((url) => !url.startsWith('https://images.unsplash.com/'))).toEqual([]);
   });
 });

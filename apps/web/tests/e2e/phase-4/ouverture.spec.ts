@@ -43,7 +43,6 @@ test.describe('Phase 4 : ouverture', () => {
     await expect(line(page, 'Les poules').getByTestId('line-quantity')).toHaveText('300 g');
     await expect(line(page, 'Les poules').getByTestId('line-note')).toContainText('Grain dans le seau bleu');
 
-    // Les animaux créés avec leur menu existent pour de bon : ils sont dans la liste des animaux.
     await page.getByTestId('nav-plus').click();
     await page.getByTestId('plus-animaux').click();
     for (const name of ['Filou', 'Mistigri', 'Les poules']) await expect(page.getByText(name).first()).toBeVisible();

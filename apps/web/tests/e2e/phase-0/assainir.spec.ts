@@ -92,7 +92,6 @@ test.describe('Phase 0 : assainir', () => {
     for (const id of ['plus-animaux', 'plus-foyer', 'plus-mur', 'plus-vacances', 'plus-historique', 'plus-reserves', 'plus-repas-par-animal', 'plus-compte', 'plus-profil', 'plus-demonstration']) {
       await expect(page.getByTestId(id)).toBeVisible();
     }
-    // Ce qui a maintenant son entrée directe n'est plus rangé dans « Plus ».
     for (const id of ['plus-ancien-suivi', 'plus-calendrier', 'plus-sante', 'plus-assistant']) {
       await expect(page.getByTestId(id)).toHaveCount(0);
     }
@@ -102,7 +101,6 @@ test.describe('Phase 0 : assainir', () => {
     await expect(page).toHaveURL(/\/feeding$/);
     await expect(page.getByTestId('feeding-title')).toBeVisible();
 
-    // Les écrans de l'ancien cadre gardent les six mêmes entrées.
     const legacyTabs = page.getByTestId('mobile-tab-bar').getByRole('link');
     await expect(legacyTabs).toHaveCount(6);
     for (const id of entries) await expect(page.getByTestId(`tab-${id}`)).toBeVisible();

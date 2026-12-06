@@ -28,7 +28,6 @@ test.describe('Phase 2 : coches et modifications sans réseau', () => {
     // Rien n'est encore arrivé au serveur.
     expect(totalOf(await sheetOf('alex'), 'croquettes')).toBe(1180);
 
-    // L'application fermée puis rouverte sans réseau garde les deux gestes en attente.
     await page.reload();
     await sheetReady(page);
     await expect(line(page, 'Pablo').getByTestId('line-quantity')).toContainText('2 × 390 g');
@@ -44,7 +43,6 @@ test.describe('Phase 2 : coches et modifications sans réseau', () => {
     const pablo = lineOf(after, 'Pablo');
     expect(pablo.meals.map((meal) => meal.quantity)).toEqual([390, 390]);
 
-    // Une seule modification par menu (matin, soir), et une seule coche : rien n'est parti deux fois.
     const query = pablo.schedule_ids.map((id) => `schedule_ids[]=${id}`).join('&');
     const changes = await api<{ changes: Array<{ field: string; meal_slot: string; new_value: string }> }>('alex', 'GET', `/feeding/schedules/changes?${query}`);
     const quantities = changes.body.changes.filter((change) => change.field === 'quantity');

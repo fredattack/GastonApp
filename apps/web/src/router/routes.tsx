@@ -87,7 +87,6 @@ const routes = [
         ),
         layout: "blank",
     },
-    // l'écran des repas choisi par la personne : la feuille, ou l'écran par animal
     {
         path: "/",
         element: (
@@ -99,7 +98,6 @@ const routes = [
         ),
         layout: "shell",
     },
-    // la feuille, quel que soit le choix
     {
         path: "/feuille",
         element: (
@@ -111,7 +109,6 @@ const routes = [
         ),
         layout: "shell",
     },
-    // ce qui sert moins souvent
     {
         path: "/plus",
         element: (
@@ -266,7 +263,6 @@ const routes = [
         ),
         layout: "shell",
     },
-    // les repas par animal, quel que soit le choix
     {
         path: "/feeding",
         element: (

@@ -1,5 +1,6 @@
+import { StrictMode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() }));
 
@@ -130,6 +131,36 @@ describe("ajouter un traitement", () => {
         fireEvent.click(screen.getByTestId("treatment-save"));
         expect(screen.getByTestId("treatment-error")).toHaveTextContent("La quantité doit être un nombre ou une fraction");
         expect(http.post).not.toHaveBeenCalled();
+    });
+});
+
+describe("modifier un traitement", () => {
+    beforeEach(() => Object.values(http).forEach((mock) => mock.mockReset()));
+
+    it("un chargement arrivé après le choix de la personne ne remet pas l'ancienne dose", async () => {
+        const stored = { id: 5, pet_id: 1, medication: "Cortivet", quantity: 0.75, unit: "comprimé", meal_slots: ["evening"], instructions: null, ends_on: null };
+        const answers: Array<() => void> = [];
+        http.get.mockImplementation(
+            () => new Promise((resolve) => answers.push(() => resolve({ data: { treatments: [stored] } }))),
+        );
+        http.put.mockResolvedValue({ data: { treatment: { ...stored, quantity: 0.5 } } });
+
+        render(
+            <StrictMode>
+                <TreatmentEditor pets={PETS} treatmentId={5} onClose={vi.fn()} onSaved={vi.fn()} />
+            </StrictMode>,
+        );
+        expect(answers.length).toBeGreaterThan(1);
+
+        await act(async () => answers[answers.length - 1]());
+        expect(screen.getByTestId("treatment-medication")).toHaveValue("Cortivet");
+        fireEvent.click(screen.getByTestId("treatment-quantity-½"));
+        await act(async () => answers[0]());
+
+        expect(screen.getByTestId("treatment-preview")).toHaveTextContent("½ comprimé");
+        fireEvent.click(screen.getByTestId("treatment-save"));
+        await waitFor(() => expect(http.put).toHaveBeenCalled());
+        expect(http.put.mock.calls[0][1]).toMatchObject({ quantity: 0.5 });
     });
 });
 

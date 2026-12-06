@@ -135,7 +135,6 @@ test.describe('Phase 2 : usage quotidien à deux', () => {
 
     await expect(page.getByTestId('slot-all-done')).toHaveCount(0);
 
-    // Le repas suivant repart à zéro ; un menu du matin seul n'a rien à cocher le soir.
     await page.getByTestId('slot-evening').click();
     await expect(page.locator('[data-testid="line-check"][aria-pressed="true"]')).toHaveCount(0);
     await expect(line(page, 'Marley').getByTestId('line-check')).toHaveAttribute('aria-pressed', 'false');

@@ -63,7 +63,6 @@ test.describe('Phase 1 : la feuille', () => {
     await expect(page.getByTestId('total-croquettes')).toHaveText('1160 g');
     expect(Date.now() - start).toBeLessThan(10_000);
 
-    // C'est le menu de Pablo lui-même qui a changé, pour ses deux repas.
     await expect.poll(async () => lineOf(await sheetOf('alex'), 'Pablo').meals.map((meal) => meal.quantity)).toEqual([390, 390]);
 
     await expect(page.getByTestId('sheet-notice')).toContainText('Pablo : 2 × 390 g.');
@@ -91,7 +90,6 @@ test.describe('Phase 1 : la feuille', () => {
       ['evening', 7.5],
     ]);
 
-    // Le nouveau repas est resté de la pâtée et se coche comme les autres.
     await page.reload();
     await sheetReady(page);
     await expect(line(page, 'Lewis').getByTestId('line-type')).toHaveText('pâtée');
@@ -132,7 +130,6 @@ test.describe('Phase 1 : la feuille', () => {
     await expect(line(page, 'Tortue').getByTestId('line-note')).toContainText('Salade en plus');
     await expect(page.getByTestId('sheet-notice')).toContainText('Le menu est ajouté à la feuille.');
 
-    // L'animal a été créé avec son menu : il est maintenant proposé dans « Qui mange ? ».
     const pets = await api<{ data: Array<{ name: string; species: string }> }>('camille', 'GET', '/pets');
     expect(pets.body.data.filter((pet) => pet.name === 'Tortue')).toHaveLength(1);
 
@@ -156,7 +153,6 @@ test.describe('Phase 1 : la feuille', () => {
     await expect(page.getByTestId('group-suspended')).toHaveCount(0);
     await expect(page.getByTestId('sheet-notice')).toContainText('Athos est de retour sur la feuille.');
 
-    // On ne retire plus une ligne (cela effacerait l'historique de ses repas) : on la suspend, et c'est annulable.
     await line(page, 'Tortue').getByTestId('line-open').click();
     await expect(page.getByTestId('editor-remove')).toHaveCount(0);
     await page.getByTestId('editor-suspend').click();
@@ -200,7 +196,6 @@ test.describe('Phase 1 : la feuille', () => {
     await expect(page.getByTestId('total-croquettes')).toHaveText('1130 g');
     await expect(page.getByTestId('total-patee')).toHaveText('650 g');
 
-    // Un aliment au nom libre a son propre total.
     await line(page, 'Athos').getByTestId('line-open').click();
     await page.getByTestId('editor-food-other').click();
     await page.getByTestId('editor-food-name').fill('Viande crue');
@@ -210,7 +205,6 @@ test.describe('Phase 1 : la feuille', () => {
     await expect(page.getByTestId('total-croquettes')).toHaveText('930 g');
     await expectNoHorizontalOverflow(page);
 
-    // Retirer un animal d'une ligne : la ligne porte le nom de celui qui reste, l'autre menu est suspendu.
     await line(page, 'Mina & Suki').getByTestId('line-open').click();
     await page.getByTestId('line-editor').locator('[data-pet="Suki"]').click();
     await page.getByTestId('editor-save').click();
@@ -240,7 +234,6 @@ test.describe('Phase 1 : la feuille', () => {
     await expect(page.getByTestId('total-patee')).toHaveText('600 g');
     await expectNoHorizontalOverflow(page);
 
-    // Le réglage est celui de Camille : Alex garde les lignes réunies.
     const alex = await (await browser.newContext()).newPage();
     await openAs(alex, 'alex', '/');
     await sheetReady(alex);

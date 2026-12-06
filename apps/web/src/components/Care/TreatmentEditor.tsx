@@ -46,10 +46,11 @@ const TreatmentEditor: React.FC<TreatmentEditorProps> = ({ pets, treatmentId, de
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
-        if (!editing) return;
+        if (!editing) return undefined;
+        let current = true;
         careService.list().then((all) => {
             const found = all.find((treatment) => treatment.id === treatmentId) ?? null;
-            if (!found) return;
+            if (!current || !found) return;
             setExisting(found);
             setPetIds([found.pet_id]);
             setMedication(found.medication);
@@ -64,6 +65,9 @@ const TreatmentEditor: React.FC<TreatmentEditorProps> = ({ pets, treatmentId, de
             setInstructions(found.instructions ?? "");
             setEndsOn(found.ends_on ?? "");
         });
+        return () => {
+            current = false;
+        };
     }, [editing, treatmentId]);
 
     const togglePet = (id: number) =>
