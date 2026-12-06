@@ -7,7 +7,11 @@ import { configureStore } from "@reduxjs/toolkit";
 import AppShell from "../../components/Layouts/AppShell";
 import Sidebar from "../../components/Layouts/Sidebar";
 import TabBar from "../../components/Navigation/TabBar";
-import { NAV_ITEMS } from "../../components/Navigation/navigationItems";
+import {
+    BAR_ITEMS,
+    isItemActive,
+    NAV_ITEMS,
+} from "../../components/Navigation/navigationItems";
 import PlusPage, { PLUS_ENTRIES } from "../../pages/Plus/PlusPage";
 import themeConfigSlice from "../../store/themeConfigSlice";
 
@@ -15,7 +19,8 @@ vi.mock("../../App", () => ({
     default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 
-const EXPECTED = [
+const ALL = [
+    { testId: "aujourdhui", path: "/aujourdhui", label: "Aujourd'hui" },
     { testId: "repas", path: "/", label: "Repas" },
     { testId: "animaux", path: "/content/pets", label: "Animaux" },
     { testId: "assistant", path: "/ai-assistant", label: "Assistant" },
@@ -23,6 +28,8 @@ const EXPECTED = [
     { testId: "sante", path: "/sante", label: "Santé" },
     { testId: "plus", path: "/plus", label: "Plus" },
 ];
+
+const EXPECTED = ALL.filter(({ testId }) => testId !== "animaux");
 
 const renderShell = (at = "/") =>
     render(
@@ -69,23 +76,42 @@ const frames = [
 ];
 
 describe("entrées de navigation", () => {
-    it("déclare les six entrées avec leur chemin et leur libellé", () => {
+    it("déclare les sept entrées avec leur chemin et leur libellé", () => {
         expect(
             NAV_ITEMS.map(({ testId, path, label }) => ({
                 testId,
                 path,
                 label,
             })),
-        ).toEqual(EXPECTED);
+        ).toEqual(ALL);
+    });
+
+    it("garde six entrées dans la barre du bas, Animaux passe dans Plus", () => {
+        expect(BAR_ITEMS.map(({ testId }) => testId)).toEqual(
+            EXPECTED.map(({ testId }) => testId),
+        );
+    });
+
+    it("allume Repas sur la feuille comme sur l'écran des repas", () => {
+        const repas = NAV_ITEMS.find((item) => item.testId === "repas")!;
+        expect(isItemActive(repas, "/")).toBe(true);
+        expect(isItemActive(repas, "/feuille")).toBe(true);
+        expect(isItemActive(repas, "/aujourdhui")).toBe(false);
+        const animaux = NAV_ITEMS.find((item) => item.testId === "animaux")!;
+        expect(isItemActive(animaux, "/content/pets/12")).toBe(true);
+        expect(isItemActive(animaux, "/content/petsitter")).toBe(false);
     });
 });
 
 describe.each(frames)("navigation, $name", ({ mount, container, prefix }) => {
-    it("affiche les six entrées, chacune vers sa route", () => {
+    it("affiche les entrées, chacune vers sa route ; Animaux seulement à partir de 1024 px", () => {
         mount();
         const nav = within(screen.getByTestId(container));
-        expect(nav.getAllByRole("link")).toHaveLength(6);
-        EXPECTED.forEach(({ testId, path }) => {
+        expect(nav.getAllByRole("link")).toHaveLength(7);
+        expect(nav.getByTestId(`${prefix}-animaux`).className.split(" ")).toEqual(
+            expect.arrayContaining(["hidden", "lg:flex"]),
+        );
+        ALL.forEach(({ testId, path }) => {
             expect(nav.getByTestId(`${prefix}-${testId}`)).toHaveAttribute(
                 "href",
                 path,
@@ -93,12 +119,12 @@ describe.each(frames)("navigation, $name", ({ mount, container, prefix }) => {
         });
     });
 
-    it("respecte l'ordre Repas, Animaux, Assistant, Agenda, Santé, Plus", () => {
+    it("respecte l'ordre Aujourd'hui, Repas, (Animaux), Assistant, Agenda, Santé, Plus", () => {
         mount();
         const ids = within(screen.getByTestId(container))
             .getAllByRole("link")
             .map((link) => link.getAttribute("data-testid"));
-        expect(ids).toEqual(EXPECTED.map(({ testId }) => `${prefix}-${testId}`));
+        expect(ids).toEqual(ALL.map(({ testId }) => `${prefix}-${testId}`));
     });
 
     it("place l'assistant au centre, entre deux groupes de même largeur", () => {
@@ -157,6 +183,27 @@ describe("navigation, état courant", () => {
         );
     });
 
+    it("n'allume que Repas sur la feuille, et pas l'assistant", () => {
+        renderShell("/feuille");
+        const current = within(screen.getByTestId("app-nav"))
+            .getAllByRole("link")
+            .filter((link) => link.getAttribute("aria-current") === "page");
+        expect(current.map((link) => link.getAttribute("data-testid"))).toEqual([
+            "nav-repas",
+        ]);
+        expect(screen.getByTestId("nav-assistant").className).toContain(
+            "lg:border-transparent",
+        );
+    });
+
+    it("allume Aujourd'hui sur la page Aujourd'hui", () => {
+        renderShell("/aujourdhui");
+        expect(screen.getByTestId("nav-aujourdhui")).toHaveAttribute(
+            "aria-current",
+            "page",
+        );
+    });
+
     it("marque l'entrée de l'écran affiché dans la barre du cadre default", () => {
         renderTabBar("/content/pets/12");
         expect(screen.getByTestId("tab-animaux")).toHaveAttribute(
@@ -167,12 +214,12 @@ describe("navigation, état courant", () => {
 });
 
 describe("barre latérale du cadre default", () => {
-    it("liste les six entrées dans le même ordre", () => {
+    it("liste les sept entrées dans le même ordre", () => {
         renderSidebar();
         const ids = within(screen.getByRole("list"))
             .getAllByRole("link")
             .map((link) => link.getAttribute("data-testid"));
-        expect(ids).toEqual(EXPECTED.map(({ testId }) => `sidebar-${testId}`));
+        expect(ids).toEqual(ALL.map(({ testId }) => `sidebar-${testId}`));
     });
 
     it("met en avant l'entrée « Assistant vocal »", () => {
@@ -188,7 +235,7 @@ describe("barre latérale du cadre default", () => {
 });
 
 describe("page Plus", () => {
-    const barPaths = NAV_ITEMS.map((item) => item.path);
+    const barPaths = BAR_ITEMS.map((item) => item.path);
 
     it("ne double aucune entrée de la barre", () => {
         PLUS_ENTRIES.forEach((entry) => {
@@ -204,6 +251,7 @@ describe("page Plus", () => {
     it("garde ce qui n'est pas dans la barre", () => {
         expect(PLUS_ENTRIES.map((entry) => entry.to)).toEqual(
             expect.arrayContaining([
+                "/content/pets",
                 "/foyer",
                 "/mur",
                 "/vacances",

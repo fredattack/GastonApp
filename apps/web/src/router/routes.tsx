@@ -1,10 +1,11 @@
 import React, { lazy } from "react";
+import { Navigate } from "react-router-dom";
 import { ProtectedRoute } from "../components/Router/ProtectedRoute";
 import ErrorBoundary from "../components/ErrorBoundary";
 import { AIAssistantProvider } from "../contexts/AIAssistantContext";
 import { AIBridgeProvider } from "../contexts/AIBridgeContext";
 
-const Index = lazy(() => import("../pages/Index"));
+const TodayPage = lazy(() => import("../pages/Today/TodayPage"));
 const FeedingHome = lazy(() => import("../pages/Feeding/FeedingHome"));
 const SheetPage = lazy(() => import("../pages/Sheet/SheetPage"));
 const HouseholdPage = lazy(() => import("../pages/Household/HouseholdPage"));
@@ -222,15 +223,20 @@ const routes = [
         layout: "shell",
     },
     {
-        path: "/tableau-de-bord",
+        path: "/aujourdhui",
         element: (
             <ProtectedRoute>
                 <ErrorBoundary>
-                    <Index />
+                    <TodayPage />
                 </ErrorBoundary>
             </ProtectedRoute>
         ),
-        layout: "default",
+        layout: "shell",
+    },
+    {
+        path: "/tableau-de-bord",
+        element: <Navigate to="/aujourdhui" replace />,
+        layout: "blank",
     },
     // Components Showcase
     {

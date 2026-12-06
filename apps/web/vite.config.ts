@@ -16,7 +16,7 @@ export default defineConfig({
                 short_name: 'Gaston',
                 description: 'Qui mange quoi, combien, et est-ce déjà fait.',
                 lang: 'fr',
-                start_url: '/',
+                start_url: '/aujourdhui',
                 scope: '/',
                 display: 'standalone',
                 orientation: 'any',

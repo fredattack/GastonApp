@@ -12,6 +12,7 @@ import {
     User,
     IdentificationCard,
     CaretRight,
+    PawPrint,
 } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 
@@ -27,6 +28,13 @@ export interface PlusEntry {
  * Ce qui n'est pas dans la barre de navigation. Aucune entrée ne double la barre.
  */
 export const PLUS_ENTRIES: PlusEntry[] = [
+    {
+        to: "/content/pets",
+        label: "Animaux",
+        hint: "Les fiches : santé, soins, alimentation, photos",
+        icon: PawPrint,
+        testId: "plus-animaux",
+    },
     {
         to: "/foyer",
         label: "Mon foyer",

@@ -36,7 +36,7 @@ test.describe('Phase 0 : assainir', () => {
       await expect(page.locator(`[data-label="${mine}"]`)).toBeVisible();
       await expect(page.locator(`[data-label="${theirs}"]`)).toHaveCount(0);
 
-      for (const url of ['/', '/feuille', '/plus', '/content/pets', '/calendar', '/tableau-de-bord', '/sante', '/profile', '/ai-assistant', '/feeding', '/components-showcase', '/foyer', '/historique', '/reserves', '/vacances', '/mur']) {
+      for (const url of ['/', '/feuille', '/plus', '/content/pets', '/calendar', '/aujourdhui', '/tableau-de-bord', '/sante', '/profile', '/ai-assistant', '/feeding', '/components-showcase', '/foyer', '/historique', '/reserves', '/vacances', '/mur']) {
         await page.goto(url);
         await page.waitForLoadState('networkidle');
         await expect(page.getByText('Unexpected Application Error')).toHaveCount(0);
@@ -70,10 +70,13 @@ test.describe('Phase 0 : assainir', () => {
   test('connexion par le formulaire puis navigation à six entrées, la même sur tous les écrans', async ({ page }) => {
     const problems = watchForCrashes(page);
     await loginThroughForm(page, 'camille');
+    await expect(page).toHaveURL(/\/aujourdhui$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Aujourd\'hui' })).toBeVisible();
+    await page.getByTestId('nav-repas').click();
     await sheetReady(page);
     await expect(page.getByRole('heading', { level: 1, name: 'Les repas' })).toBeVisible();
 
-    const entries = ['repas', 'animaux', 'assistant', 'agenda', 'sante', 'plus'];
+    const entries = ['aujourdhui', 'repas', 'assistant', 'agenda', 'sante', 'plus'];
     const tabs = page.getByTestId('app-nav').getByRole('link');
     await expect(tabs).toHaveCount(6);
     for (const id of entries) await expect(page.getByTestId(`nav-${id}`)).toBeVisible();
@@ -86,11 +89,11 @@ test.describe('Phase 0 : assainir', () => {
 
     await page.getByTestId('nav-plus').click();
     await expect(page.getByTestId('plus-page')).toBeVisible();
-    for (const id of ['plus-foyer', 'plus-mur', 'plus-vacances', 'plus-historique', 'plus-reserves', 'plus-repas-par-animal', 'plus-compte', 'plus-profil', 'plus-demonstration']) {
+    for (const id of ['plus-animaux', 'plus-foyer', 'plus-mur', 'plus-vacances', 'plus-historique', 'plus-reserves', 'plus-repas-par-animal', 'plus-compte', 'plus-profil', 'plus-demonstration']) {
       await expect(page.getByTestId(id)).toBeVisible();
     }
     // Ce qui a maintenant son entrée directe n'est plus rangé dans « Plus ».
-    for (const id of ['plus-ancien-suivi', 'plus-animaux', 'plus-calendrier', 'plus-sante', 'plus-assistant']) {
+    for (const id of ['plus-ancien-suivi', 'plus-calendrier', 'plus-sante', 'plus-assistant']) {
       await expect(page.getByTestId(id)).toHaveCount(0);
     }
     await expectNoHorizontalOverflow(page);
@@ -150,7 +153,7 @@ test.describe('Phase 0 : assainir', () => {
     });
 
     await openAs(page, 'camille', '/');
-    for (const url of ['/', '/feuille', '/plus', '/content/pets', '/calendar', '/tableau-de-bord', '/sante', '/profile', '/feeding', '/ai-assistant', '/mur', '/foyer', '/vacances', '/historique', '/reserves', '/compte']) {
+    for (const url of ['/', '/feuille', '/plus', '/content/pets', '/calendar', '/aujourdhui', '/tableau-de-bord', '/sante', '/profile', '/feeding', '/ai-assistant', '/mur', '/foyer', '/vacances', '/historique', '/reserves', '/compte']) {
       await page.goto(url);
       await page.waitForLoadState('networkidle');
     }

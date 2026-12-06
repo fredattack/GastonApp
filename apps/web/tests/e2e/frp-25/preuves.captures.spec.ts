@@ -93,6 +93,7 @@ test.describe('FRP-25 : captures', () => {
     await openAs(page, 'camille', '/');
     await expect(page.getByTestId('line-label')).toHaveCount(7);
     for (const [url, name] of [
+      ['/aujourdhui', '0-aujourdhui'],
       ['/', '1-repas'],
       ['/content/pets', '2-animaux'],
       ['/ai-assistant', '3-assistant'],

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
     ArrowClockwise,
     ArrowsDownUp,
@@ -22,6 +22,7 @@ import { sheetService } from "../../services/SheetService";
 import type { MealSlot, SheetLine, SheetMeal, SheetPet } from "../../types/sheet";
 import {
     DEFAULT_SETTINGS,
+    defaultSlotOf,
     dueReminder,
     formatDay,
     formatGrams,
@@ -32,8 +33,10 @@ import {
     groupLines,
     rowKeys,
     SLOT_LABELS,
+    slotProgressOf,
     slotsOf,
     sortLines,
+    yesterdayOf,
 } from "../../utils/sheet";
 import BoxCalculator from "../../components/Sheet/BoxCalculator";
 import DeleteMenuSheet from "../../components/Sheet/DeleteMenuSheet";
@@ -52,12 +55,6 @@ import SheetCare from "../../components/Care/SheetCare";
 import TreatmentEditor from "../../components/Care/TreatmentEditor";
 
 const TEXT_SIZES = { normal: 16, large: 18.5, xlarge: 21 } as const;
-
-const yesterdayOf = (today: string): string => {
-    const date = new Date(`${today}T12:00:00Z`);
-    date.setUTCDate(date.getUTCDate() - 1);
-    return date.toISOString().slice(0, 10);
-};
 
 const headerButton =
     "flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full border-2 border-feuille-line bg-feuille-surface px-2.5 text-base font-semibold text-feuille-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-sauge";
@@ -117,23 +114,25 @@ const SheetPage: React.FC = () => {
     const ordered = useMemo(() => sortLines(lines, "manual"), [lines]);
 
     const readOnly = !!sheet && !sheet.is_today;
-    const defaultSlot: MealSlot = useMemo(() => {
-        if (!sheet) return "morning";
-        if (slots.includes(sheet.current_slot)) return sheet.current_slot;
-        if (sheet.current_slot === "noon" && slots.includes("morning")) return "morning";
-        return slots[slots.length - 1] ?? "morning";
-    }, [sheet, slots]);
+    const defaultSlot: MealSlot = useMemo(
+        () => defaultSlotOf(sheet?.current_slot, slots),
+        [sheet, slots],
+    );
     const activeSlot = chosenSlot && slots.includes(chosenSlot) ? chosenSlot : defaultSlot;
     const byMeal = settings.group_by === "meal";
 
-    const slotProgress = useMemo(() => {
-        const meals = lines
-            .filter((line) => line.is_active)
-            .flatMap((line) =>
-                line.meals.filter((meal) => meal.slot === activeSlot && !meal.check_with),
-            );
-        return { total: meals.length, done: meals.filter((meal) => meal.check).length };
-    }, [lines, activeSlot]);
+    const askedBoxes = useRef(new URLSearchParams(window.location.search).get("calculer"));
+    useEffect(() => {
+        const asked = askedBoxes.current as MealSlot | null;
+        if (!asked || status !== "ready" || !sheet) return;
+        askedBoxes.current = null;
+        window.history.replaceState(window.history.state, "", window.location.pathname);
+        if (!slots.includes(asked)) return;
+        setChosenSlot(asked);
+        setDialog({ kind: "boxes" });
+    }, [status, sheet, slots]);
+
+    const slotProgress = useMemo(() => slotProgressOf(lines, activeSlot), [lines, activeSlot]);
 
     const slotPets: MealEndPet[] = useMemo(
         () =>

@@ -540,3 +540,31 @@ export const rowKeys = (lines: SheetLine[]): Map<string, string> => {
         lines.map((line) => [line.id, counts.get(stable(line)) === 1 ? stable(line) : line.id]),
     );
 };
+
+export const defaultSlotOf = (
+    currentSlot: MealSlot | undefined,
+    slots: MealSlot[],
+): MealSlot => {
+    if (!currentSlot) return "morning";
+    if (slots.includes(currentSlot)) return currentSlot;
+    if (currentSlot === "noon" && slots.includes("morning")) return "morning";
+    return slots[slots.length - 1] ?? "morning";
+};
+
+export const slotProgressOf = (
+    lines: SheetLine[],
+    slot: MealSlot,
+): { total: number; done: number } => {
+    const meals = lines
+        .filter((line) => line.is_active)
+        .flatMap((line) =>
+            line.meals.filter((meal) => meal.slot === slot && !meal.check_with),
+        );
+    return { total: meals.length, done: meals.filter((meal) => meal.check).length };
+};
+
+export const yesterdayOf = (today: string): string => {
+    const date = new Date(`${today}T12:00:00Z`);
+    date.setUTCDate(date.getUTCDate() - 1);
+    return date.toISOString().slice(0, 10);
+};

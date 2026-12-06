@@ -5,6 +5,7 @@ import {
     Heartbeat,
     Microphone,
     PawPrint,
+    SunHorizon,
 } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 
@@ -15,6 +16,8 @@ export interface NavItem {
     testId: string;
     featured?: boolean;
     longLabel?: string;
+    alsoActiveOn?: string[];
+    sidebarOnly?: boolean;
 }
 
 /**
@@ -22,12 +25,25 @@ export interface NavItem {
  * est le bouton rond au centre de la barre du bas.
  */
 export const NAV_ITEMS: NavItem[] = [
-    { path: "/", icon: ForkKnife, label: "Repas", testId: "repas" },
+    {
+        path: "/aujourdhui",
+        icon: SunHorizon,
+        label: "Aujourd'hui",
+        testId: "aujourdhui",
+    },
+    {
+        path: "/",
+        icon: ForkKnife,
+        label: "Repas",
+        testId: "repas",
+        alsoActiveOn: ["/feuille"],
+    },
     {
         path: "/content/pets",
         icon: PawPrint,
         label: "Animaux",
         testId: "animaux",
+        sidebarOnly: true,
     },
     {
         path: "/ai-assistant",
@@ -52,3 +68,12 @@ export const NAV_ITEMS: NavItem[] = [
     { path: "/plus", icon: DotsThreeCircle, label: "Plus", testId: "plus" },
 ];
 
+
+export const BAR_ITEMS: NavItem[] = NAV_ITEMS.filter((item) => !item.sidebarOnly);
+
+export const isItemActive = (item: NavItem, pathname: string): boolean => {
+    const paths = [item.path, ...(item.alsoActiveOn ?? [])];
+    return paths.some((path) =>
+        path === "/" ? pathname === "/" : pathname === path || pathname.startsWith(`${path}/`),
+    );
+};

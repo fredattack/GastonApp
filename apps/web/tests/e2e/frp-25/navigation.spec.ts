@@ -3,8 +3,8 @@ import { expectNoHorizontalOverflow, openAs, resetDemo } from '../support/demo';
 import { brokenImages, emptyIcons, watchAssets } from './support';
 
 const ENTRIES = [
+  ['aujourdhui', '/aujourdhui', 'today-page'],
   ['repas', '/', 'sheet-page'],
-  ['animaux', '/content/pets', 'pets-page'],
   ['assistant', '/ai-assistant', 'ai-assistant-page'],
   ['agenda', '/calendar', 'event-calendar'],
   ['sante', '/sante', 'health-page'],
@@ -18,6 +18,7 @@ const EXISTING_SCREENS = [
   '/content/pets',
   '/content/pets/create',
   '/calendar',
+  '/aujourdhui',
   '/tableau-de-bord',
   '/sante',
   '/ai-assistant',
@@ -62,7 +63,8 @@ test.describe('FRP-25 : navigation et écrans existants', () => {
     await expect(page.getByTestId('nav-assistant')).toHaveAccessibleName('Assistant vocal');
 
     const order = await nav.locator('a').evaluateAll((links) => links.map((link) => link.getAttribute('data-testid')));
-    expect(order).toEqual(['nav-repas', 'nav-animaux', 'nav-assistant', 'nav-agenda', 'nav-sante', 'nav-plus']);
+    expect(order).toEqual(['nav-aujourdhui', 'nav-repas', 'nav-animaux', 'nav-assistant', 'nav-agenda', 'nav-sante', 'nav-plus']);
+    await expect(page.getByTestId('nav-animaux')).toBeHidden();
   });
 
   test('la même navigation suit la personne sur les anciens écrans', async ({ page }) => {
@@ -70,7 +72,7 @@ test.describe('FRP-25 : navigation et écrans existants', () => {
     const bar = page.getByTestId('mobile-tab-bar');
     await expect(bar).toBeVisible();
     const order = await bar.locator('a').evaluateAll((links) => links.map((link) => link.getAttribute('data-testid')));
-    expect(order).toEqual(['tab-repas', 'tab-animaux', 'tab-assistant', 'tab-agenda', 'tab-sante', 'tab-plus']);
+    expect(order).toEqual(['tab-aujourdhui', 'tab-repas', 'tab-animaux', 'tab-assistant', 'tab-agenda', 'tab-sante', 'tab-plus']);
 
     await page.getByTestId('tab-assistant').click();
     await expect(page.getByTestId('ai-assistant-page')).toBeVisible();
@@ -82,7 +84,7 @@ test.describe('FRP-25 : navigation et écrans existants', () => {
   test('« Plus » ne cache plus aucun écran du quotidien', async ({ page }) => {
     await openAs(page, 'camille', '/plus');
     await expect(page.getByTestId('plus-page')).toBeVisible();
-    for (const gone of ['plus-animaux', 'plus-calendrier', 'plus-sante', 'plus-assistant']) {
+    for (const gone of ['plus-calendrier', 'plus-sante', 'plus-assistant']) {
       await expect(page.getByTestId(gone)).toHaveCount(0);
     }
     await page.getByTestId('plus-repas-par-animal').click();

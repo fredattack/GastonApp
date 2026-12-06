@@ -1,6 +1,6 @@
 import React from "react";
-import { NavLink } from "react-router-dom";
-import { NAV_ITEMS, NavItem } from "./navigationItems";
+import { Link, NavLink, useLocation } from "react-router-dom";
+import { isItemActive, NAV_ITEMS, NavItem } from "./navigationItems";
 
 interface NavLinksProps {
     testIdPrefix: string;
@@ -19,7 +19,8 @@ const PlainLink = ({
     item,
     testIdPrefix,
     darkAware,
-}: NavLinksProps & { item: NavItem }) => {
+    pathname,
+}: NavLinksProps & { item: NavItem; pathname: string }) => {
     const ItemIcon = item.icon;
     const idle = darkAware
         ? "text-feuille-muted hover:text-feuille-ink dark:text-gray-300 dark:hover:text-white lg:hover:bg-feuille-sauge-soft"
@@ -27,36 +28,32 @@ const PlainLink = ({
     const current = darkAware
         ? "text-feuille-sauge dark:text-white lg:bg-feuille-sauge lg:text-white"
         : "text-feuille-sauge lg:bg-feuille-sauge lg:text-white";
+    const isActive = isItemActive(item, pathname);
+    const hiddenInBar = item.sidebarOnly ? "hidden lg:flex" : "flex";
     return (
-        <NavLink
+        <Link
             to={item.path}
-            end={item.path === "/"}
+            aria-current={isActive ? "page" : undefined}
             data-testid={`${testIdPrefix}-${item.testId}`}
-            className={({ isActive }) =>
-                `flex min-h-[60px] min-w-[44px] flex-col items-center justify-center gap-0.5 min-[480px]:justify-end whitespace-nowrap px-0.5 pb-1.5 pt-2 text-base font-semibold max-[379px]:text-sm lg:min-h-[48px] lg:flex-row lg:justify-start lg:gap-3 lg:rounded-xl lg:px-3 lg:py-0 ${FOCUS} ${
-                    isActive ? current : idle
-                }`
-            }
+            className={`${hiddenInBar} min-h-[60px] min-w-[44px] flex-col items-center justify-center gap-0.5 min-[480px]:justify-end whitespace-nowrap px-0.5 pb-1.5 pt-2 text-base font-semibold max-[379px]:text-sm lg:min-h-[48px] lg:flex-row lg:justify-start lg:gap-3 lg:rounded-xl lg:px-3 lg:py-0 ${FOCUS} ${
+                isActive ? current : idle
+            }`}
         >
-            {({ isActive }) => (
-                <>
-                    <ItemIcon
-                        size={26}
-                        weight={isActive ? "fill" : "regular"}
-                        aria-hidden="true"
-                    />
-                    <span
-                        className={
-                            item.testId === "plus"
-                                ? "max-[479px]:sr-only"
-                                : undefined
-                        }
-                    >
-                        {item.label}
-                    </span>
-                </>
-            )}
-        </NavLink>
+            <ItemIcon
+                size={26}
+                weight={isActive ? "fill" : "regular"}
+                aria-hidden="true"
+            />
+            <span
+                className={
+                    item.testId === "plus"
+                        ? "max-[479px]:sr-only"
+                        : undefined
+                }
+            >
+                {item.label}
+            </span>
+        </Link>
     );
 };
 
@@ -74,7 +71,13 @@ const FeaturedLink = ({ testIdPrefix, darkAware }: NavLinksProps) => {
             data-testid={`${testIdPrefix}-${FEATURED.testId}`}
             data-featured="true"
             aria-label={FEATURED.longLabel}
-            className={`flex min-h-[60px] min-w-[64px] flex-col items-center justify-end gap-0.5 whitespace-nowrap px-1 pb-1.5 max-[339px]:min-w-[56px] max-[339px]:px-0 text-base font-semibold lg:min-h-[52px] lg:flex-row lg:justify-start lg:gap-3 lg:rounded-xl lg:border lg:border-feuille-sauge lg:bg-feuille-sauge-soft lg:px-2 lg:py-0 ${text} ${FOCUS}`}
+            className={({ isActive }) =>
+                `flex min-h-[60px] min-w-[64px] flex-col items-center justify-end gap-0.5 whitespace-nowrap px-1 pb-1.5 max-[339px]:min-w-[56px] max-[339px]:px-0 text-base font-semibold lg:min-h-[52px] lg:flex-row lg:justify-start lg:gap-3 lg:rounded-xl lg:border lg:px-2 lg:py-0 ${
+                    isActive
+                        ? "lg:border-feuille-sauge lg:bg-feuille-sauge-soft"
+                        : "lg:border-transparent"
+                } ${text} ${FOCUS}`
+            }
         >
             <span
                 data-testid={`${testIdPrefix}-${FEATURED.testId}-bouton`}
@@ -91,12 +94,14 @@ const FeaturedLink = ({ testIdPrefix, darkAware }: NavLinksProps) => {
 };
 
 /**
- * Les six entrées, partagées par les deux cadres. Sous 1024 px : deux groupes de largeur
+ * Les entrées, partagées par les deux cadres. Sous 1024 px : deux groupes de largeur
  * égale autour du bouton rond, qui reste donc exactement au centre (sous 340 px la place
  * manque, les groupes sont proportionnels à leur nombre d'entrées). À partir de 1024 px
  * les groupes s'effacent (`lg:contents`) et les entrées s'empilent dans l'ordre.
  */
-const NavLinks: React.FC<NavLinksProps> = ({ testIdPrefix, darkAware }) => (
+const NavLinks: React.FC<NavLinksProps> = ({ testIdPrefix, darkAware }) => {
+    const { pathname } = useLocation();
+    return (
     <div className="grid w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] max-[339px]:grid-cols-[2fr_auto_3fr] lg:flex lg:flex-col lg:gap-1">
         <div className="flex justify-around lg:contents">
             {BEFORE.map((item) => (
@@ -105,6 +110,7 @@ const NavLinks: React.FC<NavLinksProps> = ({ testIdPrefix, darkAware }) => (
                     item={item}
                     testIdPrefix={testIdPrefix}
                     darkAware={darkAware}
+                    pathname={pathname}
                 />
             ))}
         </div>
@@ -116,10 +122,12 @@ const NavLinks: React.FC<NavLinksProps> = ({ testIdPrefix, darkAware }) => (
                     item={item}
                     testIdPrefix={testIdPrefix}
                     darkAware={darkAware}
+                    pathname={pathname}
                 />
             ))}
         </div>
     </div>
-);
+    );
+};
 
 export default NavLinks;
