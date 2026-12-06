@@ -69,23 +69,23 @@ const AssistantOpeningPlan: React.FC<{ source: unknown }> = ({ source }) => {
                     </caption>
                     <tbody className="divide-y divide-feuille-line">
                         <tr>
-                            <th scope="row" className="px-3 py-1.5 font-semibold text-feuille-muted">Besoin</th>
-                            <td className="px-3 py-1.5 text-right font-bold tabular-nums" data-testid={`assistant-opening-need-${food.key}`}>{amount(food, food.need)}</td>
+                            <th scope="row" className="whitespace-nowrap px-2 py-1.5 font-semibold text-feuille-muted">Besoin</th>
+                            <td className="px-2 py-1.5 text-right font-bold tabular-nums" data-testid={`assistant-opening-need-${food.key}`}>{amount(food, food.need)}</td>
                         </tr>
                         {food.plan && (
                             <tr>
-                                <th scope="row" className="px-3 py-1.5 font-semibold text-feuille-muted">Déjà ouvert</th>
-                                <td className="px-3 py-1.5 text-right tabular-nums" data-testid={`assistant-opening-opened-${food.key}`}>{formatGrams(food.plan.opened)}</td>
+                                <th scope="row" className="whitespace-nowrap px-2 py-1.5 font-semibold text-feuille-muted">Déjà ouvert</th>
+                                <td className="px-2 py-1.5 text-right tabular-nums" data-testid={`assistant-opening-opened-${food.key}`}>{formatGrams(food.plan.opened)}</td>
                             </tr>
                         )}
                         <tr className="bg-feuille-sauge-soft">
-                            <th scope="row" className="px-3 py-1.5 font-semibold">À sortir</th>
-                            <td className="px-3 py-1.5 text-right font-bold" data-testid={`assistant-opening-take-${food.key}`}>{food.take.replace(/^Sortir /, "")}</td>
+                            <th scope="row" className="whitespace-nowrap px-2 py-1.5 font-semibold">À sortir</th>
+                            <td className="px-2 py-1.5 text-right font-bold" data-testid={`assistant-opening-take-${food.key}`}>{food.take.replace(/^Sortir /, "")}</td>
                         </tr>
                         {food.plan && (food.packages || food.plan.missing === 0) && (
                             <tr>
-                                <th scope="row" className="px-3 py-1.5 font-semibold text-feuille-muted">{restLabel}</th>
-                                <td className="px-3 py-1.5 text-right tabular-nums" data-testid={`assistant-opening-rest-${food.key}`}>{formatGrams(food.plan.leftover)}</td>
+                                <th scope="row" className="whitespace-nowrap px-2 py-1.5 font-semibold text-feuille-muted">{restLabel}</th>
+                                <td className="px-2 py-1.5 text-right tabular-nums" data-testid={`assistant-opening-rest-${food.key}`}>{formatGrams(food.plan.leftover)}</td>
                             </tr>
                         )}
                     </tbody>
