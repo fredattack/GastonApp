@@ -309,9 +309,9 @@ const TodayPage: React.FC = () => {
                     )}
                 </div>
 
-                <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-4">
-                    <div>
-                        <section data-testid="today-todo">
+                <div className="flex flex-col lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-4">
+                    <div className="contents lg:block">
+                        <section data-testid="today-todo" className="order-1 lg:order-none">
                             <h2 className={heading}>À faire maintenant</h2>
                             {!todo && (
                                 <p
@@ -377,7 +377,7 @@ const TodayPage: React.FC = () => {
                         </section>
 
                         {view.yesterday && view.yesterday.meals.total > 0 && (
-                            <section data-testid="today-yesterday">
+                            <section data-testid="today-yesterday" className="order-4 lg:order-none">
                                 <h2 className={heading}>Hier</h2>
                                 <Link to="/historique" className={card}>
                                     {view.yesterday.meals.done ===
@@ -407,9 +407,9 @@ const TodayPage: React.FC = () => {
                             </section>
                         )}
                     </div>
-                    <div>
+                    <div className="contents lg:block">
                         {next && view.takeOut.length > 0 && (
-                            <section data-testid="today-takeout">
+                            <section data-testid="today-takeout" className="order-2 lg:order-none">
                                 <h2 className={heading}>
                                     Quoi sortir pour{" "}
                                     {next.tomorrow
@@ -467,7 +467,7 @@ const TodayPage: React.FC = () => {
                         )}
 
                         {view.week.length > 0 && (
-                            <section data-testid="today-week">
+                            <section data-testid="today-week" className="order-3 lg:order-none">
                                 <h2 className={heading}>Cette semaine</h2>
                                 <div className="space-y-2">
                                     {view.week.map((item) => (
