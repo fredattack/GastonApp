@@ -1,5 +1,5 @@
 import React from "react";
-import { Check, ClockCountdown, NotePencil } from "@phosphor-icons/react";
+import { Check, ClockCountdown, HourglassMedium, NotePencil } from "@phosphor-icons/react";
 import type { MealSlot, SheetLine, SheetMeal, SheetPet } from "../../types/sheet";
 import PetAvatar from "../Pets/PetAvatar";
 import {
@@ -12,6 +12,7 @@ import {
 } from "../../utils/sheet";
 import { TONE_STYLES } from "./TotalsBar";
 import CheckedWith from "./CheckedWith";
+import LineLeftover, { type LineLeftoverState } from "./LineLeftover";
 
 interface SheetRowProps {
     line: SheetLine;
@@ -27,6 +28,8 @@ interface SheetRowProps {
     onEdit: (line: SheetLine) => void;
     onToggle: (line: SheetLine, meal: SheetMeal) => void;
     menu?: React.ReactNode;
+    leftover?: LineLeftoverState | null;
+    onLeftoverSaved?: () => void;
 }
 
 /** Une ligne de la feuille : qui mange, combien, quoi, et si c'est fait. */
@@ -42,6 +45,8 @@ const SheetRow: React.FC<SheetRowProps> = ({
     onEdit,
     onToggle,
     menu,
+    leftover = null,
+    onLeftoverSaved,
 }) => {
     const meal = mealForSlot(line, slot);
     const check = meal?.check ?? null;
@@ -52,6 +57,7 @@ const SheetRow: React.FC<SheetRowProps> = ({
         : formatRation(line, slot);
     const partly = !!meal && !check && meal.done > 0;
     const unfinished = (meal?.pets ?? []).filter((pet) => pet.unfinished).map((pet) => pet.name);
+    const marked = unfinished.length > 0 && showChecks;
     const elsewhere = !meal
         ? line.meals.map((item) => SLOT_LABELS[item.slot].toLowerCase()).join(" et ")
         : null;
@@ -60,8 +66,14 @@ const SheetRow: React.FC<SheetRowProps> = ({
         <li
             data-testid={`line-${line.id}`}
             data-label={line.label}
-            className={`flex items-stretch gap-2 rounded-2xl border border-feuille-line bg-feuille-surface py-1.5 pl-3 ${menu ? "pr-0.5" : "pr-2"}`}
+            data-unfinished={marked ? "true" : undefined}
+            className={`rounded-2xl py-1.5 pl-3 ${menu ? "pr-0.5" : "pr-2"} ${
+                marked
+                    ? "border-2 border-feuille-mou bg-feuille-mou-soft"
+                    : "border border-feuille-line bg-feuille-surface"
+            }`}
         >
+            <div className="flex items-stretch gap-2">
             {photos.length > 0 && (
                 <span className="flex flex-shrink-0 items-center" data-testid="line-photos">
                     {photos.slice(0, 2).map((pet, index) => (
@@ -137,10 +149,13 @@ const SheetRow: React.FC<SheetRowProps> = ({
                     )}
                     {unfinished.length > 0 && showChecks && (
                         <span
-                            className={`font-semibold text-feuille-mou ${line.pet_ids.length > 1 ? "min-w-0 truncate" : "flex-shrink-0 whitespace-nowrap"}`}
+                            className={`inline-flex items-center gap-1 rounded-full bg-feuille-mou px-2 py-0.5 font-bold text-white ${line.pet_ids.length > 1 ? "min-w-0 truncate" : "flex-shrink-0 whitespace-nowrap"}`}
                             data-testid="line-unfinished"
                         >
-                            {line.pet_ids.length > 1 ? `${unfinished.join(", ")} : pas fini` : "pas fini"}
+                            <HourglassMedium size={16} weight="bold" className="flex-shrink-0" aria-hidden="true" />
+                            <span className="min-w-0 truncate">
+                                {line.pet_ids.length > 1 ? `${unfinished.join(", ")} : pas fini` : "pas fini"}
+                            </span>
                         </span>
                     )}
                     {check && showChecks ? (
@@ -218,16 +233,22 @@ const SheetRow: React.FC<SheetRowProps> = ({
                         data-testid="line-check"
                         aria-label={
                             check
-                                ? `${line.label}, ${meal.label.toLowerCase()} : donné par ${check.by} à ${formatTime(check.at)}. Annuler`
+                                ? `${line.label}, ${meal.label.toLowerCase()} : donné par ${check.by} à ${formatTime(check.at)}${marked ? `, ${unfinished.join(", ")} pas fini` : ""}. Annuler`
                                 : `${line.label}, ${meal.label.toLowerCase()} : pas encore donné. Marquer comme donné`
                         }
                         className={`flex h-[52px] w-[52px] flex-shrink-0 items-center justify-center self-center rounded-full border-[3px] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-sauge focus-visible:ring-offset-2 ${
-                            check
-                                ? "border-feuille-sauge bg-feuille-sauge text-white"
-                                : "border-feuille-sauge bg-white text-transparent"
+                            check && marked
+                                ? "border-feuille-mou bg-feuille-mou text-white"
+                                : check
+                                  ? "border-feuille-sauge bg-feuille-sauge text-white"
+                                  : "border-feuille-sauge bg-white text-transparent"
                         } ${waitingCheck ? "border-dashed" : ""}`}
                     >
-                        <Check size={28} weight="bold" aria-hidden="true" />
+                        {check && marked ? (
+                            <HourglassMedium size={28} weight="bold" aria-hidden="true" data-testid="line-check-unfinished" />
+                        ) : (
+                            <Check size={28} weight="bold" aria-hidden="true" />
+                        )}
                     </button>
                 ) : (
                     <span
@@ -236,6 +257,10 @@ const SheetRow: React.FC<SheetRowProps> = ({
                     />
                 ))}
             {menu}
+            </div>
+            {marked && leftover && (
+                <LineLeftover leftover={leftover} readOnly={readOnly} onSaved={onLeftoverSaved} />
+            )}
         </li>
     );
 };

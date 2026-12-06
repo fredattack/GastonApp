@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { User, Robot, WarningCircle, Check, X } from "@phosphor-icons/react";
 import { OpenAiService } from "../../../services/OpenAIService";
+import AssistantReminder from "../../../components/AI/AssistantReminder";
 
 interface MessageBubbleProps {
     message: Message;
@@ -31,6 +32,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
         "pending" | "sending" | "done" | "cancelled" | "failed"
     >("pending");
     const [outcome, setOutcome] = useState<string | null>(null);
+    const [confirmedResult, setConfirmedResult] = useState<unknown>(null);
 
     const confirm = async () => {
         if (!metadata?.prompt) return;
@@ -45,6 +47,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
                     response.message ||
                     "C'est enregistré.",
             );
+            setConfirmedResult(response.result ?? null);
             setDecision("done");
         } catch (error) {
             setOutcome(
@@ -122,6 +125,12 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
                             </p>
                         )}
                     </div>
+                )}
+
+                {!isUser && (
+                    <AssistantReminder
+                        result={confirmedResult ?? (metadata?.aiResponse?.status === "executed" ? metadata.aiResponse.result : null)}
+                    />
                 )}
 
                 {message.metadata?.error && (

@@ -30,6 +30,7 @@ export interface SheetMealPet {
     done: boolean;
     unfinished: boolean;
     log_id: number | null;
+    reminder_id?: number | null;
 }
 
 export interface LeftoverProposal {
@@ -154,6 +155,7 @@ export interface Sheet {
     last_change: { at: string; by: string | null } | null;
     pets: SheetPet[];
     leftover_reminders?: LeftoverReminder[];
+    leftover_proposals?: LeftoverProposal[];
     care?: Record<MealSlot, CareItem[]>;
     settings: SheetSettings;
 }

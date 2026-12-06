@@ -11,6 +11,7 @@ import {
     CaretRight,
     XCircle,
 } from "@phosphor-icons/react";
+import AssistantReminder from "../AssistantReminder";
 
 interface CommandBarAIResponseProps {
     response: AIResponse;
@@ -154,6 +155,8 @@ const ExecutedResponse: React.FC<
                             )}
                         </div>
                     )}
+
+                    <AssistantReminder result={response.result} />
 
                     <div className="mt-3 flex items-center gap-2 flex-wrap">
                         {actionLink && (

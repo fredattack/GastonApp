@@ -49,6 +49,7 @@ import NoticeBar from "../../components/Sheet/NoticeBar";
 import QuantityPad from "../../components/Sheet/QuantityPad";
 import SettingsSheet from "../../components/Sheet/SettingsSheet";
 import SheetRow from "../../components/Sheet/SheetRow";
+import type { LineLeftoverState } from "../../components/Sheet/LineLeftover";
 import TotalsBar from "../../components/Sheet/TotalsBar";
 import VoiceSheet from "../../components/Sheet/VoiceSheet";
 import SheetCare from "../../components/Care/SheetCare";
@@ -218,6 +219,20 @@ const SheetPage: React.FC = () => {
         }
     }, [reminder, sheet]);
 
+    const leftoverOf = (line: SheetLine, slot: MealSlot): LineLeftoverState | null => {
+        const left = (line.meals.find((meal) => meal.slot === slot)?.pets ?? []).filter((pet) => pet.unfinished);
+        if (left.length === 0 || !sheet) return null;
+        const reminderIds = new Set(left.map((pet) => pet.reminder_id).filter((id): id is number => !!id));
+        const logIds = new Set(left.map((pet) => pet.log_id).filter((id): id is number => !!id));
+        return {
+            reminder: (sheet.leftover_reminders ?? []).find((item) => reminderIds.has(item.id)) ?? null,
+            proposal:
+                (sheet.leftover_proposals ?? []).find((item) =>
+                    (item.feeding_log_ids ?? []).some((id) => logIds.has(id)),
+                ) ?? null,
+        };
+    };
+
     const renderRows = (items: SheetLine[], slot: MealSlot, perMeal: boolean) => {
         const keys = rowKeys(items);
         return (
@@ -238,6 +253,8 @@ const SheetPage: React.FC = () => {
                     onEdit={onEdit}
                     onToggle={onToggle}
                     menu={readOnly ? undefined : <LineMenu line={line} onAction={onAction} />}
+                    leftover={leftoverOf(line, slot)}
+                    onLeftoverSaved={reload}
                 />
             ))}
         </ul>
