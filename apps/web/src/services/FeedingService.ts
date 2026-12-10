@@ -53,36 +53,6 @@ class FeedingService {
         return response.data;
     }
 
-    async createSchedule(
-        data: Partial<FeedingSchedule>,
-    ): Promise<FeedingSchedule> {
-        const response = await axiosClient.post(
-            `${this.basePath}/schedules`,
-            data,
-        );
-        return response.data;
-    }
-
-    async updateSchedule(
-        id: number,
-        data: Partial<FeedingSchedule>,
-    ): Promise<FeedingSchedule> {
-        const response = await axiosClient.put(
-            `${this.basePath}/schedules/${id}`,
-            data,
-        );
-        return response.data;
-    }
-
-    async getHistory(petId: number, days?: number): Promise<any[]> {
-        const params = days ? { days } : {};
-        const response = await axiosClient.get(
-            `${this.basePath}/history/${petId}`,
-            { params },
-        );
-        return response.data;
-    }
-
     async sendVoiceCommand(transcript: string): Promise<VoiceCommandResult> {
         const response = await axiosClient.post("/ai", { prompt: transcript });
         return response.data;
