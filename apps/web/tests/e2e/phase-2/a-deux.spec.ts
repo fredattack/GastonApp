@@ -102,8 +102,8 @@ test.describe('Phase 2 : usage quotidien à deux', () => {
     test.setTimeout(90_000);
     const camille = await (await browser.newContext()).newPage();
     const alex = await (await browser.newContext()).newPage();
-    await openAs(camille, 'camille', '/');
-    await openAs(alex, 'alex', '/');
+    await openAs(camille, 'camille', '/repas');
+    await openAs(alex, 'alex', '/repas');
     await sheetReady(camille);
     await sheetReady(alex);
 
@@ -124,7 +124,7 @@ test.describe('Phase 2 : usage quotidien à deux', () => {
     const yesterday = houseDay(1);
     expect(await markMeal('alex', 'Pablo', 'evening', { date: yesterday, at: `${yesterday}T18:35:00+01:00` })).toBe(201);
 
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await sheetReady(page);
     await page.getByTestId('slot-morning').click();
     await expect(page.getByTestId('slot-progress')).toHaveText(/^0\D+7\D*$/);
@@ -159,7 +159,7 @@ test.describe('Phase 2 : usage quotidien à deux', () => {
 
   test('trace des modifications : ancienne valeur, nouvelle, par qui, quand', async ({ browser }) => {
     const camille = await (await browser.newContext()).newPage();
-    await openAs(camille, 'camille', '/');
+    await openAs(camille, 'camille', '/repas');
     await sheetReady(camille);
     await line(camille, 'Pablo').getByTestId('line-quantity').click();
     for (const key of ['3', '6', '5']) await camille.getByTestId(`pad-key-${key}`).click();
@@ -171,7 +171,7 @@ test.describe('Phase 2 : usage quotidien à deux', () => {
     await expect(line(camille, 'Pablo').getByTestId('line-note')).toContainText('Séparer Pablo');
 
     const alex = await (await browser.newContext()).newPage();
-    await openAs(alex, 'alex', '/');
+    await openAs(alex, 'alex', '/repas');
     await sheetReady(alex);
     await line(alex, 'Pablo').getByTestId('line-quantity').click();
     await expect(alex.getByTestId('pad-previous')).toContainText(/Était 400\sg, changé par Camille aujourd'hui/);
@@ -186,7 +186,7 @@ test.describe('Phase 2 : usage quotidien à deux', () => {
   });
 
   test('trace des modifications : une note changée est racontée aussi', async ({ page }) => {
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await sheetReady(page);
     await line(page, 'Pablo').getByTestId('line-open').click();
     await page.getByTestId('editor-note').fill('Séparer Pablo');
@@ -202,7 +202,7 @@ test.describe('Phase 2 : usage quotidien à deux', () => {
 
   test('rappel d\'un repas non coché : désactivé par défaut, affiché une fois activé', async ({ page }) => {
     await page.clock.setFixedTime(todayAt('10:00'));
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await sheetReady(page);
     await expect(page.getByTestId('sheet-reminder')).toHaveCount(0);
 

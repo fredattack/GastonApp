@@ -28,7 +28,7 @@ test.describe('Phase 1 : installable et lisible sans réseau', () => {
   });
 
   test('sans réseau : la session reste ouverte et la dernière feuille connue s\'affiche avec sa date', async ({ page, context }) => {
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await sheetReady(page);
     await expect(page.getByTestId('total-croquettes')).toHaveText('1180 g');
     await page.evaluate(async () => {

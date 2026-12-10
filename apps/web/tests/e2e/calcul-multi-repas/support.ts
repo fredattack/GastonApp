@@ -17,7 +17,7 @@ export async function pateeForLewisAtNoon(): Promise<void> {
 }
 
 export async function openOn(page: Page, slot: Slot): Promise<void> {
-  await openAs(page, 'camille', '/');
+  await openAs(page, 'camille', '/repas');
   await sheetReady(page);
   await page.getByTestId(`slot-${slot}`).click();
   await expect(line(page, 'Lewis').first()).toBeVisible();

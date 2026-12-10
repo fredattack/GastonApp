@@ -5,7 +5,7 @@ import { openVoice, write } from '../cest-note/support';
 import { addTreatment, careRow, careToday, totalsText } from './support';
 
 const evening = async (page: Page) => {
-  await openAs(page, 'camille', '/');
+  await openAs(page, 'camille', '/repas');
   await sheetReady(page);
   await page.getByTestId('slot-evening').click();
 };
@@ -15,16 +15,6 @@ const createCortivet = async (pets: string[] = ['Marley']) => {
   await api('camille', 'POST', '/treatments', {
     pet_ids: ids, medication: 'Cortivet', quantity: '1/2', unit: 'comprimé', meal_slots: ['evening'],
   });
-};
-
-const createSitterLink = async (page: Page): Promise<string> => {
-  await openAs(page, 'camille', '/plus');
-  await page.getByTestId('plus-vacances').click();
-  await page.getByTestId('sitter-label').fill('La voisine');
-  await page.getByTestId('sitter-new-can-check').click();
-  await page.getByTestId('sitter-create').click();
-  await expect(page.getByTestId('vacation-message')).toContainText('Le lien pour La voisine est prêt');
-  return (await page.getByTestId('sitter-url').first().innerText()).trim();
 };
 
 test.describe('Traitements : un médicament au repas, coché sur la feuille', () => {
@@ -80,21 +70,6 @@ test.describe('Traitements : un médicament au repas, coché sur la feuille', ()
     await careRow(page, 'Marley', 'Cortivet').getByTestId('care-check').click();
     await expect(careRow(page, 'Marley', 'Cortivet').getByTestId('care-given')).toBeVisible();
     expect((await careToday()).evening[0]).toMatchObject({ done: true, not_taken: false });
-  });
-
-  test('gardien : il voit le soin du soir et le coche, le foyer le voit', async ({ page, browser }) => {
-    await createCortivet();
-    const url = await createSitterLink(page);
-
-    const sitter = await (await browser.newContext()).newPage();
-    await sitter.goto(url);
-    const row = sitter.getByTestId('care-Marley-Cortivet');
-    await expect(row.getByTestId('care-dose')).toHaveText('½ comprimé');
-    await row.getByTestId('care-check').click();
-    await expect(row.getByTestId('care-given')).toContainText('La voisine');
-
-    const care = await careToday();
-    expect(care.evening[0]).toMatchObject({ pet_name: 'Marley', done: true });
   });
 
   test('voix (doublure) : « un demi comprimé » crée le traitement après confirmation, puis « j\'ai donné » coche le soin', async ({ page }) => {

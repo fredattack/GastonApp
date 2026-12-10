@@ -25,7 +25,7 @@ test.describe('Quantité par animal ou pour le groupe, aliments du foyer : captu
       expect((await api('camille', 'POST', '/feeding/foods', food)).status).toBe(201);
     }
 
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await openMorningSheet(page);
 
     await openLine(page, '8 chats');

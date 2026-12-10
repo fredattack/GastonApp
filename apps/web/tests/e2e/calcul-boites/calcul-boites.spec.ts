@@ -18,7 +18,7 @@ test.describe('FRP-91 : calculer les boîtes et boudins à sortir', () => {
   test("l'exemple de Fred : 2 boîtes, restera 50 g ; 2 boudins, restera 850 g ; tailles et restes gardés pour le foyer", async ({ page, browser }) => {
     const crashes = watchForCrashes(page);
     await fredsMorning();
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await sheetReady(page);
     await page.getByTestId('slot-morning').click();
     await openCalculator(page);
@@ -50,7 +50,7 @@ test.describe('FRP-91 : calculer les boîtes et boudins à sortir', () => {
 
     const other = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: 'fr-BE', timezoneId: 'Europe/Brussels' });
     const alex = await other.newPage();
-    await openAs(alex, 'alex', '/');
+    await openAs(alex, 'alex', '/repas');
     await sheetReady(alex);
     await alex.getByTestId('slot-morning').click();
     await openCalculator(alex);
@@ -67,7 +67,7 @@ test.describe('FRP-91 : calculer les boîtes et boudins à sortir', () => {
 
   test('deux tailles : la combinaison au plus petit surplus ; la journée prend le total du jour', async ({ page }) => {
     await fredsMorning();
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await sheetReady(page);
     await page.getByTestId('slot-morning').click();
     const totalPatee = await page.getByTestId('total-patee').innerText();
@@ -93,7 +93,7 @@ test.describe('FRP-91 : calculer les boîtes et boudins à sortir', () => {
   test("une ligne qui n'est pas en grammes est montrée sans calcul ; les totaux et les réserves ne bougent pas", async ({ page }) => {
     await treatsForAthos();
     const stockBefore = await stockOf('camille');
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await sheetReady(page);
     await page.getByTestId('slot-morning').click();
     const totalsBefore = await page.getByTestId('sheet-totals').getAttribute('aria-label');
@@ -116,7 +116,7 @@ test.describe('FRP-91 : calculer les boîtes et boudins à sortir', () => {
 
   test("le conditionnement et le reste ouvert d'un foyer ne passent pas chez le voisin", async ({ page }) => {
     await fredsMorning();
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await sheetReady(page);
     await page.getByTestId('slot-morning').click();
     await openCalculator(page);
@@ -133,7 +133,7 @@ test.describe('FRP-91 : calculer les boîtes et boudins à sortir', () => {
   test('un animal à deux aliments au même repas : chaque aliment compte dans son propre calcul', async ({ page }) => {
     const crashes = watchForCrashes(page);
     await fredsMorning();
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await sheetReady(page);
     await page.getByTestId('slot-morning').click();
 

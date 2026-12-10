@@ -4,6 +4,7 @@ import BlankLayout from "../components/Layouts/BlankLayout";
 import DefaultLayout from "../components/Layouts/DefaultLayout";
 import AppShell from "../components/Layouts/AppShell";
 import { routes } from "./routes";
+import RouteError from "./RouteError";
 
 const withLayout = (layout: string, element: JSX.Element) => {
     if (layout === "blank") return <BlankLayout>{element}</BlankLayout>;
@@ -14,6 +15,7 @@ const withLayout = (layout: string, element: JSX.Element) => {
 const finalRoutes = routes.map((route) => ({
     ...route,
     element: withLayout(route.layout, route.element),
+    errorElement: <BlankLayout><RouteError /></BlankLayout>,
 }));
 
 const router: Router = createBrowserRouter(finalRoutes);

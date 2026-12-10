@@ -5,7 +5,7 @@ test.describe('Acceptation : sans réseau', () => {
   test.beforeEach(() => resetDemo());
 
   test('A12 : cocher trois repas sans réseau dans la remise, tout part au retour du réseau, sans doublon', async ({ page, context }) => {
-    await openAs(page, 'alex', '/');
+    await openAs(page, 'alex', '/repas');
     await sheetReady(page);
     await page.evaluate(async () => {
       await navigator.serviceWorker.ready;

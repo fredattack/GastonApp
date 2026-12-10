@@ -20,8 +20,8 @@ vi.mock("../../App", () => ({
 }));
 
 const ALL = [
-    { testId: "aujourdhui", path: "/aujourdhui", label: "Aujourd'hui" },
-    { testId: "repas", path: "/", label: "Repas" },
+    { testId: "aujourdhui", path: "/", label: "Aujourd'hui" },
+    { testId: "repas", path: "/repas", label: "Repas" },
     { testId: "animaux", path: "/content/pets", label: "Animaux" },
     { testId: "assistant", path: "/ai-assistant", label: "Assistant" },
     { testId: "agenda", path: "/calendar", label: "Agenda" },
@@ -94,9 +94,12 @@ describe("entrées de navigation", () => {
 
     it("allume Repas sur la feuille comme sur l'écran des repas", () => {
         const repas = NAV_ITEMS.find((item) => item.testId === "repas")!;
-        expect(isItemActive(repas, "/")).toBe(true);
+        expect(isItemActive(repas, "/repas")).toBe(true);
         expect(isItemActive(repas, "/feuille")).toBe(true);
-        expect(isItemActive(repas, "/aujourdhui")).toBe(false);
+        expect(isItemActive(repas, "/")).toBe(false);
+        const aujourdhui = NAV_ITEMS.find((item) => item.testId === "aujourdhui")!;
+        expect(isItemActive(aujourdhui, "/")).toBe(true);
+        expect(isItemActive(aujourdhui, "/repas")).toBe(false);
         const animaux = NAV_ITEMS.find((item) => item.testId === "animaux")!;
         expect(isItemActive(animaux, "/content/pets/12")).toBe(true);
         expect(isItemActive(animaux, "/content/petsitter")).toBe(false);
@@ -197,7 +200,7 @@ describe("navigation, état courant", () => {
     });
 
     it("allume Aujourd'hui sur la page Aujourd'hui", () => {
-        renderShell("/aujourdhui");
+        renderShell("/");
         expect(screen.getByTestId("nav-aujourdhui")).toHaveAttribute(
             "aria-current",
             "page",
@@ -254,29 +257,21 @@ describe("page Plus", () => {
                 "/content/pets",
                 "/foyer",
                 "/mur",
-                "/vacances",
                 "/historique",
                 "/reserves",
-                "/feeding",
                 "/compte",
-                "/profile",
-                "/components-showcase",
             ]),
         );
     });
 
-    it("présente l'autre écran des repas comme « Repas par animal »", () => {
+    it("ne propose plus les écrans retirés", () => {
         render(
             <MemoryRouter>
                 <PlusPage />
             </MemoryRouter>,
         );
-        const entry = screen.getByTestId("plus-repas-par-animal");
-        expect(entry).toHaveAttribute("href", "/feeding");
-        expect(entry).toHaveTextContent("Repas par animal");
-        expect(entry).toHaveTextContent(
-            "L'autre écran des repas, par animal et par créneau",
-        );
-        expect(screen.queryByText("Ancien suivi des repas")).toBeNull();
+        ["plus-vacances", "plus-repas-par-animal", "plus-profil", "plus-demonstration"].forEach((testId) => {
+            expect(screen.queryByTestId(testId)).toBeNull();
+        });
     });
 });

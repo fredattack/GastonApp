@@ -26,13 +26,13 @@ export interface NavItem {
  */
 export const NAV_ITEMS: NavItem[] = [
     {
-        path: "/aujourdhui",
+        path: "/",
         icon: SunHorizon,
         label: "Aujourd'hui",
         testId: "aujourdhui",
     },
     {
-        path: "/",
+        path: "/repas",
         icon: ForkKnife,
         label: "Repas",
         testId: "repas",

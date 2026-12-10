@@ -11,14 +11,11 @@ const SheetPage = lazy(() => import("../pages/Sheet/SheetPage"));
 const HouseholdPage = lazy(() => import("../pages/Household/HouseholdPage"));
 const JoinPage = lazy(() => import("../pages/Household/JoinPage"));
 const WallPage = lazy(() => import("../pages/Sheet/WallPage"));
-const VacationPage = lazy(() => import("../pages/Comfort/VacationPage"));
-const SitterPage = lazy(() => import("../pages/Comfort/SitterPage"));
 const HistoryPage = lazy(() => import("../pages/Comfort/HistoryPage"));
 const StockPage = lazy(() => import("../pages/Comfort/StockPage"));
 const AccountPage = lazy(() => import("../pages/Account/AccountPage"));
 const PlusPage = lazy(() => import("../pages/Plus/PlusPage"));
 const HealthPage = lazy(() => import("../pages/Health/HealthPage"));
-const ComponentsShowcase = lazy(() => import("../pages/ComponentsShowcase"));
 const LoginPage = lazy(() => import("../pages/Auth/LoginPage"));
 const RegisterPage = lazy(() => import("../pages/Auth/RegisterPage"));
 // @ts-ignore
@@ -28,11 +25,8 @@ const AIAssistant = lazy(() => import("../pages/AIAssistant/AIAssistantPage"));
 const EventCalendar = lazy(
     () => import("../components/Event/list/EventCalendar"),
 );
-const FeedingDashboard = lazy(
-    () => import("../pages/content/Feeding/FeedingDashboardPage"),
-);
 const Onboarding = lazy(() => import("../pages/Onboarding"));
-const Profile = lazy(() => import("../pages/Profile"));
+const NotFoundPage = lazy(() => import("../pages/NotFound/NotFoundPage"));
 const TermsOfService = lazy(() => import("../pages/TermsOfService"));
 const PrivacyPolicy = lazy(() => import("../pages/PrivacyPolicy"));
 
@@ -92,7 +86,7 @@ const routes = [
         element: (
             <ProtectedRoute>
                 <ErrorBoundary>
-                    <FeedingHome />
+                    <TodayPage />
                 </ErrorBoundary>
             </ProtectedRoute>
         ),
@@ -142,7 +136,6 @@ const routes = [
         ),
         layout: "blank",
     },
-    // confort : mur, gardien, vacances, historique, réserves
     {
         path: "/mur",
         element: (
@@ -151,26 +144,6 @@ const routes = [
                     <WallPage />
                 </ErrorBoundary>
             </ProtectedRoute>
-        ),
-        layout: "blank",
-    },
-    {
-        path: "/vacances",
-        element: (
-            <ProtectedRoute>
-                <ErrorBoundary>
-                    <VacationPage />
-                </ErrorBoundary>
-            </ProtectedRoute>
-        ),
-        layout: "shell",
-    },
-    {
-        path: "/gardien/:token",
-        element: (
-            <ErrorBoundary>
-                    <SitterPage />
-                </ErrorBoundary>
         ),
         layout: "blank",
     },
@@ -220,32 +193,20 @@ const routes = [
         layout: "shell",
     },
     {
-        path: "/aujourdhui",
+        path: "/repas",
         element: (
             <ProtectedRoute>
                 <ErrorBoundary>
-                    <TodayPage />
+                    <FeedingHome />
                 </ErrorBoundary>
             </ProtectedRoute>
         ),
         layout: "shell",
     },
     {
-        path: "/tableau-de-bord",
-        element: <Navigate to="/aujourdhui" replace />,
+        path: "/aujourdhui",
+        element: <Navigate to="/" replace />,
         layout: "blank",
-    },
-    // Components Showcase
-    {
-        path: "/components-showcase",
-        element: (
-            <ProtectedRoute>
-                <ErrorBoundary>
-                    <ComponentsShowcase />
-                </ErrorBoundary>
-            </ProtectedRoute>
-        ),
-        layout: "default",
     },
     // AI Assistant
     {
@@ -263,17 +224,6 @@ const routes = [
         ),
         layout: "shell",
     },
-    {
-        path: "/feeding",
-        element: (
-            <ProtectedRoute>
-                <ErrorBoundary>
-                    <FeedingDashboard />
-                </ErrorBoundary>
-            </ProtectedRoute>
-        ),
-        layout: "default",
-    },
     // calendar
     {
         path: "/calendar",
@@ -286,17 +236,10 @@ const routes = [
         ),
         layout: "default",
     },
-    // profile
     {
         path: "/profile",
-        element: (
-            <ProtectedRoute>
-                <ErrorBoundary>
-                    <Profile />
-                </ErrorBoundary>
-            </ProtectedRoute>
-        ),
-        layout: "default",
+        element: <Navigate to="/compte" replace />,
+        layout: "blank",
     },
     // content
     {
@@ -331,6 +274,15 @@ const routes = [
             </ProtectedRoute>
         ),
         layout: "default",
+    },
+    {
+        path: "*",
+        element: (
+            <ProtectedRoute>
+                <NotFoundPage />
+            </ProtectedRoute>
+        ),
+        layout: "shell",
     },
 ];
 

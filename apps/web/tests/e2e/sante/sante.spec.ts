@@ -17,7 +17,7 @@ test.describe('Page Santé', () => {
 
   test('l\'entrée Santé mène à /sante : soins du jour, pas finis, traitements, rendez-vous et poids', async ({ page }) => {
     const problems = watchForCrashes(page);
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await page.getByTestId('nav-sante').click();
     await expect(page).toHaveURL(/\/sante$/);
     await expect(page.getByTestId('health-page')).toHaveAttribute('data-status', 'ready');

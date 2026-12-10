@@ -250,7 +250,7 @@ const TodayPage: React.FC = () => {
                     la journée s'affichera ici.
                 </p>
                 <Link
-                    to="/"
+                    to="/repas"
                     data-testid="today-to-sheet"
                     className="mt-4 inline-flex min-h-[52px] items-center rounded-full bg-feuille-sauge px-6 text-lg font-bold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-sauge focus-visible:ring-offset-2"
                 >
@@ -273,7 +273,7 @@ const TodayPage: React.FC = () => {
                 >
                     <Counter
                         testId="today-meals-current"
-                        to="/"
+                        to="/repas"
                         value={`${view.meals.done}/${view.meals.total}`}
                         label={`repas ${OF_SLOT[slot]}`}
                         done={
@@ -300,7 +300,7 @@ const TodayPage: React.FC = () => {
                     {next && view.nextMeals ? (
                         <Counter
                             testId="today-meals-next"
-                            to="/"
+                            to="/repas"
                             value={`${view.nextMeals.done}/${view.nextMeals.total}`}
                             label={`repas ${OF_SLOT[next.slot]}`}
                         />
@@ -332,7 +332,7 @@ const TodayPage: React.FC = () => {
                             <div className="space-y-2">
                                 {view.unchecked.length > 0 && (
                                     <Link
-                                        to="/"
+                                        to="/repas"
                                         data-testid="today-unchecked"
                                         className="block rounded-2xl border-2 border-feuille-danger bg-feuille-danger-soft px-3 py-2.5 font-bold text-feuille-danger focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-danger"
                                     >

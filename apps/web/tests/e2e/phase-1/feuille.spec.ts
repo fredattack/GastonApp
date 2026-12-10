@@ -22,7 +22,7 @@ test.describe('Phase 1 : la feuille', () => {
   test('à l\'ouverture, sans rien toucher : qui mange quoi, combien, et les totaux, en moins de 5 secondes', async ({ page }) => {
     const problems = watchForCrashes(page);
     const start = Date.now();
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await expect(page.getByTestId('total-croquettes')).toHaveText('1180 g');
     await expect(page.getByTestId('total-patee')).toHaveText('600 g');
     expect(Date.now() - start).toBeLessThan(5000);
@@ -50,7 +50,7 @@ test.describe('Phase 1 : la feuille', () => {
   });
 
   test('changer une quantité : 3 touchers, moins de 10 secondes, pavé numérique, totaux immédiats, annulation', async ({ page }) => {
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await sheetReady(page);
 
     const start = Date.now();
@@ -73,7 +73,7 @@ test.describe('Phase 1 : la feuille', () => {
   });
 
   test('taper une valeur au pavé et ajouter le repas du soir', async ({ page }) => {
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await sheetReady(page);
 
     await line(page, 'Lewis').getByTestId('line-quantity').click();
@@ -98,7 +98,7 @@ test.describe('Phase 1 : la feuille', () => {
   });
 
   test('un menu du matin seul : dans l\'onglet Soir, sa ligne dit « le matin » et n\'a pas de coche', async ({ page }) => {
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await sheetReady(page);
 
     await expect(page.getByTestId('slot-bar').getByRole('tab')).toHaveText(['Matin', 'Soir']);
@@ -120,7 +120,7 @@ test.describe('Phase 1 : la feuille', () => {
   });
 
   test('ajouter un menu, suspendre, reprendre, annuler une suspension et réordonner depuis le même écran', async ({ page, browser }) => {
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await sheetReady(page);
 
     const start = Date.now();
@@ -174,13 +174,13 @@ test.describe('Phase 1 : la feuille', () => {
     await expect(page.getByTestId('line-label').first()).toHaveText('Marley');
 
     const alex = await (await browser.newContext()).newPage();
-    await openAs(alex, 'alex', '/');
+    await openAs(alex, 'alex', '/repas');
     await sheetReady(alex);
     await expect(alex.getByTestId('line-label').first()).toHaveText('Marley');
   });
 
   test('modifier l\'aliment, la note et les animaux d\'une ligne', async ({ page }) => {
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await sheetReady(page);
 
     await line(page, '8 chats').getByTestId('line-open').click();
@@ -216,7 +216,7 @@ test.describe('Phase 1 : la feuille', () => {
   });
 
   test('deux animaux au même menu sont réunis sur une ligne, sauf si la personne préfère une ligne par animal', async ({ page, browser }) => {
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await sheetReady(page);
     await expect(line(page, 'Pepper & Salt').getByTestId('line-quantity')).toHaveText('2 × 50 g');
 
@@ -235,14 +235,14 @@ test.describe('Phase 1 : la feuille', () => {
     await expectNoHorizontalOverflow(page);
 
     const alex = await (await browser.newContext()).newPage();
-    await openAs(alex, 'alex', '/');
+    await openAs(alex, 'alex', '/repas');
     await sheetReady(alex);
     await expect(alex.getByTestId('line-label')).toHaveCount(7);
   });
 
   test('une ligne par animal ne change pas les totaux du jour', async ({ page }) => {
     await api('camille', 'PUT', '/feeding/settings', { merge_same_menu: false });
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await sheetReady(page);
     await expect(page.getByTestId('line-label')).toHaveCount(16);
     await expect(page.getByTestId('total-croquettes')).toHaveText('1180 g');
@@ -251,7 +251,7 @@ test.describe('Phase 1 : la feuille', () => {
 
   test('réglages d\'affichage : propres à chaque personne, enregistrés sur le compte', async ({ browser }) => {
     const camille = await (await browser.newContext()).newPage();
-    await openAs(camille, 'camille', '/');
+    await openAs(camille, 'camille', '/repas');
     await sheetReady(camille);
 
     await camille.getByTestId('sheet-settings').click();
@@ -284,14 +284,14 @@ test.describe('Phase 1 : la feuille', () => {
 
     // Enregistré sur le compte : un autre appareil retrouve les mêmes réglages.
     const otherDevice = await (await browser.newContext()).newPage();
-    await openAs(otherDevice, 'camille', '/');
+    await openAs(otherDevice, 'camille', '/repas');
     await sheetReady(otherDevice);
     await expect(otherDevice.getByTestId('group-morning')).toBeVisible();
     await expect(otherDevice.getByTestId('sheet-totals')).toHaveCount(0);
 
     // Alex garde l'affichage par défaut.
     const alex = await (await browser.newContext()).newPage();
-    await openAs(alex, 'alex', '/');
+    await openAs(alex, 'alex', '/repas');
     await sheetReady(alex);
     await expect(alex.getByTestId('group-all')).toBeVisible();
     await expect(alex.getByTestId('sheet-totals')).toBeVisible();
@@ -305,7 +305,7 @@ test.describe('Phase 1 : la feuille', () => {
       await new Promise((resolve) => setTimeout(resolve, 1200));
       await route.continue();
     });
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await expect(page.getByTestId('sheet-loading')).toBeVisible();
     await sheetReady(page);
     await page.unroute('**/api/v1-0-0/feeding/sheet');
@@ -336,7 +336,7 @@ test.describe('Phase 1 : la feuille', () => {
   });
 
   test('un menu invalide est expliqué en français, sans rien enregistrer', async ({ page }) => {
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await sheetReady(page);
 
     await page.getByTestId('sheet-add').click();
@@ -356,7 +356,7 @@ test.describe('Phase 1 : la feuille', () => {
   });
 
   test('lisibilité : corps de 16 px au moins, zones tactiles de 44 px au moins, contrastes de 4,5:1 au moins', async ({ page }) => {
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await sheetReady(page);
     expect(await legibilityProblems(page)).toEqual([]);
 
@@ -378,7 +378,7 @@ test.describe('Phase 1 : la feuille', () => {
   });
 
   test('plus aucun reste d\'anglais ni de gabarit sur les écrans du quotidien', async ({ page }) => {
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await sheetReady(page);
     const leftovers = /\b(today|yesterday|loading|settings|save|cancel|delete|edit|morning|evening|feeding|vristo|dashboard|lorem)\b/i;
 

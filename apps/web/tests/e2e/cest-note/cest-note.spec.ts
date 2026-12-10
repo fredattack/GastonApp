@@ -7,7 +7,7 @@ test.describe("Jamais « C'est noté » quand rien n'est coché", () => {
   test.beforeEach(() => resetDemo());
 
   test("une phrase de groupe qui ne trouve aucun repas dit que rien n'a été noté, et rien n'est coché", async ({ page }) => {
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await sheetReady(page);
     await page.getByTestId('slot-morning').click();
     await openVoice(page);
@@ -31,7 +31,7 @@ test.describe("Jamais « C'est noté » quand rien n'est coché", () => {
   });
 
   test("un animal inconnu : rien n'a été noté, et l'écran dit quoi dire à la place", async ({ page }) => {
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await sheetReady(page);
     await openVoice(page);
 
@@ -47,7 +47,7 @@ test.describe("Jamais « C'est noté » quand rien n'est coché", () => {
 
   test('« les chiens ont mangé ce matin », rangé en repas unique par l\'assistant, coche bien chaque chien', async ({ page }) => {
     await fakeMicrophone(page);
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await sheetReady(page);
     await page.getByTestId('slot-morning').click();
 
@@ -68,7 +68,7 @@ test.describe("Jamais « C'est noté » quand rien n'est coché", () => {
 
   test("« j'ai nourri les chiens ce matin » affiche la confirmation et coche les chiens", async ({ page }) => {
     await fakeMicrophone(page);
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await sheetReady(page);
     await page.getByTestId('slot-morning').click();
 
@@ -85,7 +85,7 @@ test.describe("Jamais « C'est noté » quand rien n'est coché", () => {
 
   test('micro refusé : un message dit quoi faire et le bouton revient au repos', async ({ page }) => {
     await refuseMicrophone(page);
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await sheetReady(page);
     await openVoice(page);
 

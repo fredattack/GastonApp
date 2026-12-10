@@ -48,7 +48,7 @@ test.describe('Acceptation : remplacer la feuille papier', () => {
       await page.getByRole('button', { name: 'Enregistrer' }).click();
       await expect(page).toHaveURL(/\/content\/pets$/);
       await expect(page.getByText('Marley').first()).toBeVisible();
-      await page.goto('/');
+      await page.goto('/repas');
       await sheetReady(page);
     });
 
@@ -124,7 +124,7 @@ test.describe('Acceptation : remplacer la feuille papier', () => {
     test.beforeEach(() => resetDemo());
 
     test('A9 : cocher un repas, l\'annuler, puis tout cocher d\'un toucher', async ({ page }) => {
-      await openAs(page, 'camille', '/');
+      await openAs(page, 'camille', '/repas');
       await sheetReady(page);
 
       await page.getByTestId('slot-morning').click();
@@ -141,8 +141,8 @@ test.describe('Acceptation : remplacer la feuille papier', () => {
     test('A10 et A11 : l\'autre personne du foyer voit la même feuille, et qui a nourri', async ({ browser }) => {
       const camille = await (await browser.newContext()).newPage();
       const alex = await (await browser.newContext()).newPage();
-      await openAs(camille, 'camille', '/');
-      await openAs(alex, 'alex', '/');
+      await openAs(camille, 'camille', '/repas');
+      await openAs(alex, 'alex', '/repas');
       await sheetReady(camille);
       await sheetReady(alex);
       expect(await alex.getByTestId('line-label').allTextContents()).toEqual(await camille.getByTestId('line-label').allTextContents());
@@ -153,7 +153,7 @@ test.describe('Acceptation : remplacer la feuille papier', () => {
     });
 
     test('A13 : le jour et l\'heure affichés sont ceux de la maison', async ({ page }) => {
-      await openAs(page, 'camille', '/');
+      await openAs(page, 'camille', '/repas');
       await sheetReady(page);
 
       const today = new Intl.DateTimeFormat('fr-BE', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Brussels' }).format(new Date());
@@ -179,7 +179,7 @@ test.describe('Acceptation : remplacer la feuille papier', () => {
       await page.getByRole('button', { name: 'Enregistrer' }).click();
       await expect(page.getByText('Le nom est obligatoire')).toBeVisible();
 
-      await page.goto('/');
+      await page.goto('/repas');
       await sheetReady(page);
       await page.getByTestId('sheet-add').click();
       await page.getByTestId('editor-save').click();

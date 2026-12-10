@@ -52,7 +52,7 @@ test.describe('Captures : page Aujourd\'hui', () => {
       petId: [mina],
     });
 
-    await openAs(page, 'camille', '/aujourdhui');
+    await openAs(page, 'camille', '/');
     await expect(page.getByTestId('today-page')).toHaveAttribute('data-status', 'ready', { timeout: 20_000 });
     await expect(page.getByTestId('today-week-event')).toBeVisible();
     await expect(page.getByTestId('today-not-taken')).toBeVisible();

@@ -15,7 +15,7 @@ import {
 import { createTreatment } from '../onglet-soins/support';
 
 const sheetProgress = async (page: Page): Promise<string> => {
-  await page.goto('/');
+  await page.goto('/repas');
   await sheetReady(page);
   const text = (await page.getByTestId('slot-progress').innerText()).replace(/\s+/g, ' ');
   const [done, total] = text.match(/\d+/g) ?? [];
@@ -34,7 +34,7 @@ test.describe('Page Aujourd\'hui', () => {
   test('la connexion ouvre la page Aujourd\'hui, entrée active dans la navigation', async ({ page }) => {
     const problems = watchForCrashes(page);
     await loginThroughForm(page, 'camille');
-    await expect(page).toHaveURL(/\/aujourdhui$/);
+    await expect(page).toHaveURL(/\/$/);
     await todayReady(page);
     await expect(page.getByRole('heading', { level: 1, name: 'Aujourd\'hui' })).toBeVisible();
     await expect(page.getByTestId('nav-aujourdhui')).toHaveAttribute('aria-current', 'page');
@@ -43,30 +43,39 @@ test.describe('Page Aujourd\'hui', () => {
     expect(problems).toEqual([]);
   });
 
-  test('l\'ancienne adresse /tableau-de-bord mène à Aujourd\'hui', async ({ page }) => {
-    await openAs(page, 'camille', '/tableau-de-bord');
-    await expect(page).toHaveURL(/\/aujourdhui$/);
+  test('l\'ancienne adresse /aujourdhui mène à l\'accueil', async ({ page }) => {
+    await openAs(page, 'camille', '/aujourdhui');
+    await expect(page).toHaveURL(/\/$/);
     await todayReady(page);
   });
 
+  test('une adresse inconnue affiche la page introuvable', async ({ page }) => {
+    const problems = watchForCrashes(page);
+    await openAs(page, 'camille', '/nulle-part');
+    await expect(page.getByTestId('not-found-page')).toBeVisible();
+    await page.getByTestId('not-found-home').click();
+    await todayReady(page);
+    expect(problems).toEqual([]);
+  });
+
   test('les chiffres égalent ceux de la feuille, avant et après une coche', async ({ page }) => {
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     const before = await sheetProgress(page);
 
-    await page.goto('/aujourdhui');
+    await page.goto('/');
     await todayReady(page);
     await expect(counter(page, 'today-meals-current')).toHaveText(before);
     const [, total] = before.split('/');
     await expect(page.getByTestId('today-unchecked')).toContainText(`${total} repas`);
 
-    await page.goto('/');
+    await page.goto('/repas');
     await sheetReady(page);
     await line(page, 'Marley').getByTestId('line-check').click();
     await expect(line(page, 'Marley').getByTestId('line-check')).toHaveAttribute('aria-pressed', 'true');
     const after = await sheetProgress(page);
     expect(after).not.toBe(before);
 
-    await page.goto('/aujourdhui');
+    await page.goto('/');
     await todayReady(page);
     await expect(counter(page, 'today-meals-current')).toHaveText(after);
     await expect(page.getByTestId('today-unchecked')).not.toContainText('Marley');
@@ -85,7 +94,7 @@ test.describe('Page Aujourd\'hui', () => {
     const cortivet = care.find((item) => item.medication === 'Cortivet')!;
     expect((await api('camille', 'POST', '/treatments/doses', { doses: [{ treatment_id: cortivet.treatment_id, meal_slot: slot }], not_taken: true })).status).toBeLessThan(300);
 
-    await openAs(page, 'camille', '/aujourdhui');
+    await openAs(page, 'camille', '/');
     await todayReady(page);
     await expect(page.getByTestId('today-yesterday')).toContainText('Tous les repas donnés');
     await expect(page.getByTestId('today-yesterday-meals')).toHaveText(`${expected}/${expected}`);
@@ -98,7 +107,7 @@ test.describe('Page Aujourd\'hui', () => {
   });
 
   test('« Quoi sortir » ouvre le calcul de la feuille sur le repas suivant', async ({ page }) => {
-    await openAs(page, 'camille', '/aujourdhui');
+    await openAs(page, 'camille', '/');
     await todayReady(page);
     const first = page.locator('[data-testid^="today-takeout-"]').first();
     await expect(first).toBeVisible();
@@ -108,10 +117,10 @@ test.describe('Page Aujourd\'hui', () => {
   });
 
   test('l\'entrée active est la bonne sur chaque page', async ({ page }) => {
-    await openAs(page, 'camille', '/aujourdhui');
+    await openAs(page, 'camille', '/');
     for (const [url, id] of [
-      ['/aujourdhui', 'aujourdhui'],
-      ['/', 'repas'],
+      ['/', 'aujourdhui'],
+      ['/repas', 'repas'],
       ['/feuille', 'repas'],
       ['/ai-assistant', 'assistant'],
       ['/plus', 'plus'],

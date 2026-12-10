@@ -68,7 +68,7 @@ test.describe('Phase 2 : captures', () => {
       notes: 'Séparer Pablo',
     });
 
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await sheetReady(page);
     await page.getByTestId('slot-morning').click();
     await line(page, 'Marley').getByTestId('line-check').click();
@@ -125,7 +125,7 @@ test.describe('Phase 2 : captures', () => {
   test('le rappel d\'un repas non coché', async ({ page }, testInfo) => {
     const day = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Brussels' }).format(new Date());
     await page.clock.setFixedTime(new Date(`${day}T09:00:00Z`));
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await sheetReady(page);
     await page.getByTestId('sheet-settings').click();
     await page.getByTestId('toggle-reminder').scrollIntoViewIfNeeded();

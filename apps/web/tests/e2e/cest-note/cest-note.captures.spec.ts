@@ -15,7 +15,7 @@ test.describe("Jamais « C'est noté » quand rien n'est coché : captures", () 
 
   test('rien coché, puis coché', async ({ page }, testInfo) => {
     await fakeMicrophone(page);
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await sheetReady(page);
     await page.getByTestId('slot-morning').click();
     await openVoice(page);
@@ -37,7 +37,7 @@ test.describe("Jamais « C'est noté » quand rien n'est coché : captures", () 
 
   test('micro refusé', async ({ page }, testInfo) => {
     await refuseMicrophone(page);
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await sheetReady(page);
     await openVoice(page);
     await page.getByTestId('voice-mic').click();

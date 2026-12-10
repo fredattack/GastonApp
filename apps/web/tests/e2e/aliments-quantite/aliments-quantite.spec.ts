@@ -60,7 +60,7 @@ test.describe("Quantité par animal ou pour le groupe, et aliments du foyer", ()
     await page.getByTestId('editor-save').click();
     await expect(menuLine(page, ROYAL_KEY).getByTestId('pet-menu-food')).toHaveText(ROYAL);
 
-    await page.goto('/');
+    await page.goto('/repas');
     await sheetReady(page);
     await page.getByTestId('sheet-add').click();
     await expect(proposedFoods(page)).toHaveText(['Croquettes', 'Pâtée', ROYAL]);
@@ -83,7 +83,7 @@ test.describe("Quantité par animal ou pour le groupe, et aliments du foyer", ()
 
   test('50 g par animal pour le groupe de 8 chats font 400 g au total ; le choix est retenu à la réouverture', async ({ page }) => {
     const problems = watchForCrashes(page);
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await openMorningSheet(page);
     expect(totalOf(await sheetOf('camille'), 'croquettes')).toBe(1180);
 
@@ -125,7 +125,7 @@ test.describe("Quantité par animal ou pour le groupe, et aliments du foyer", ()
 
   test("400 g pour tout le groupe de 8 chats font 50 g par animal ; un groupe qui ne se partage pas rond reste juste au centième", async ({ page }) => {
     const problems = watchForCrashes(page);
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await openMorningSheet(page);
 
     await openLine(page, '8 chats');
@@ -162,7 +162,7 @@ test.describe("Quantité par animal ou pour le groupe, et aliments du foyer", ()
   test('« Dur » puis « dur » ne font qu\'un aliment', async ({ page }) => {
     const problems = watchForCrashes(page);
     await fakeMicrophone(page);
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await openMorningSheet(page);
 
     await openLine(page, 'Athos');
@@ -202,7 +202,7 @@ test.describe("Quantité par animal ou pour le groupe, et aliments du foyer", ()
 
   test("pour un animal seul, pas de choix : ni sur sa ligne, ni dans sa fiche", async ({ page }) => {
     expect((await api('camille', 'PUT', '/feeding/settings', { quantity_mode: 'pet' })).status).toBe(200);
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await openMorningSheet(page);
 
     await openLine(page, 'Marley');

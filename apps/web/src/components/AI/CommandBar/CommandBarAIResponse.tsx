@@ -120,7 +120,7 @@ const ExecutedResponse: React.FC<
             response.requestType === "queryDiet" ||
             response.requestType === "queryFeedingStatus"
         ) {
-            return { label: t("View feeding"), path: "/feeding" };
+            return { label: t("View feeding"), path: "/repas" };
         }
         return null;
     };

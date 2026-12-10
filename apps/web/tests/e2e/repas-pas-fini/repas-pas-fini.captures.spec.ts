@@ -9,7 +9,7 @@ test.describe('Captures : repas pas fini et rappel', () => {
   test.beforeEach(() => resetDemo());
 
   test('formulaire, proposition, feuille, agenda', async ({ page }, testInfo) => {
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await sheetReady(page);
     await capture(page, testInfo, FOLDER, '1-feuille-bouton-pas-fini');
 
@@ -41,7 +41,7 @@ test.describe('Captures : repas pas fini et rappel', () => {
   });
 
   test('voix', async ({ page }, testInfo) => {
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await sheetReady(page);
     await openVoice(page);
     await write(page, "Tous les animaux ont mangé ce matin, sauf Pablo qui n'a pas tout terminé, et Lewis qui n'a pas tout terminé.");

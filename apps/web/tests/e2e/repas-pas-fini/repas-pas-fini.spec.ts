@@ -12,7 +12,7 @@ test.describe('Repas pas fini et rappel pour le reste', () => {
   test.beforeEach(() => resetDemo());
 
   test('feuille : tous ont mangé sauf Pablo et Lewis, rappel accepté à une autre heure, visible sur la feuille et dans l\'agenda', async ({ page }) => {
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await sheetReady(page);
     await openMealEnd(page);
 
@@ -45,7 +45,7 @@ test.describe('Repas pas fini et rappel pour le reste', () => {
   });
 
   test('feuille : refuser le rappel garde « pas fini » et n\'ajoute rien à l\'agenda', async ({ page }) => {
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await sheetReady(page);
     await openMealEnd(page);
     await page.getByTestId('meal-end-pet-Pablo').click();
@@ -62,7 +62,7 @@ test.describe('Repas pas fini et rappel pour le reste', () => {
   });
 
   test('voix (doublure) : la phrase de Fred coche tout le monde, marque Pablo et Lewis, et le rappel s\'accepte', async ({ page }) => {
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await sheetReady(page);
     await openVoice(page);
 
@@ -82,7 +82,7 @@ test.describe('Repas pas fini et rappel pour le reste', () => {
 
   test('écran par animal : le même formulaire marque Pablo pas fini', async ({ page }) => {
     await api('camille', 'PUT', '/feeding/settings', { screen: 'dashboard' });
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await page.getByTestId('dashboard-unfinished').click();
     await expect(page.getByTestId('meal-end')).toBeVisible();
 

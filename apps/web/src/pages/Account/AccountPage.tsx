@@ -13,7 +13,6 @@ const forgetDevice = (): void => {
     ["auth_token", "auth_user_id", "auth_user"].forEach((key) => localStorage.removeItem(key));
 };
 
-/** Mon compte : se déconnecter, supprimer son compte, supprimer le foyer. */
 const AccountPage: React.FC = () => {
     const { user, logout } = useAuthContext();
     const [target, setTarget] = useState<Target | null>(null);
@@ -57,7 +56,13 @@ const AccountPage: React.FC = () => {
         <PageFrame title="Mon compte" testId="account-page">
             <section className={card}>
                 <p className="text-xl font-bold" data-testid="account-name">{user?.name}</p>
-                <p className="break-all text-lg text-feuille-muted">{user?.email}</p>
+                <p className="break-all text-lg text-feuille-muted" data-testid="account-email">{user?.email}</p>
+                {user?.created_at && (
+                    <p className="text-base text-feuille-muted" data-testid="account-since">
+                        Membre depuis le{" "}
+                        {new Date(user.created_at).toLocaleDateString("fr-BE", { day: "numeric", month: "long", year: "numeric" })}
+                    </p>
+                )}
                 <button type="button" onClick={signOut} data-testid="account-logout" className={`${bigButton} mt-3 w-full border-2 border-feuille-sauge text-feuille-sauge`}>
                     <SignOut size={22} weight="bold" aria-hidden="true" /> Se déconnecter
                 </button>
@@ -77,6 +82,22 @@ const AccountPage: React.FC = () => {
                         <Trash size={22} weight="bold" aria-hidden="true" /> Supprimer le foyer et ses données
                     </button>
                 )}
+            </section>
+
+            <section className={`${card} mt-3`}>
+                <h2 className="text-xl font-bold">Informations légales</h2>
+                <ul className="mt-2 space-y-2 text-lg">
+                    <li>
+                        <a href="/cgu" data-testid="account-cgu-link" className="font-semibold text-feuille-sauge underline">
+                            Conditions générales d'utilisation
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/privacy" data-testid="account-privacy-link" className="font-semibold text-feuille-sauge underline">
+                            Politique de confidentialité
+                        </a>
+                    </li>
+                </ul>
             </section>
 
             {target && (

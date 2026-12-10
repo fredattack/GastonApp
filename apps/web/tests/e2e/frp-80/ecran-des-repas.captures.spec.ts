@@ -13,7 +13,7 @@ test.describe('FRP-80 : écran des repas, captures', () => {
       await capture(page, testInfo, FOLDER, name);
     };
 
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await sheetReady(page);
     await page.getByTestId('slot-morning').click();
     await shot('1-la-feuille-avec-le-bouton-trois-points');

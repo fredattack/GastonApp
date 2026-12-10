@@ -27,7 +27,7 @@ const LoginPage: React.FC = () => {
         try {
             await login(form);
             const back = params.get("retour");
-            navigate(back && back.startsWith("/") ? back : "/aujourdhui");
+            navigate(back && back.startsWith("/") ? back : "/");
         } catch (err) {
             setError(
                 isNetworkError(err)

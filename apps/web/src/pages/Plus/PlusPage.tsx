@@ -2,15 +2,10 @@ import React from "react";
 import { Link } from "react-router-dom";
 import {
     Monitor,
-    Suitcase,
     ClockCounterClockwise,
     Package,
     UsersThree,
-    ForkKnife,
-    Microphone,
-    SquaresFour,
     User,
-    IdentificationCard,
     CaretRight,
     PawPrint,
 } from "@phosphor-icons/react";
@@ -50,13 +45,6 @@ export const PLUS_ENTRIES: PlusEntry[] = [
         testId: "plus-mur",
     },
     {
-        to: "/vacances",
-        label: "Gardien et vacances",
-        hint: "Un lien et des consignes pour la personne qui garde",
-        icon: Suitcase,
-        testId: "plus-vacances",
-    },
-    {
         to: "/historique",
         label: "Historique",
         hint: "Les 30 derniers jours : nourri ou non, par qui",
@@ -71,32 +59,11 @@ export const PLUS_ENTRIES: PlusEntry[] = [
         testId: "plus-reserves",
     },
     {
-        to: "/feeding",
-        label: "Repas par animal",
-        hint: "L'autre écran des repas, par animal et par créneau",
-        icon: ForkKnife,
-        testId: "plus-repas-par-animal",
-    },
-    {
         to: "/compte",
         label: "Mon compte",
-        hint: "Se déconnecter, supprimer son compte",
+        hint: "Nom, e-mail, déconnexion, conditions et confidentialité",
         icon: User,
         testId: "plus-compte",
-    },
-    {
-        to: "/profile",
-        label: "Mon profil",
-        hint: "Nom, adresse e-mail, conditions et confidentialité",
-        icon: IdentificationCard,
-        testId: "plus-profil",
-    },
-    {
-        to: "/components-showcase",
-        label: "Page de démonstration",
-        hint: "Catalogue des composants, pour le développement",
-        icon: SquaresFour,
-        testId: "plus-demonstration",
     },
 ];
 

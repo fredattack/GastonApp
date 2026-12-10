@@ -19,7 +19,7 @@ const yesterday = () => {
 
 async function openMeals(page: Page): Promise<string[]> {
   const problems = watchForCrashes(page);
-  await openAs(page, 'camille', '/');
+  await openAs(page, 'camille', '/repas');
   await sheetReady(page);
   await page.getByTestId('slot-morning').click();
   return problems;

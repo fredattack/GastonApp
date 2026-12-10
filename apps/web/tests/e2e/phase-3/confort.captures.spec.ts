@@ -25,44 +25,6 @@ test.describe('Phase 3 : captures', () => {
     }
   });
 
-  test('gardien et vacances', async ({ page, browser }, testInfo) => {
-    const viewport = page.viewportSize()!;
-    await openAs(page, 'camille', '/vacances');
-    await expect(page.getByTestId('sitter-form')).toBeVisible();
-    await capture(page, testInfo, 'phase-3/gardien', '1-preparer-un-lien');
-    expect(await legibilityProblems(page)).toEqual([]);
-
-    await page.getByTestId('sitter-label').fill('La voisine');
-    await page.getByTestId('sitter-new-instructions').fill('Pablo mange à part, dans la cuisine.\nLes croquettes sont dans le cellier.\nEn cas de souci, appeler Camille.');
-    await page.getByTestId('sitter-new-can-check').click();
-    await page.getByTestId('sitter-create').click();
-    await expect(page.getByTestId('sitter-url')).toBeVisible();
-    await capture(page, testInfo, 'phase-3/gardien', '2-lien-pret-avec-consignes', true);
-    await expectNoHorizontalOverflow(page);
-    const url = (await page.getByTestId('sitter-url').first().innerText()).trim();
-
-    const sitter = await (await browser.newContext({ viewport })).newPage();
-    await sitter.goto(url);
-    await expect(sitter.getByTestId('sitter-title')).toBeVisible();
-    await sitter.locator('[data-label="Marley"]').getByTestId('sitter-check').first().click();
-    await expect(sitter.getByTestId('sitter-done')).toBeVisible();
-    await capture(sitter, testInfo, 'phase-3/gardien', '3-ce-que-voit-le-gardien');
-    await capture(sitter, testInfo, 'phase-3/gardien', '4-ce-que-voit-le-gardien-page-entiere', true);
-    await expectNoHorizontalOverflow(sitter);
-    expect(await legibilityProblems(sitter)).toEqual([]);
-
-    await page.goto('/');
-    await page.getByTestId('slot-morning').click();
-    await expect(page.locator('[data-label="Marley"]').getByTestId('line-done')).toContainText('La voisine');
-    await capture(page, testInfo, 'phase-3/gardien', '5-coche-du-gardien-vue-par-le-foyer');
-
-    await page.goto('/vacances');
-    await page.getByTestId('sitter-revoke').click();
-    await sitter.reload();
-    await expect(sitter.getByTestId('sitter-invalid')).toBeVisible();
-    await capture(sitter, testInfo, 'phase-3/gardien', '6-lien-coupe');
-  });
-
   test('historique et réserves', async ({ page }, testInfo) => {
     await markWholeDay('alex', houseDay(1));
     await markMeal('camille', 'Pepper & Salt', 'morning');

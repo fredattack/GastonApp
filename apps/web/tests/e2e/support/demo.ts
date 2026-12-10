@@ -89,7 +89,7 @@ export async function api<T = unknown>(
 }
 
 /** Ouvre l'application déjà connectée en tant que la personne donnée. */
-export async function openAs(page: Page, person: Person, url = '/'): Promise<void> {
+export async function openAs(page: Page, person: Person, url = '/repas'): Promise<void> {
   const { token, userId } = await apiLogin(person);
   await page.addInitScript(
     ([t, id]) => {
@@ -165,7 +165,7 @@ export async function newHousehold(name = 'Nouveau foyer'): Promise<{ token: str
   return { token: body.data.token, userId: String(body.data.user.id), email };
 }
 
-export async function openWithToken(page: Page, token: string, userId: string, url = '/'): Promise<void> {
+export async function openWithToken(page: Page, token: string, userId: string, url = '/repas'): Promise<void> {
   await page.addInitScript(
     ([t, id]) => {
       localStorage.setItem('auth_token', t);

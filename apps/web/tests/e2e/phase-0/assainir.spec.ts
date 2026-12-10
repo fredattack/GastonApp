@@ -150,7 +150,7 @@ test.describe('Phase 0 : assainir', () => {
       }
     });
 
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     for (const url of ['/', '/feuille', '/plus', '/content/pets', '/calendar', '/aujourdhui', '/tableau-de-bord', '/sante', '/profile', '/feeding', '/ai-assistant', '/mur', '/foyer', '/vacances', '/historique', '/reserves', '/compte']) {
       await page.goto(url);
       await page.waitForLoadState('networkidle');

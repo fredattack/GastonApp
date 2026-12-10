@@ -13,7 +13,7 @@ test.describe('FRP-25 : captures', () => {
   test.beforeEach(() => resetDemo());
 
   test('la feuille, vue des menus', async ({ page }, testInfo) => {
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await expect(page.getByTestId('line-label')).toHaveCount(7);
     await page.getByTestId('slot-morning').click();
     await capture(page, testInfo, 'frp-25/vue-des-menus', '1-feuille-matin');
@@ -46,7 +46,7 @@ test.describe('FRP-25 : captures', () => {
   test('la voix écrit sur la feuille', async ({ page }, testInfo) => {
     expect((await api('camille', 'POST', '/pets', { name: 'Zorro', species: 'dog', is_active: true })).status).toBe(201);
     await fakeMicrophone(page);
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await page.getByTestId('slot-morning').click();
 
     await page.getByTestId('sheet-voice').click();
@@ -74,7 +74,7 @@ test.describe('FRP-25 : captures', () => {
   });
 
   test('chaque personne choisit son écran des repas', async ({ page }, testInfo) => {
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await page.getByTestId('sheet-settings').click();
     await expect(page.getByTestId('settings-sheet')).toBeVisible();
     await capture(page, testInfo, 'frp-25/ecran-des-repas', '1-reglage');
@@ -90,7 +90,7 @@ test.describe('FRP-25 : captures', () => {
   });
 
   test('navigation et écrans existants', async ({ page }, testInfo) => {
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await expect(page.getByTestId('line-label')).toHaveCount(7);
     for (const [url, name] of [
       ['/aujourdhui', '0-aujourdhui'],

@@ -9,7 +9,7 @@ test.describe('Phase 0 : captures', () => {
     await page.waitForLoadState('networkidle');
     await capture(page, testInfo, 'phase-0/connexion', 'connexion');
 
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await page.waitForLoadState('networkidle');
     await capture(page, testInfo, 'phase-0/navigation', 'ouverture');
     await expectNoHorizontalOverflow(page);

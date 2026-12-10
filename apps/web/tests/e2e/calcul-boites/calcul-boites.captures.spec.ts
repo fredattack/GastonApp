@@ -15,7 +15,7 @@ test.describe('FRP-91 : calcul des boîtes, captures', () => {
 
     await treatsForAthos();
     await fredsMorning();
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await sheetReady(page);
     await page.getByTestId('slot-morning').click();
     await shot('1-ligne-des-totaux-avec-le-bouton');
@@ -43,7 +43,7 @@ test.describe('FRP-91 : calcul des boîtes, captures', () => {
 
     const other = await browser.newContext({ viewport: page.viewportSize()!, hasTouch: testInfo.project.use.hasTouch, locale: 'fr-BE', timezoneId: 'Europe/Brussels' });
     const alex = await other.newPage();
-    await openAs(alex, 'alex', '/');
+    await openAs(alex, 'alex', '/repas');
     await sheetReady(alex);
     await alex.getByTestId('slot-morning').click();
     await openCalculator(alex);
@@ -66,7 +66,7 @@ test.describe('FRP-91 : calcul des boîtes, captures', () => {
   });
   test('un animal à deux aliments au même repas', async ({ page }, testInfo) => {
     await fredsMorning();
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await sheetReady(page);
     await page.getByTestId('slot-morning').click();
     await croquettesForLewisAtMorning(page, '60');

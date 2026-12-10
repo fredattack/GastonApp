@@ -34,7 +34,7 @@ test.describe("HDD-189 : l'assistant répond « qu'est-ce que je dois sortir auj
     expect(stock.croquettes.opened?.quantity).toBe(460);
     expect(stock.patee.opened?.quantity).toBe(310);
 
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await sheetReady(page);
     await openCalculator(page);
     await page.getByTestId('box-scope-day').click();

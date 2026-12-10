@@ -18,7 +18,7 @@ test("captures : la réponse de l'assistant, la confirmation, puis l'écran des 
   await expectNoHorizontalOverflow(page);
   await capture(page, testInfo, FOLDER, '2-assistant-restes-gardes');
 
-  await openAs(page, 'camille', '/');
+  await openAs(page, 'camille', '/repas');
   await sheetReady(page);
   await openCalculator(page);
   await page.getByTestId('box-scope-day').click();

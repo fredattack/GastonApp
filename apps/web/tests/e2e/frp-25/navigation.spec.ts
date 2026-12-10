@@ -3,8 +3,8 @@ import { expectNoHorizontalOverflow, openAs, resetDemo } from '../support/demo';
 import { brokenImages, emptyIcons, watchAssets } from './support';
 
 const ENTRIES = [
-  ['aujourdhui', '/aujourdhui', 'today-page'],
-  ['repas', '/', 'sheet-page'],
+  ['aujourdhui', '/', 'today-page'],
+  ['repas', '/repas', 'sheet-page'],
   ['assistant', '/ai-assistant', 'ai-assistant-page'],
   ['agenda', '/calendar', 'event-calendar'],
   ['sante', '/sante', 'health-page'],
@@ -13,24 +13,19 @@ const ENTRIES = [
 
 const EXISTING_SCREENS = [
   '/',
+  '/repas',
   '/feuille',
-  '/feeding',
   '/content/pets',
   '/content/pets/create',
   '/calendar',
-  '/aujourdhui',
-  '/tableau-de-bord',
   '/sante',
   '/ai-assistant',
-  '/profile',
   '/plus',
   '/foyer',
   '/compte',
   '/historique',
   '/reserves',
-  '/vacances',
   '/mur',
-  '/components-showcase',
   '/cgu',
   '/privacy',
 ];
@@ -39,7 +34,7 @@ test.describe('FRP-25 : navigation et écrans existants', () => {
   test.beforeAll(() => resetDemo());
 
   test('les écrans existants sont en accès direct et l\'assistant vocal est au centre', async ({ page }) => {
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     const nav = page.getByTestId('app-nav');
     await expect(nav).toBeVisible();
 
@@ -55,7 +50,7 @@ test.describe('FRP-25 : navigation et écrans existants', () => {
         .toBeLessThanOrEqual(1);
     }
 
-    await page.goto('/');
+    await page.goto('/repas');
     const viewport = page.viewportSize()!;
     const box = (await page.getByTestId('nav-assistant').boundingBox())!;
     expect(Math.abs(box.x + box.width / 2 - viewport.width / 2)).toBeLessThanOrEqual(2);
@@ -87,14 +82,15 @@ test.describe('FRP-25 : navigation et écrans existants', () => {
     for (const gone of ['plus-calendrier', 'plus-sante', 'plus-assistant']) {
       await expect(page.getByTestId(gone)).toHaveCount(0);
     }
-    await page.getByTestId('plus-repas-par-animal').click();
-    await expect(page.getByTestId('feeding-title')).toBeVisible();
+    for (const gone of ['plus-repas-par-animal', 'plus-vacances', 'plus-profil', 'plus-demonstration']) {
+      await expect(page.getByTestId(gone)).toHaveCount(0);
+    }
   });
 
   test('chaque écran existant s\'ouvre sans image ni icône manquante', async ({ page }) => {
     const external: string[] = [];
     const problems = watchAssets(page, external);
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
 
     for (const url of EXISTING_SCREENS) {
       await page.goto(url);

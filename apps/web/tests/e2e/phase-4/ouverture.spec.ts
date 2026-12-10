@@ -21,7 +21,7 @@ test.describe('Phase 4 : ouverture', () => {
     const email = `nouveau-${Date.now()}@essai.gaston.test`;
     const start = Date.now();
 
-    await page.goto('/');
+    await page.goto('/repas');
     await expect(page).toHaveURL(/\/login/);
     await page.getByTestId('login-register').click();
     expect(await legibilityProblems(page)).toEqual([]);
@@ -102,7 +102,7 @@ test.describe('Phase 4 : ouverture', () => {
     expect(family.body.members.map((member) => member.name)).toEqual(['Camille']);
 
     // L'appareil a tout oublié : la feuille ne s'ouvre plus sans se reconnecter.
-    await page.goto('/');
+    await page.goto('/repas');
     await expect(page).toHaveURL(/\/login/);
   });
 
@@ -119,7 +119,7 @@ test.describe('Phase 4 : ouverture', () => {
     await expect(page.getByTestId('login-farewell')).toHaveText('Le foyer et toutes ses données sont supprimés.');
 
     const alex = await (await browser.newContext()).newPage();
-    await openAs(alex, 'alex', '/');
+    await openAs(alex, 'alex', '/repas');
     await sheetReady(alex);
     await expect(alex.getByTestId('sheet-empty')).toBeVisible();
 
@@ -128,7 +128,7 @@ test.describe('Phase 4 : ouverture', () => {
   });
 
   test('se déconnecter efface la feuille et l\'écran des repas gardés sur l\'appareil', async ({ page }) => {
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await sheetReady(page);
     const kept = () => page.evaluate(() => ['gaston.feuille.menus.derniere', 'gaston.feuille.menus.attente', 'gaston.repas.ecran'].map((key) => localStorage.getItem(key)));
     const [cached, , screen] = await kept();

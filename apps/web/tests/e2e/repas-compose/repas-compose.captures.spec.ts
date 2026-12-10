@@ -58,7 +58,7 @@ test.describe('FRP-88 : repas composé', () => {
 
   test('ajouter un aliment au repas de Lewis, une seule case, le refus D-69 et le menu « ... »', async ({ page }, testInfo) => {
     const problems = watchForCrashes(page);
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await sheetReady(page);
     await page.getByTestId('slot-morning').click();
 
@@ -137,7 +137,7 @@ test.describe('FRP-88 : repas composé', () => {
 
   test('composer un repas neuf de deux aliments, chacun avec ses grammes', async ({ page }, testInfo) => {
     const problems = watchForCrashes(page);
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await sheetReady(page);
     await page.getByTestId('slot-morning').click();
     await page.getByTestId('sheet-add').click();
@@ -216,7 +216,7 @@ test.describe('FRP-88 : repas composé', () => {
       portions: [{ food_type: 'Croquettes', group_quantity: 60 }],
     });
 
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await sheetReady(page);
     await openMealEnd(page);
     await page.getByTestId('meal-end-pet-Lewis').click();

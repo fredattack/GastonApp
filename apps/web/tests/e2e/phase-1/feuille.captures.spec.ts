@@ -16,7 +16,7 @@ test.describe('Phase 1 : captures', () => {
   test.beforeEach(() => resetDemo());
 
   test('la feuille à l\'ouverture, le pavé, l\'éditeur de menu', async ({ page }, testInfo) => {
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await sheetReady(page);
     await capture(page, testInfo, 'phase-1/ouverture', 'feuille');
     await expectNoHorizontalOverflow(page);
@@ -58,7 +58,7 @@ test.describe('Phase 1 : captures', () => {
   });
 
   test('les réglages d\'affichage', async ({ page }, testInfo) => {
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await sheetReady(page);
 
     await page.getByTestId('sheet-settings').click();
@@ -112,7 +112,7 @@ test.describe('Phase 1 : captures', () => {
       await new Promise((resolve) => setTimeout(resolve, 2500));
       await route.continue();
     });
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await expect(page.getByTestId('sheet-loading')).toBeVisible();
     await capture(page, testInfo, 'phase-1/etats', '1-chargement');
     await sheetReady(page);

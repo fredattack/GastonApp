@@ -16,17 +16,6 @@ import {
   watchForCrashes,
 } from '../support/demo';
 
-const createSitterLink = async (page: Page, options: { canCheck?: boolean; instructions?: string } = {}): Promise<string> => {
-  await openAs(page, 'camille', '/plus');
-  await page.getByTestId('plus-vacances').click();
-  await page.getByTestId('sitter-label').fill('La voisine');
-  if (options.instructions) await page.getByTestId('sitter-new-instructions').fill(options.instructions);
-  if (options.canCheck) await page.getByTestId('sitter-new-can-check').click();
-  await page.getByTestId('sitter-create').click();
-  await expect(page.getByTestId('vacation-message')).toContainText('Le lien pour La voisine est prêt');
-  return (await page.getByTestId('sitter-url').first().innerText()).trim();
-};
-
 test.describe('Phase 3 : confort', () => {
   test.beforeEach(() => resetDemo());
 
@@ -68,73 +57,6 @@ test.describe('Phase 3 : confort', () => {
     await wall.getByTestId('wall-exit').click();
     await sheetReady(wall);
     expect(problems).toEqual([]);
-  });
-
-  test('lien de lecture pour un gardien : sans compte, lecture seule par défaut, révocable', async ({ browser }) => {
-    const camille = await (await browser.newContext()).newPage();
-    const url = await createSitterLink(camille, { instructions: 'Pablo mange à part.\nLes croquettes sont dans le cellier.' });
-    expect(url).toMatch(/\/gardien\/[A-Za-z0-9]{64}$/);
-
-    const sitter = await (await browser.newContext()).newPage();
-    const problems = watchForCrashes(sitter);
-    const start = Date.now();
-    await sitter.goto(url);
-    await expect(sitter.getByTestId('sitter-title')).toHaveText('La feuille de « Foyer de démonstration »');
-    expect(Date.now() - start).toBeLessThan(15_000);
-    await expect(sitter.locator('[data-testid^="sitter-line-"]')).toHaveCount(7);
-    await expect(sitter.locator('[data-label="Marley"]')).toContainText('Matin : 220 g');
-    await expect(sitter.locator('[data-label="Marley"]')).toContainText('Soir : 220 g');
-    await expect(sitter.locator('[data-label="Marley"]')).toContainText('pâtée');
-    await expect(sitter.getByTestId('sitter-notes')).toContainText('Pablo mange à part.');
-    await expect(sitter.locator('[data-label="Lewis"]').getByTestId('sitter-meal')).toHaveText([/Matin : 160\sg/]);
-    await expect(sitter.locator('[data-label="8 chats"]')).toContainText(/Matin : 50\sg \(6,25\sg chacun\)/);
-    await expect(sitter.getByTestId('total-croquettes')).toHaveText('1180 g');
-    await expect(sitter.getByTestId('total-patee')).toHaveText('600 g');
-
-    // Lecture seule par défaut : aucune coche possible, aucune navigation vers le reste.
-    await expect(sitter.getByTestId('sitter-check')).toHaveCount(0);
-    await expect(sitter.getByTestId('sitter-readonly')).toBeVisible();
-    await expect(sitter.getByTestId('app-nav')).toHaveCount(0);
-    expect(await legibilityProblems(sitter)).toEqual([]);
-    await expectNoHorizontalOverflow(sitter);
-    expect(problems).toEqual([]);
-
-    // Révocable : le lien cesse de marcher tout de suite.
-    await camille.getByTestId('sitter-revoke').click();
-    await expect(camille.getByTestId('vacation-message')).toContainText('est coupé');
-    await sitter.reload();
-    await expect(sitter.getByTestId('sitter-invalid')).toContainText('Ce lien n\'est plus valable');
-  });
-
-  test('mode vacances : consignes pour le gardien, ses coches visibles à distance par le foyer', async ({ browser }) => {
-    test.setTimeout(90_000);
-    const camille = await (await browser.newContext()).newPage();
-    const url = await createSitterLink(camille, { canCheck: true, instructions: 'Clé sous le pot bleu.' });
-
-    // Camille corrige une consigne après coup.
-    await camille.getByTestId('sitter-instructions').fill('Clé sous le pot bleu. Rentrer les chats le soir.');
-    await camille.getByTestId('sitter-instructions').blur();
-    await expect(camille.getByTestId('vacation-message')).toHaveText('Enregistré.');
-
-    const sitter = await (await browser.newContext()).newPage();
-    await sitter.goto(url);
-    await expect(sitter.getByTestId('sitter-notes')).toContainText('Rentrer les chats le soir.');
-    await sitter.locator('[data-label="Marley"]').getByTestId('sitter-check').first().click();
-    await expect(sitter.locator('[data-label="Marley"]').getByTestId('sitter-done')).toContainText('Donné par La voisine');
-
-    // À distance, le foyer voit la coche du gardien sur sa feuille.
-    const alex = await (await browser.newContext()).newPage();
-    await openAs(alex, 'alex', '/');
-    await sheetReady(alex);
-    await alex.getByTestId('slot-morning').click();
-    await expect(line(alex, 'Marley').getByTestId('line-done')).toContainText('La voisine');
-
-    // Le foyer retire le droit de cocher : le gardien repasse en lecture seule.
-    await camille.getByTestId('sitter-can-check').click();
-    await expect(camille.getByTestId('vacation-message')).toHaveText('Enregistré.');
-    await sitter.reload();
-    await expect(sitter.getByTestId('sitter-title')).toBeVisible();
-    await expect(sitter.getByTestId('sitter-check')).toHaveCount(0);
   });
 
   test('historique des 30 derniers jours et estimation des réserves', async ({ page }) => {

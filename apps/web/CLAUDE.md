@@ -36,7 +36,7 @@ App principale GastonApp. React 18 + Vite + TypeScript. Port 4480.
 | `AIAssistantContext` | État de l'assistant AI |
 | `EventsContext` | État des événements |
 | `PetsContext` | État des animaux |
-| `FeedingContext` | Suivi alimentation |
+| `FeedingContext` | Écran des repas par animal |
 | `MessageContext` | Messages / notifications |
 | `GlobalContext` | État global app |
 
@@ -66,16 +66,29 @@ RestEventRepository, RestModelRepository — couche d'accès API REST vers le ba
 
 ## Routes (react-router-dom v6, lazy loading)
 
-| Route | Page | Layout | Auth |
+Source : `src/router/routes.tsx`. Cadres : `shell` (design « Les repas », la cible), `blank` (sans cadre), `default` (ancien gabarit, à faire disparaître).
+
+| Route | Page | Cadre | Auth |
 |---|---|---|---|
-| `/login`, `/register` | Auth | blank | non |
-| `/` | Dashboard (Index) | default | oui |
-| `/ai-assistant` | Assistant AI | blank | oui |
-| `/feeding` | Suivi alimentation | default | oui |
+| `/` | Aujourd'hui (`TodayPage`) | shell | oui |
+| `/repas` | Repas (`FeedingHome` : la feuille, ou l'écran par animal selon le réglage) | shell | oui |
+| `/feuille` | La feuille (`SheetPage`) | shell | oui |
+| `/sante` | Santé : soins, traitements, poids, rendez-vous | shell | oui |
+| `/ai-assistant` | Assistant vocal | shell | oui |
+| `/plus` | Plus : Animaux, Mon foyer, Mode mur, Historique, Réserves, Mon compte | shell | oui |
+| `/foyer` | Mon foyer, lien d'invitation | shell | oui |
+| `/historique`, `/reserves` | Historique 30 jours, réserves | shell | oui |
+| `/compte` | Mon compte : identité, déconnexion, CGU, confidentialité, suppression | shell | oui |
+| `/mur` | Mode mur (tablette) | blank | oui |
 | `/onboarding` | Onboarding | blank | oui |
-| `/profile` | Profil | default | oui |
-| `/components-showcase` | Showcase | default | oui |
-| `/terms`, `/privacy` | Légal | blank | non |
+| `/login`, `/register` | Connexion, inscription | blank | non |
+| `/cgu`, `/privacy` | Pages légales | blank | non |
+| `/rejoindre/:token` | Rejoindre un foyer | blank | non |
+| `/calendar` | Agenda | default | oui |
+| `/content/pets`, `/content/pets/create`, `/content/pets/:id` | Animaux | default | oui |
+| `/aujourdhui` | redirige vers `/` | | |
+| `/profile` | redirige vers `/compte` | | |
+| `*` | Page introuvable (`NotFoundPage`) ; toute erreur de route affiche `RouteError` | shell | oui |
 
 ## Path Aliases
 

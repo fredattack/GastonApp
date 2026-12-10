@@ -18,7 +18,7 @@ test.describe("Fiche d'un animal : l'onglet Alimentation affiche son menu", () =
     const problems = watchForCrashes(page);
     const zorro = await addPet('Zorro');
     await fakeMicrophone(page);
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await expect(row(page, 'Zorro')).toHaveCount(0);
 
     await say(page, 'Zorro mange 120 grammes de croquettes le matin');
@@ -130,7 +130,7 @@ test.describe("Fiche d'un animal : l'onglet Alimentation affiche son menu", () =
 
   test("un chat du groupe « 8 chats » voit sa part, et la modifier ne touche que lui", async ({ page }) => {
     const azur = await petId('camille', 'Azur');
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await page.getByTestId('slot-morning').click();
     await expect(row(page, '8 chats').getByTestId('line-quantity')).toContainText('50 g');
     await expect(row(page, '8 chats').getByTestId('line-per-pet')).toHaveText(/^6,25\sg chacun$/);

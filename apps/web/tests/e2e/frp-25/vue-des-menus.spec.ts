@@ -7,7 +7,7 @@ test.describe('FRP-25 : la feuille est une vue des menus existants', () => {
 
   test('la feuille lit les menus existants : sept lignes et les totaux par aliment, sans rien saisir', async ({ page }) => {
     const problems = watchForCrashes(page);
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
 
     await expect(page.getByTestId('sheet-page')).toHaveAttribute('data-status', 'ready');
     await expect(page.getByTestId('line-label')).toHaveText(['Pepper & Salt', 'Marley', 'Pablo', 'Lewis', 'Athos', '8 chats', 'Mina & Suki']);
@@ -25,7 +25,7 @@ test.describe('FRP-25 : la feuille est une vue des menus existants', () => {
     const zorro = (body as { id?: number; data?: { id: number } }).id ?? (body as { data: { id: number } }).data.id;
     expect((await api('camille', 'POST', '/feeding/schedules', { pet_id: zorro, meal_slot: 'evening', food_type: 'Pâtée', quantity: 90 })).status).toBe(201);
 
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await page.getByTestId('slot-evening').click();
     await expect(row(page, 'Zorro').getByTestId('line-quantity')).toContainText('90 g');
     await expect(page.getByTestId('total-patee')).toHaveText(/690\sg/);
@@ -46,7 +46,7 @@ test.describe('FRP-25 : la feuille est une vue des menus existants', () => {
   test('un menu créé à la voix apparaît sur la feuille sans autre saisie', async ({ page }) => {
     expect((await api('camille', 'POST', '/pets', { name: 'Zorro', species: 'dog', is_active: true })).status).toBe(201);
     await fakeMicrophone(page);
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await expect(row(page, 'Zorro')).toHaveCount(0);
 
     await say(page, 'Zorro mange 120 grammes de croquettes matin et soir');
@@ -63,7 +63,7 @@ test.describe('FRP-25 : la feuille est une vue des menus existants', () => {
 
   test('un menu modifié à la voix change la ligne et les totaux de la feuille', async ({ page }) => {
     await fakeMicrophone(page);
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await page.getByTestId('slot-evening').click();
     await expect(row(page, 'Marley').getByTestId('line-quantity')).toContainText('2 × 220 g');
 
@@ -81,7 +81,7 @@ test.describe('FRP-25 : la feuille est une vue des menus existants', () => {
 
   test('une demande de menu refusée à l\'écran ne change rien', async ({ page }) => {
     await fakeMicrophone(page);
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
 
     await say(page, 'Marley mange 250 grammes de pâtée le soir');
     await page.getByTestId('voice-cancel').click();
@@ -92,7 +92,7 @@ test.describe('FRP-25 : la feuille est une vue des menus existants', () => {
 
   test('cocher sur la feuille et dire « j\'ai nourri les chiens ce matin » produisent le même enregistrement', async ({ page }) => {
     await fakeMicrophone(page);
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await page.getByTestId('slot-morning').click();
 
     await say(page, "J'ai nourri les chiens ce matin");
@@ -124,7 +124,7 @@ test.describe('FRP-25 : la feuille est une vue des menus existants', () => {
 
   test('un repas coché sur la feuille est coché sur l\'écran par animal, et l\'assistant le sait', async ({ page }) => {
     await fakeMicrophone(page);
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await page.getByTestId('slot-morning').click();
     await row(page, 'Marley').getByTestId('line-check').click();
     await expect(row(page, 'Marley').getByTestId('line-done')).toContainText('Camille');
@@ -144,7 +144,7 @@ test.describe('FRP-25 : la feuille est une vue des menus existants', () => {
   test('chaque personne choisit son écran des repas dans les réglages', async ({ browser }) => {
     const camilleContext = await browser.newContext();
     const camille = await camilleContext.newPage();
-    await openAs(camille, 'camille', '/');
+    await openAs(camille, 'camille', '/repas');
     await camille.getByTestId('sheet-settings').click();
     await camille.getByTestId('screen-dashboard').click();
     await expect(camille.getByTestId('feeding-home-dashboard')).toBeVisible();
@@ -157,7 +157,7 @@ test.describe('FRP-25 : la feuille est une vue des menus existants', () => {
 
     const alexContext = await browser.newContext();
     const alex = await alexContext.newPage();
-    await openAs(alex, 'alex', '/');
+    await openAs(alex, 'alex', '/repas');
     await expect(alex.getByTestId('sheet-page')).toBeVisible();
     expect((await api<{ screen: string }>('alex', 'GET', '/feeding/settings')).body.screen).toBe('sheet');
 
@@ -174,7 +174,7 @@ test.describe('FRP-25 : la feuille est une vue des menus existants', () => {
     expect((await api('alex', 'PUT', '/feeding/settings', { screen: 'dashboard' })).status).toBe(200);
     const context = await browser.newContext();
     const page = await context.newPage();
-    await openAs(page, 'alex', '/');
+    await openAs(page, 'alex', '/repas');
     await expect(page.getByTestId('feeding-home-dashboard')).toBeVisible();
     await page.goto('/feuille');
     await expect(page.getByTestId('sheet-page')).toBeVisible();
@@ -183,7 +183,7 @@ test.describe('FRP-25 : la feuille est une vue des menus existants', () => {
 
   test('un micro est sur l\'écran des repas, quel que soit l\'écran choisi, sans passer par « Plus »', async ({ page }) => {
     await fakeMicrophone(page);
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await expect(page.getByTestId('sheet-voice')).toBeVisible();
     await expect(page.getByTestId('sheet-voice')).toHaveAccessibleName(/Assistant vocal/);
 
@@ -203,7 +203,7 @@ test.describe('FRP-25 : la feuille est une vue des menus existants', () => {
   });
 
   test('ajouter un menu depuis la feuille écrit le menu de l\'animal, que l\'assistant retrouve', async ({ page }) => {
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await page.getByTestId('sheet-add').click();
     await page.getByTestId('editor-new-pet').click();
     await page.getByTestId('editor-new-pet-name').fill('Zorro');
@@ -238,7 +238,7 @@ test.describe('FRP-25 : la feuille est une vue des menus existants', () => {
     await expect(sitter.locator('[data-label="Pablo"]').getByTestId('sitter-done').first()).toContainText('La voisine');
     await context.close();
 
-    await page.goto('/');
+    await page.goto('/repas');
     const slot = page.getByTestId('slot-morning');
     await slot.click();
     await expect(row(page, 'Pablo').getByTestId('line-done')).toContainText('La voisine');

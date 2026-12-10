@@ -90,7 +90,7 @@ const WallPage: React.FC = () => {
                     <ArrowsOut size={26} aria-hidden="true" />
                 </button>
                 <Link
-                    to="/"
+                    to="/repas"
                     aria-label="Quitter le mode mur"
                     data-testid="wall-exit"
                     onClick={() => document.fullscreenElement && document.exitFullscreen?.().catch(() => undefined)}

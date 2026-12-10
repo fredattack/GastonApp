@@ -5,7 +5,7 @@ test.describe('Phase 2 : coches et modifications sans réseau', () => {
   test.beforeEach(() => resetDemo());
 
   test('une quantité changée sans réseau reste « en attente », même l\'application rouverte, puis part une seule fois au retour du réseau', async ({ page, context }) => {
-    await openAs(page, 'camille', '/');
+    await openAs(page, 'camille', '/repas');
     await sheetReady(page);
     await page.evaluate(async () => {
       await navigator.serviceWorker.ready;

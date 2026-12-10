@@ -178,7 +178,7 @@ describe("page Aujourd'hui", () => {
         expect(screen.getByTestId("today-care-current-value")).toHaveTextContent("0/1");
         expect(screen.getByTestId("today-meals-next-value")).toHaveTextContent("0/4");
         expect(screen.getByTestId("today-unchecked")).toHaveTextContent("6 repas du matin pas encore cochés");
-        expect(screen.getByTestId("today-unchecked")).toHaveAttribute("href", "/");
+        expect(screen.getByTestId("today-unchecked")).toHaveAttribute("href", "/repas");
         expect(screen.getByTestId("today-not-taken")).toHaveTextContent("Pablo n'a pas pris Cortivet au repas du matin");
         expect(screen.getByTestId("today-not-taken")).toHaveAttribute("href", "/sante");
         expect(screen.getByTestId("today-not-taken")).toContainElement(screen.getByTestId("missed-care"));
@@ -252,7 +252,7 @@ describe("page Aujourd'hui", () => {
         api.getSheet.mockResolvedValue(makeSheet([]));
         mount();
         await waitFor(() => expect(screen.getByTestId("today-empty")).toBeInTheDocument());
-        expect(screen.getByTestId("today-to-sheet")).toHaveAttribute("href", "/");
+        expect(screen.getByTestId("today-to-sheet")).toHaveAttribute("href", "/repas");
     });
 
     it("propose de réessayer si la journée ne se charge pas", async () => {
