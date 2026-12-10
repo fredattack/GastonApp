@@ -1,5 +1,5 @@
 import { expect, Page } from '@playwright/test';
-import { api, houseDay, lineOf, sheetOf } from '../support/demo';
+import { api, houseDay, lineOf, recordWeight, sheetOf } from '../support/demo';
 import { petId } from '../frp-25/support';
 
 interface Proposal {
@@ -66,8 +66,7 @@ export async function seedHealth(): Promise<void> {
   await event('Vermifuge des chats', 'deworming', inDays(-2, '09:00'), cats);
 
   for (const [value, back] of [[4.1, 64], [4.0, 33], [3.8, 3]] as const) {
-    const { status } = await api('camille', 'POST', '/metrics', { pet_id: mina, type: 'weight', value, measured_at: inDays(-back, '09:00') });
-    expect(status).toBeLessThan(300);
+    recordWeight('camille', mina, value, inDays(-back, '09:00'));
   }
 }
 

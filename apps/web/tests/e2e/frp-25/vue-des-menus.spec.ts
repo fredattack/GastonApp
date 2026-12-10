@@ -135,8 +135,9 @@ test.describe('FRP-25 : la feuille est une vue des menus existants', () => {
     expect(marley).toHaveLength(1);
     expect(marley[0].is_done).toBe(true);
 
-    await page.goto('/feeding');
-    await expect(page.getByTestId('feeding-title')).toBeVisible();
+    await api('camille', 'PUT', '/feeding/settings', { screen: 'dashboard' });
+    await page.goto('/repas');
+    await expect(page.getByTestId('feeding-home-dashboard')).toBeVisible();
     await page.getByRole('button', { name: /matin/i }).first().click();
     await expect(page.getByText('1/16').first()).toBeVisible();
   });
@@ -220,27 +221,11 @@ test.describe('FRP-25 : la feuille est une vue des menus existants', () => {
     ]);
   });
 
-  test('ce que la feuille savait faire reste possible : mode mur et lien du gardien lisent les menus', async ({ browser, page }) => {
+  test('ce que la feuille savait faire reste possible : le mode mur lit les menus', async ({ page }) => {
     await openAs(page, 'camille', '/mur');
     await expect(page.getByTestId('wall-lines').locator('li')).toHaveCount(7);
     await expect(page.getByTestId('wall-total-croquettes')).toContainText('1180');
     await page.locator('[data-label="Marley"]').getByTestId('wall-check').click();
     await expect(page.locator('[data-label="Marley"]').getByTestId('wall-check')).toHaveAttribute('aria-pressed', 'true');
-
-    const link = await api<{ token: string }>('camille', 'POST', '/family/sitter-links', { label: 'La voisine', can_check: true });
-    expect(link.status).toBe(201);
-    const context = await browser.newContext();
-    const sitter = await context.newPage();
-    await sitter.goto(`/gardien/${link.body.token}`);
-    await expect(sitter.getByTestId('sitter-lines').locator('> li')).toHaveCount(7);
-    await expect(sitter.locator('[data-label="Marley"]').getByTestId('sitter-done').first()).toContainText('Camille');
-    await sitter.locator('[data-label="Pablo"]').getByTestId('sitter-check').first().click();
-    await expect(sitter.locator('[data-label="Pablo"]').getByTestId('sitter-done').first()).toContainText('La voisine');
-    await context.close();
-
-    await page.goto('/repas');
-    const slot = page.getByTestId('slot-morning');
-    await slot.click();
-    await expect(row(page, 'Pablo').getByTestId('line-done')).toContainText('La voisine');
   });
 });

@@ -86,14 +86,14 @@ const AccountPage: React.FC = () => {
 
             <section className={`${card} mt-3`}>
                 <h2 className="text-xl font-bold">Informations légales</h2>
-                <ul className="mt-2 space-y-2 text-lg">
+                <ul className="mt-1 text-lg">
                     <li>
-                        <a href="/cgu" data-testid="account-cgu-link" className="font-semibold text-feuille-sauge underline">
+                        <a href="/cgu" data-testid="account-cgu-link" className="flex min-h-[44px] items-center font-semibold text-feuille-sauge underline">
                             Conditions générales d'utilisation
                         </a>
                     </li>
                     <li>
-                        <a href="/privacy" data-testid="account-privacy-link" className="font-semibold text-feuille-sauge underline">
+                        <a href="/privacy" data-testid="account-privacy-link" className="flex min-h-[44px] items-center font-semibold text-feuille-sauge underline">
                             Politique de confidentialité
                         </a>
                     </li>

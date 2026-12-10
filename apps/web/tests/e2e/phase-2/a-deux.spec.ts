@@ -45,6 +45,8 @@ test.describe('Phase 2 : usage quotidien à deux', () => {
     await guest.getByTestId('join-password').fill('un-mot-de-passe');
     await guest.getByTestId('join-submit').click();
 
+    await expect(guest.getByTestId('today-page')).toBeVisible();
+    await guest.getByTestId('nav-repas').click();
     await sheetReady(guest);
     await expect(guest.getByTestId('line-label')).toHaveCount(7);
     await expect(guest.getByTestId('total-croquettes')).toHaveText('1180 g');
@@ -66,6 +68,8 @@ test.describe('Phase 2 : usage quotidien à deux', () => {
     await openWithToken(connected, first.token, first.userId, new URL(url).pathname);
     await expect(connected.getByTestId('join-page')).toContainText('Vous êtes connecté en tant que Robin');
     await connected.getByTestId('join-confirm').click();
+    await expect(connected.getByTestId('today-page')).toBeVisible();
+    await connected.goto('/repas');
     await sheetReady(connected);
     await expect(connected.getByTestId('line-label')).toHaveCount(7);
 
@@ -79,6 +83,8 @@ test.describe('Phase 2 : usage quotidien à deux', () => {
     await signedOut.locator('button[type=submit]').click();
     await expect(signedOut.getByTestId('join-confirm')).toBeVisible();
     await signedOut.getByTestId('join-confirm').click();
+    await expect(signedOut.getByTestId('today-page')).toBeVisible();
+    await signedOut.goto('/repas');
     await sheetReady(signedOut);
     await expect(signedOut.getByTestId('total-patee')).toHaveText('600 g');
 

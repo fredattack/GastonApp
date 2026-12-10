@@ -30,6 +30,8 @@ test.describe('Phase 4 : ouverture', () => {
     await page.getByTestId('register-password').fill('croquettes-2026');
     await page.getByTestId('register-submit').click();
 
+    await expect(page.getByTestId('today-page')).toBeVisible();
+    await page.getByTestId('today-to-sheet').click();
     await expect(page.getByTestId('sheet-empty')).toContainText('Votre feuille est vide');
     await addMenu(page, { label: 'Filou', newPet: { name: 'Filou', species: 'cat' }, slots: ['morning', 'evening'], grams: '120', food: 'croquettes' });
     await addMenu(page, { label: 'Mistigri', newPet: { name: 'Mistigri', species: 'cat' }, slots: ['morning', 'evening'], grams: '40', food: 'patee' });

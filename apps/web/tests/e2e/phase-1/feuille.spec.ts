@@ -313,14 +313,14 @@ test.describe('Phase 1 : la feuille', () => {
     // Feuille vide : un foyer tout neuf.
     const fresh = await newHousehold();
     const empty = await (await browser.newContext()).newPage();
-    await openWithToken(empty, fresh.token, fresh.userId, '/');
+    await openWithToken(empty, fresh.token, fresh.userId, '/repas');
     await expect(empty.getByTestId('sheet-empty')).toContainText('Votre feuille est vide');
     await expect(empty.getByTestId('sheet-error')).toHaveCount(0);
 
     // Panne de réseau sans feuille connue : une erreur, jamais une liste vide.
     const down = await (await browser.newContext()).newPage();
     await down.route('**/api/v1-0-0/feeding/sheet', (route) => route.abort('internetdisconnected'));
-    await openWithToken(down, fresh.token, fresh.userId, '/');
+    await openWithToken(down, fresh.token, fresh.userId, '/repas');
     await expect(down.getByTestId('sheet-error')).toContainText('Pas de réseau');
     await expect(down.getByTestId('sheet-empty')).toHaveCount(0);
     await down.unroute('**/api/v1-0-0/feeding/sheet');
@@ -330,7 +330,7 @@ test.describe('Phase 1 : la feuille', () => {
     // Erreur du serveur.
     const broken = await (await browser.newContext()).newPage();
     await broken.route('**/api/v1-0-0/feeding/sheet', (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"Server Error"}' }));
-    await openWithToken(broken, fresh.token, fresh.userId, '/');
+    await openWithToken(broken, fresh.token, fresh.userId, '/repas');
     await expect(broken.getByTestId('sheet-error')).toContainText('n\'a pas pu être chargée');
     await expect(broken.getByTestId('sheet-error')).not.toContainText('Pas de réseau');
   });

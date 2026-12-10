@@ -127,21 +127,21 @@ test.describe('Phase 1 : captures', () => {
     expect(await legibilityProblems(page)).toEqual([]);
 
     const empty = await (await browser.newContext({ viewport })).newPage();
-    await openWithToken(empty, fresh.token, fresh.userId, '/');
+    await openWithToken(empty, fresh.token, fresh.userId, '/repas');
     await expect(empty.getByTestId('sheet-empty')).toBeVisible();
     await capture(empty, testInfo, 'phase-1/etats', '3-feuille-vide');
     expect(await legibilityProblems(empty)).toEqual([]);
 
     const down = await (await browser.newContext({ viewport })).newPage();
     await down.route('**/api/v1-0-0/feeding/sheet', (route) => route.abort('internetdisconnected'));
-    await openWithToken(down, fresh.token, fresh.userId, '/');
+    await openWithToken(down, fresh.token, fresh.userId, '/repas');
     await expect(down.getByTestId('sheet-error')).toBeVisible();
     await capture(down, testInfo, 'phase-1/etats', '4-sans-reseau-rien-en-memoire');
     expect(await legibilityProblems(down)).toEqual([]);
 
     const broken = await (await browser.newContext({ viewport })).newPage();
     await broken.route('**/api/v1-0-0/feeding/sheet', (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }));
-    await openWithToken(broken, fresh.token, fresh.userId, '/');
+    await openWithToken(broken, fresh.token, fresh.userId, '/repas');
     await expect(broken.getByTestId('sheet-error')).toBeVisible();
     await capture(broken, testInfo, 'phase-1/etats', '5-erreur-du-serveur');
   });

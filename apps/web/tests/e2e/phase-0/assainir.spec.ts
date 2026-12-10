@@ -25,18 +25,20 @@ test.describe('Phase 0 : assainir', () => {
       const page = await context.newPage();
       const problems = watchForCrashes(page);
 
-      await openAs(page, person, '/feeding');
+      await api(person, 'PUT', '/feeding/settings', { screen: 'dashboard' });
+      await openAs(page, person, '/repas');
       await expect(page.getByTestId('feeding-title')).toBeVisible();
       await page.getByRole('button', { name: /matin/i }).first().click();
       await expect(page.getByText(mine, { exact: true })).toBeVisible();
       await expect(page.getByText(theirs, { exact: true })).toHaveCount(0);
+      await api(person, 'PUT', '/feeding/settings', { screen: 'sheet' });
 
       await page.goto('/feuille');
       await sheetReady(page);
       await expect(page.locator(`[data-label="${mine}"]`)).toBeVisible();
       await expect(page.locator(`[data-label="${theirs}"]`)).toHaveCount(0);
 
-      for (const url of ['/', '/feuille', '/plus', '/content/pets', '/calendar', '/aujourdhui', '/tableau-de-bord', '/sante', '/profile', '/ai-assistant', '/feeding', '/components-showcase', '/foyer', '/historique', '/reserves', '/vacances', '/mur']) {
+      for (const url of ['/', '/repas', '/feuille', '/plus', '/content/pets', '/calendar', '/sante', '/ai-assistant', '/foyer', '/historique', '/reserves', '/mur']) {
         await page.goto(url);
         await page.waitForLoadState('networkidle');
         await expect(page.getByText('Unexpected Application Error')).toHaveCount(0);
@@ -70,7 +72,7 @@ test.describe('Phase 0 : assainir', () => {
   test('connexion par le formulaire puis navigation à six entrées, la même sur tous les écrans', async ({ page }) => {
     const problems = watchForCrashes(page);
     await loginThroughForm(page, 'camille');
-    await expect(page).toHaveURL(/\/aujourdhui$/);
+    await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Aujourd\'hui' })).toBeVisible();
     await page.getByTestId('nav-repas').click();
     await sheetReady(page);
@@ -89,17 +91,15 @@ test.describe('Phase 0 : assainir', () => {
 
     await page.getByTestId('nav-plus').click();
     await expect(page.getByTestId('plus-page')).toBeVisible();
-    for (const id of ['plus-animaux', 'plus-foyer', 'plus-mur', 'plus-vacances', 'plus-historique', 'plus-reserves', 'plus-repas-par-animal', 'plus-compte', 'plus-profil', 'plus-demonstration']) {
+    for (const id of ['plus-animaux', 'plus-foyer', 'plus-mur', 'plus-historique', 'plus-reserves', 'plus-compte']) {
       await expect(page.getByTestId(id)).toBeVisible();
     }
-    for (const id of ['plus-ancien-suivi', 'plus-calendrier', 'plus-sante', 'plus-assistant']) {
+    for (const id of ['plus-ancien-suivi', 'plus-calendrier', 'plus-sante', 'plus-assistant', 'plus-vacances', 'plus-repas-par-animal', 'plus-profil', 'plus-demonstration']) {
       await expect(page.getByTestId(id)).toHaveCount(0);
     }
     await expectNoHorizontalOverflow(page);
 
-    await page.getByTestId('plus-repas-par-animal').click();
-    await expect(page).toHaveURL(/\/feeding$/);
-    await expect(page.getByTestId('feeding-title')).toBeVisible();
+    await page.goto('/calendar');
 
     const legacyTabs = page.getByTestId('mobile-tab-bar').getByRole('link');
     await expect(legacyTabs).toHaveCount(6);
@@ -151,7 +151,7 @@ test.describe('Phase 0 : assainir', () => {
     });
 
     await openAs(page, 'camille', '/repas');
-    for (const url of ['/', '/feuille', '/plus', '/content/pets', '/calendar', '/aujourdhui', '/tableau-de-bord', '/sante', '/profile', '/feeding', '/ai-assistant', '/mur', '/foyer', '/vacances', '/historique', '/reserves', '/compte']) {
+    for (const url of ['/', '/repas', '/feuille', '/plus', '/content/pets', '/calendar', '/sante', '/ai-assistant', '/mur', '/foyer', '/historique', '/reserves', '/compte']) {
       await page.goto(url);
       await page.waitForLoadState('networkidle');
     }

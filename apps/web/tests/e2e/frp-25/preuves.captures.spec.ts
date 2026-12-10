@@ -93,8 +93,8 @@ test.describe('FRP-25 : captures', () => {
     await openAs(page, 'camille', '/repas');
     await expect(page.getByTestId('line-label')).toHaveCount(7);
     for (const [url, name] of [
-      ['/aujourdhui', '0-aujourdhui'],
-      ['/', '1-repas'],
+      ['/', '0-aujourdhui'],
+      ['/repas', '1-repas'],
       ['/content/pets', '2-animaux'],
       ['/ai-assistant', '3-assistant'],
       ['/calendar', '4-agenda'],
@@ -107,14 +107,11 @@ test.describe('FRP-25 : captures', () => {
     }
 
     for (const [url, name] of [
-      ['/feeding', 'repas-par-animal'],
       ['/content/pets/create', 'formulaire-animal'],
-      ['/profile', 'profil'],
       ['/foyer', 'foyer'],
       ['/compte', 'compte'],
       ['/historique', 'historique'],
       ['/reserves', 'reserves'],
-      ['/vacances', 'gardien-et-vacances'],
     ] as const) {
       await page.goto(url);
       await settle(page);
@@ -128,22 +125,10 @@ test.describe('FRP-25 : captures', () => {
     await capture(page, testInfo, 'frp-25/ecrans-existants', 'fiche-animal');
   });
 
-  test('mode mur et lien du gardien', async ({ browser, page }, testInfo) => {
-    const link = await api<{ token: string }>('camille', 'POST', '/family/sitter-links', {
-      label: 'La voisine', can_check: true, instructions: 'Pablo mange à part. Les croquettes sont dans le cellier.',
-    });
+  test('mode mur', async ({ page }, testInfo) => {
     await openAs(page, 'camille', '/mur');
     await expect(page.getByTestId('wall-lines').locator('li')).toHaveCount(7);
     await page.locator('[data-label="Marley"]').getByTestId('wall-check').click();
     await capture(page, testInfo, 'frp-25/mur-gardien', '1-mode-mur');
-
-    const context = await browser.newContext({ viewport: page.viewportSize() ?? undefined });
-    const sitter = await context.newPage();
-    await sitter.goto(`/gardien/${link.body.token}`);
-    await expect(sitter.getByTestId('sitter-lines').locator('> li')).toHaveCount(7);
-    await sitter.locator('[data-label="Pablo"]').getByTestId('sitter-check').first().click();
-    await expect(sitter.locator('[data-label="Pablo"]').getByTestId('sitter-done').first()).toContainText('La voisine');
-    await capture(sitter, testInfo, 'frp-25/mur-gardien', '2-ce-que-voit-le-gardien');
-    await context.close();
   });
 });

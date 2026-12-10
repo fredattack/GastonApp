@@ -38,7 +38,7 @@ test.describe('Acceptation : remplacer la feuille papier', () => {
       const household = await newHousehold('Delphine');
       token = household.token;
       page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: 'fr-BE', timezoneId: 'Europe/Brussels' })).newPage();
-      await openWithToken(page, household.token, household.userId, '/');
+      await openWithToken(page, household.token, household.userId, '/repas');
       await sheetReady(page);
     });
 

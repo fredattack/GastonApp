@@ -1,5 +1,5 @@
 import { expect, Page, TestInfo } from '@playwright/test';
-import { execSync } from 'child_process';
+import { execFileSync, execSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -32,6 +32,11 @@ export function resetDemo(): void {
     stdio: 'pipe',
   });
   sessions.clear();
+}
+
+export function recordWeight(person: Person, petId: number, value: number, measuredAt: string): void {
+  const code = `\\App\\Models\\Metric::withoutGlobalScopes()->forceCreate(['pet_id' => ${petId}, 'owner_id' => \\App\\Models\\User::where('email', '${PEOPLE[person].email}')->value('id'), 'type' => 'weight', 'value' => ${value}, 'unit' => 'kg', 'measured_at' => '${measuredAt}']);`;
+  execFileSync('php', ['artisan', 'tinker', '--env=e2e', `--execute=${code}`], { cwd: API_DIR, stdio: 'pipe' });
 }
 
 /** Sessions gardées pour les appels directs à l'API : la connexion est limitée par minute. */

@@ -168,7 +168,7 @@ test.describe('FRP-88 : repas composé', () => {
     expect(problems).toEqual([]);
   });
 
-  test('écran des repas, mur et lien gardien : Lewis une fois, ses deux aliments, une case', async ({ page, browser }, testInfo) => {
+  test('écran des repas et mur : Lewis une fois, ses deux aliments, une case', async ({ page }, testInfo) => {
     const lewis = (await sheetOf('camille')).lines.find((item) => item.label === 'Lewis')!;
     const added = await api('camille', 'PUT', '/feeding/menus', {
       pet_ids: lewis.pet_ids,
@@ -178,7 +178,8 @@ test.describe('FRP-88 : repas composé', () => {
     });
     expect(added.status).toBeLessThan(300);
 
-    await openAs(page, 'camille', '/feeding');
+    await api('camille', 'PUT', '/feeding/settings', { screen: 'dashboard' });
+    await openAs(page, 'camille', '/repas');
     await expect(page.getByTestId('feeding-foods-Lewis').first()).toBeVisible();
     await expect(page.locator('[data-testid="feeding-pet-row-Lewis"]')).toHaveCount(1);
     await expect(page.getByTestId('feeding-foods-Lewis')).toHaveText('60 g croquettes + 160 g pâtée');
@@ -187,24 +188,6 @@ test.describe('FRP-88 : repas composé', () => {
     await page.goto('/mur');
     await expect(page.getByTestId('wall-check-with').first()).toBeVisible();
     await capture(page, testInfo, FOLDER, '8-mur-une-case-par-animal', true);
-
-    await page.goto('/plus');
-    await page.getByTestId('plus-vacances').click();
-    await page.getByTestId('sitter-label').fill('La voisine');
-    await page.getByTestId('sitter-new-can-check').click();
-    await page.getByTestId('sitter-create').click();
-    const url = (await page.getByTestId('sitter-url').first().innerText()).trim();
-
-    const sitter = await (await browser.newContext({ viewport: page.viewportSize() ?? undefined })).newPage();
-    const problems = watchForCrashes(sitter);
-    await sitter.goto(url);
-    await expect(sitter.getByTestId('sitter-check-with')).toHaveCount(1);
-    const lewisRows = sitter.locator('[data-label="Lewis"]');
-    await expect(lewisRows).toHaveCount(2);
-    await lewisRows.getByTestId('sitter-check').click();
-    await expect.poll(async () => (await lewisMorningLogs()).every((item) => item.is_done)).toBe(true);
-    await capture(sitter, testInfo, FOLDER, '9-gardien-lewis-coche-ses-deux-aliments', true);
-    expect(problems).toEqual([]);
   });
 
   test('pas fini et voix sur un repas composé', async ({ page }, testInfo) => {
