@@ -45,3 +45,9 @@ Pour essayer : Plus, « Notifications », « Recevoir un essai », puis verrouil
 ## Mode mur
 
 Plus, « Mode mur » : la feuille en plein écran sur une tablette, qui ne s'éteint pas tant que l'écran est ouvert. Le texte grandit avec la tablette et rétrécit avec le nombre de lignes.
+
+## Assistant et dictée
+
+L'assistant s'ouvre par le micro d'Aujourd'hui et des Repas, ou depuis Plus. La dictée utilise la reconnaissance vocale du téléphone (`expo-speech-recognition`), absente d'Expo Go : il faut une application construite (`npx expo run:ios` ou `run:android`). Dans Expo Go, on écrit, ou on dicte avec le micro du clavier.
+
+Contre une API locale, `APP_ENV=e2e` simule l'assistant sans appeler de fournisseur, et le cache doit durer entre deux requêtes (`CACHE_STORE=file` ou `database`, pas `array`) : c'est lui qui garde la demande à confirmer.

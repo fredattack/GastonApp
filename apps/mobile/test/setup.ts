@@ -1,3 +1,4 @@
+jest.mock("@/voice/speech", () => ({ speech: null }));
 jest.mock("expo-keep-awake", () => ({ useKeepAwake: jest.fn() }));
 jest.mock("@expo-google-fonts/nunito", () => ({ useFonts: () => [true, null] }));
 jest.mock("expo-secure-store", () => {

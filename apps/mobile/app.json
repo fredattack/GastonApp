@@ -32,7 +32,14 @@
         {
           "photosPermission": "Gaston utilise les photos que vous choisissez pour la fiche de vos animaux.",
           "cameraPermission": "Gaston utilise l'appareil photo pour prendre vos animaux en photo.",
-          "microphonePermission": false
+          "microphonePermission": "Gaston utilise le micro pour écouter ce que vous dictez à l'assistant."
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Gaston utilise le micro pour écouter ce que vous dictez à l'assistant.",
+          "speechRecognitionPermission": "Gaston transforme en texte ce que vous dictez à l'assistant."
         }
       ],
       ["expo-notifications", { "color": "#3D5A4A", "defaultChannel": "rappels" }],

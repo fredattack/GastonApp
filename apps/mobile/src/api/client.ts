@@ -1,3 +1,4 @@
+import { createAssistantService } from "@gastonapp/shared/api/assistant";
 import { createAuthService } from "@gastonapp/shared/api/auth";
 import { createCalendarService } from "@gastonapp/shared/api/calendar";
 import { createCareService } from "@gastonapp/shared/api/care";
@@ -23,6 +24,7 @@ export const setAuthToken = (token: string | null): void => {
     else delete http.defaults.headers.common.Authorization;
 };
 
+export const assistantService = createAssistantService(http);
 export const authService = createAuthService(http);
 export const householdService = createHouseholdService(http);
 export const sheetService = createSheetService(http);

@@ -22,6 +22,7 @@ import { useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { leftoverService } from "@/api/client";
+import { TalkButton } from "@/assistant/TalkButton";
 import { CareBlock } from "@/care/CareBlock";
 import { MealEnd } from "@/sheet/MealEnd";
 import { type MenuDialog, MenuDialogs, setLineActive } from "@/sheet/MenuDialogs";
@@ -95,6 +96,7 @@ const MealsScreen = () => {
                         </Text>
                         <Text style={styles.date}>{sheet ? `${readOnly ? "Hier, " : ""}${formatShortDate(sheet.date)}` : " "}</Text>
                     </View>
+                    {sheet && !readOnly && <TalkButton />}
                     {(sheet || readOnly) && (
                         <Pressable
                             accessibilityRole="button"

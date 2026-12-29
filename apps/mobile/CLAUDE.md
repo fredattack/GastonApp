@@ -15,3 +15,5 @@ Expo SDK 58, Expo Router, TypeScript strict. Voir `README.md` pour lancer et vé
 - Notifications : tout passe par `src/push/PushProvider.tsx`. Le serveur envoie quand il le peut ; sinon le téléphone programme (`planPhoneReminders`), jamais les deux à la fois. `expo-notifications` ne s'importe que dans `src/push/phone.ts` (`phone.web.ts` pour l'aperçu).
 - Calendrier : `@gastonapp/shared/{api,utils}/calendar`. Une date calculée d'une série n'a pas d'`id` : elle se désigne par `master_id` et son jour. Après une modification, prévenir `usePush().calendarChanged()` pour replanifier les rappels.
 - Calendrier, réserves et historique se lisent avec du réseau (`src/api/useLoaded.ts`) ; seule la feuille est gardée hors ligne.
+- Assistant : règles dans `@gastonapp/shared/utils/assistant`. Seul `executed` autorise à dire que c'est fait ; sans réponse du serveur, ne prétendre ni que c'est noté, ni que rien ne l'est.
+- Dictée : `src/voice/speech.ts` vaut `null` sans le module natif (Expo Go, aperçu, Jest) ; ne jamais importer `expo-speech-recognition` ailleurs, il ferait échouer tout l'écran.

@@ -1,7 +1,7 @@
-import type { ReactNode } from "react";
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import type { ComponentRef, ReactNode } from "react";
+import { KeyboardAvoidingView, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { IconButton } from "./form";
 import { Icon } from "./Icon";
 import { colors, fonts } from "./theme";
@@ -15,12 +15,15 @@ interface PageProps {
     onBack?: () => void;
     onRefresh?: () => Promise<unknown>;
     footer?: ReactNode;
+    /** Une conversation : le bas de page reste au-dessus du clavier, et la page suit le dernier message. */
+    chat?: { follow: boolean };
     children: ReactNode;
     testID?: string;
 }
 
 /** Une page de l'application : titre, contenu qui défile, tirer pour relire. */
-export const Page = ({ title, subtitle, action, onBack, onRefresh, footer, children, testID }: PageProps) => {
+export const Page = ({ title, subtitle, action, onBack, onRefresh, footer, chat, children, testID }: PageProps) => {
+    const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
     const [pulling, setPulling] = useState(false);
     const pull = async () => {
         setPulling(true);
@@ -30,7 +33,7 @@ export const Page = ({ title, subtitle, action, onBack, onRefresh, footer, child
 
     return (
         <SafeAreaView edges={onBack ? ["top", "left", "right", "bottom"] : ["top", "left", "right"]} style={styles.screen} testID={testID}>
-            <View style={styles.column}>
+            <KeyboardAvoidingView enabled={!!chat} behavior="padding" style={styles.column}>
                 <View style={styles.header}>
                     {onBack && <IconButton icon="CaretLeft" label="Retour" onPress={onBack} />}
                     <View style={styles.fill}>
@@ -45,13 +48,15 @@ export const Page = ({ title, subtitle, action, onBack, onRefresh, footer, child
                     style={styles.fill}
                     contentContainerStyle={styles.content}
                     keyboardShouldPersistTaps="handled"
-                    automaticallyAdjustKeyboardInsets
+                    automaticallyAdjustKeyboardInsets={!chat}
+                    ref={scroll}
+                    onContentSizeChange={() => chat?.follow && scroll.current?.scrollToEnd({ animated: true })}
                     refreshControl={onRefresh && <RefreshControl refreshing={pulling} onRefresh={pull} tintColor={colors.sauge} />}
                 >
                     {children}
                 </ScrollView>
                 {footer}
-            </View>
+            </KeyboardAvoidingView>
         </SafeAreaView>
     );
 };

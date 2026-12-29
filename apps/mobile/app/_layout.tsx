@@ -28,6 +28,7 @@ const Navigation = () => {
                 <Stack.Screen name="animal/nouveau" />
                 <Stack.Screen name="animal/[id]" />
                 <Stack.Screen name="notifications" />
+                <Stack.Screen name="assistant" />
                 <Stack.Screen name="calendrier" />
                 <Stack.Screen name="reserves" />
                 <Stack.Screen name="historique" />

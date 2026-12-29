@@ -11,6 +11,7 @@ import { colors, fonts } from "@/ui/theme";
 import { Body, Brand, Button, Card, Notice, Screen, Title } from "@/ui/kit";
 
 const PLACES: { path: string; label: string; icon: IconName }[] = [
+    { path: "/assistant", label: "Assistant", icon: "ChatCircleDots" },
     { path: "/calendrier", label: "Calendrier", icon: "CalendarBlank" },
     { path: "/reserves", label: "Réserves", icon: "Package" },
     { path: "/historique", label: "Historique", icon: "ClockCounterClockwise" },

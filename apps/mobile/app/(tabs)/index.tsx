@@ -5,6 +5,7 @@ import { FOR_SLOT, namesPreview, nextSlotText, OF_SLOT, takeOutText, todayView }
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { TalkButton } from "@/assistant/TalkButton";
 import { usePush } from "@/push/PushProvider";
 import { useSheet } from "@/sheet/SheetProvider";
 import { BoxCalculator } from "@/stock/BoxCalculator";
@@ -179,6 +180,7 @@ const TodayScreen = () => {
         <Page
             title="Aujourd'hui"
             subtitle={sheet && view ? `${formatShortDate(sheet.date)} · ${FOR_SLOT[view.slot].replace(/^le /, "")}` : " "}
+            action={sheet && <TalkButton />}
             onRefresh={() => Promise.all([engine.load(), reload()])}
             testID="today-screen"
         >
