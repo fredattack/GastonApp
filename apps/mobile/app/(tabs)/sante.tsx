@@ -3,7 +3,7 @@ import type { HealthSummary } from "@gastonapp/shared/types/health";
 import { endText, groupTreatments, houseToday, mealsText } from "@gastonapp/shared/utils/care";
 import { careSlots, missedCare, missedCareText } from "@gastonapp/shared/utils/health";
 import { formatShortDate } from "@gastonapp/shared/utils/sheet";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { healthService } from "@/api/client";
@@ -14,12 +14,14 @@ import { useTreatments } from "@/care/useTreatments";
 import { useSheet } from "@/sheet/SheetProvider";
 import { Heading, InfoCard, Line, Strong } from "@/ui/cards";
 import { SmallButton } from "@/ui/form";
-import { Body, Button, Card, Notice, Title } from "@/ui/kit";
+import { Button, Card, Notice, Title } from "@/ui/kit";
 import { Offline, Page } from "@/ui/Page";
 import { colors } from "@/ui/theme";
 
 /** Les soins du jour à cocher, puis les traitements en cours, les rendez-vous et les poids. */
 const HealthScreen = () => {
+    const router = useRouter();
+    const toDay = (date: string) => router.push({ pathname: "/calendrier", params: { jour: date.slice(0, 10) } });
     const { state, engine } = useSheet();
     const { sheet, status, offline } = state;
     const { treatments, failed, reload } = useTreatments();
@@ -115,19 +117,20 @@ const HealthScreen = () => {
             ))}
             {sheet && sheet.pets.length > 0 && <Button label="Ajouter un traitement" onPress={() => setEditing({})} />}
 
-            {health && health.appointments.length > 0 && (
-                <>
-                    <Heading>Rendez-vous</Heading>
-                    <Appointments items={health.appointments} />
-                </>
+            <Heading>Rendez-vous</Heading>
+            {health && <Appointments items={health.appointments} onOpen={toDay} />}
+            {health?.appointments.length === 0 && (
+                <InfoCard>
+                    <Line>Aucun rendez-vous de santé dans les deux semaines.</Line>
+                </InfoCard>
             )}
+            <Button kind="outline" label="Ouvrir le calendrier" onPress={() => router.push("/calendrier")} />
             {health && health.weights.length > 0 && (
                 <>
                     <Heading>Poids</Heading>
                     <Weights items={health.weights} />
                 </>
             )}
-            {health && health.appointments.length === 0 && health.weights.length === 0 && <Body muted>Aucun rendez-vous de santé ni poids noté.</Body>}
 
             {editing && (
                 <TreatmentEditor

@@ -38,6 +38,10 @@ pnpm --filter @gastonapp/mobile test
 Deux façons de prévenir, selon ce que le téléphone permet (`src/push/phone.ts`) :
 
 - **Par le serveur**, dès que l'application est construite avec un projet Expo (`extra.eas.projectId`) et les clés d'envoi d'Apple et de Google. Il sait qui a coché quoi, donc il ne prévient que si c'est utile. Il faut que la file et le planificateur de Laravel tournent.
-- **Par le téléphone lui-même**, dans Expo Go : il programme les rappels d'aujourd'hui et de demain d'après la dernière feuille lue. Une coche faite sur un autre téléphone n'annule le rappel qu'à la prochaine ouverture.
+- **Par le téléphone lui-même**, dans Expo Go : il programme les rappels d'aujourd'hui et de demain d'après la dernière feuille lue, et les rendez-vous des deux prochaines semaines. Une coche faite sur un autre téléphone n'annule le rappel qu'à la prochaine ouverture.
 
-Pour essayer : Foyer, « Régler les notifications », « Recevoir un essai », puis verrouiller le téléphone.
+Pour essayer : Plus, « Notifications », « Recevoir un essai », puis verrouiller le téléphone.
+
+## Mode mur
+
+Plus, « Mode mur » : la feuille en plein écran sur une tablette, qui ne s'éteint pas tant que l'écran est ouvert. Le texte grandit avec la tablette et rétrécit avec le nombre de lignes.

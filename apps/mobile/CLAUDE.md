@@ -13,3 +13,5 @@ Expo SDK 58, Expo Router, TypeScript strict. Voir `README.md` pour lancer et vé
 - Interface : composants de `src/ui/kit.tsx`, couleurs de `src/ui/theme.ts` (les mêmes que la feuille du web). Textes en français, 16 px au moins, zones tactiles de 44 px au moins.
 - Versions des paquets Expo : `npx expo install`, jamais à la main.
 - Notifications : tout passe par `src/push/PushProvider.tsx`. Le serveur envoie quand il le peut ; sinon le téléphone programme (`planPhoneReminders`), jamais les deux à la fois. `expo-notifications` ne s'importe que dans `src/push/phone.ts` (`phone.web.ts` pour l'aperçu).
+- Calendrier : `@gastonapp/shared/{api,utils}/calendar`. Une date calculée d'une série n'a pas d'`id` : elle se désigne par `master_id` et son jour. Après une modification, prévenir `usePush().calendarChanged()` pour replanifier les rappels.
+- Calendrier, réserves et historique se lisent avec du réseau (`src/api/useLoaded.ts`) ; seule la feuille est gardée hors ligne.

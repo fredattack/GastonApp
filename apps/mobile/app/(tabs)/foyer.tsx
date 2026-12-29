@@ -1,12 +1,25 @@
 import type { Household } from "@gastonapp/shared/api/household";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { householdService } from "@/api/client";
 import { errorText } from "@/api/errorText";
 import { DeleteAccount } from "@/auth/DeleteAccount";
 import { useAuth } from "@/auth/AuthContext";
+import { Icon, type IconName } from "@/ui/Icon";
+import { colors, fonts } from "@/ui/theme";
 import { Body, Brand, Button, Card, Notice, Screen, Title } from "@/ui/kit";
 
+const PLACES: { path: string; label: string; icon: IconName }[] = [
+    { path: "/calendrier", label: "Calendrier", icon: "CalendarBlank" },
+    { path: "/reserves", label: "Réserves", icon: "Package" },
+    { path: "/historique", label: "Historique", icon: "ClockCounterClockwise" },
+    { path: "/mur", label: "Mode mur, sur une tablette", icon: "Monitor" },
+    { path: "/affichage", label: "Affichage de la feuille", icon: "TextAa" },
+    { path: "/notifications", label: "Notifications", icon: "BellRinging" },
+];
+
+/** Tout ce qui ne sert pas à chaque repas, puis le foyer et le compte. */
 const HouseholdScreen = () => {
     const router = useRouter();
     const { user, logout } = useAuth();
@@ -27,6 +40,21 @@ const HouseholdScreen = () => {
                 <Title>Bonjour {user?.name}</Title>
                 <Body muted>{user?.email}</Body>
             </Card>
+            <View style={styles.places}>
+                {PLACES.map(({ path, label, icon }, index) => (
+                    <Pressable
+                        key={path}
+                        accessibilityRole="button"
+                        accessibilityLabel={label}
+                        onPress={() => router.push(path)}
+                        style={({ pressed }) => [styles.place, index > 0 && styles.next, pressed && styles.pressed]}
+                    >
+                        <Icon name={icon} size={24} color={colors.sauge} />
+                        <Text style={styles.label}>{label}</Text>
+                        <Icon name="CaretRight" size={18} color={colors.muted} />
+                    </Pressable>
+                ))}
+            </View>
             <Card>
                 <Title>Votre foyer</Title>
                 {error && <Notice tone="danger">{error}</Notice>}
@@ -40,11 +68,6 @@ const HouseholdScreen = () => {
                 <Button kind="outline" label="Rejoindre un autre foyer" onPress={() => router.push("/rejoindre")} />
             </Card>
             <Card>
-                <Title>Notifications</Title>
-                <Body muted>Repas pas encore cochés, soins et rappels.</Body>
-                <Button kind="outline" label="Régler les notifications" onPress={() => router.push("/notifications")} />
-            </Card>
-            <Card>
                 <Title>Mon compte</Title>
                 <Button kind="outline" label="Se déconnecter" onPress={logout} />
                 <DeleteAccount />
@@ -52,5 +75,13 @@ const HouseholdScreen = () => {
         </Screen>
     );
 };
+
+const styles = StyleSheet.create({
+    places: { borderRadius: 24, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, paddingHorizontal: 20 },
+    place: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingVertical: 8 },
+    next: { borderTopWidth: 1, borderTopColor: colors.line },
+    label: { flex: 1, fontFamily: fonts.semibold, fontSize: 18, lineHeight: 25, color: colors.ink },
+    pressed: { opacity: 0.6 },
+});
 
 export default HouseholdScreen;

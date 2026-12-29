@@ -1,3 +1,4 @@
+jest.mock("expo-keep-awake", () => ({ useKeepAwake: jest.fn() }));
 jest.mock("@expo-google-fonts/nunito", () => ({ useFonts: () => [true, null] }));
 jest.mock("expo-secure-store", () => {
     const values = new Map<string, string>();

@@ -171,7 +171,7 @@ describe("dans Expo Go, sans envoi par le serveur", () => {
         await open("/foyer", "household-screen");
         await fireEvent.press(screen.getByLabelText("Onglet Repas"));
         await waitFor(() => expect(schedule).toHaveBeenCalled());
-        await fireEvent.press(await screen.findByLabelText("Onglet Foyer"));
+        await fireEvent.press(await screen.findByLabelText("Onglet Plus"));
         cancel.mockClear();
         schedule.mockClear();
         await press("button", "Se déconnecter");
@@ -190,7 +190,7 @@ describe("avec l'envoi par le serveur", () => {
         const device = { token: "ExponentPushToken[telephone]", platform: "ios", meals: true, reminders: true };
         await waitFor(() => expect(put).toHaveBeenCalledWith("/push-devices", device));
 
-        await fireEvent(await screen.findByRole("switch", { name: /^Rappels/ }), "valueChange", false);
+        await fireEvent(await screen.findByRole("switch", { name: /^Rendez-vous et rappels/ }), "valueChange", false);
         await waitFor(() => expect(put).toHaveBeenCalledWith("/push-devices", { ...device, reminders: false }));
         expect(schedule).not.toHaveBeenCalled();
 

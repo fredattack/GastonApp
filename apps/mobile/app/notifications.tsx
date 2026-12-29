@@ -3,7 +3,7 @@ import { DEFAULT_MEAL_TIMES, mealTimesError, typeClock } from "@gastonapp/shared
 import { MEAL_SLOTS, SLOT_LABELS } from "@gastonapp/shared/utils/sheet";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Linking, StyleSheet, Switch, View } from "react-native";
+import { Linking } from "react-native";
 import { pushService } from "@/api/client";
 import { errorText } from "@/api/errorText";
 import { usePush } from "@/push/PushProvider";
@@ -12,16 +12,8 @@ import { useSheet } from "@/sheet/SheetProvider";
 import { Problem } from "@/ui/form";
 import { Body, Button, Card, Field, Notice, Title } from "@/ui/kit";
 import { Page } from "@/ui/Page";
+import { SwitchRow } from "@/ui/SwitchRow";
 import { colors } from "@/ui/theme";
-
-const Choice = ({ label, value, onChange }: { label: string; value: boolean; onChange: (value: boolean) => void }) => (
-    <View style={styles.choice}>
-        <View style={styles.fill}>
-            <Body>{label}</Body>
-        </View>
-        <Switch accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ true: colors.sauge, false: colors.line }} />
-    </View>
-);
 
 const ThisPhone = () => {
     const push = usePush();
@@ -67,8 +59,8 @@ const ThisPhone = () => {
     return (
         <Card>
             <Title>Sur ce téléphone</Title>
-            <Choice label="Repas et soins pas encore cochés" value={push.meals} onChange={(meals) => push.choose({ meals })} />
-            <Choice label="Rappels : donner le reste, redonner un soin" value={push.reminders} onChange={(reminders) => push.choose({ reminders })} />
+            <SwitchRow label="Repas et soins pas encore cochés" value={push.meals} onChange={(meals) => push.choose({ meals })} />
+            <SwitchRow label="Rendez-vous et rappels" value={push.reminders} onChange={(reminders) => push.choose({ reminders })} />
             {push.alone && (
                 <Body muted>
                     Pour l&apos;instant, c&apos;est ce téléphone qui prépare les rappels, pour aujourd&apos;hui et demain. Si quelqu&apos;un d&apos;autre coche un repas, il ne le sait qu&apos;en ouvrant
@@ -143,10 +135,5 @@ const NotificationsScreen = () => {
         </Page>
     );
 };
-
-const styles = StyleSheet.create({
-    fill: { flex: 1 },
-    choice: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 44 },
-});
 
 export default NotificationsScreen;

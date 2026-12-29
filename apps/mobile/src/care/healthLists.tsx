@@ -14,9 +14,9 @@ const TYPE_LABELS: Record<string, string> = {
 const whenOf = (appointment: HealthAppointment): string =>
     appointment.is_full_day ? formatShortDate(appointment.start_date) : `${formatShortDate(appointment.start_date)} ${formatTime(appointment.start_date)}`;
 
-export const Appointments = ({ items }: { items: HealthAppointment[] }) =>
+export const Appointments = ({ items, onOpen }: { items: HealthAppointment[]; onOpen?: (date: string) => void }) =>
     items.map((item) => (
-        <InfoCard key={`${item.id ?? item.master_id}-${item.start_date}`} tone={item.is_overdue ? "danger" : "plain"}>
+        <InfoCard key={`${item.id ?? item.master_id}-${item.start_date}`} tone={item.is_overdue ? "danger" : "plain"} onPress={onOpen && (() => onOpen(item.start_date))}>
             <Strong danger={item.is_overdue}>{item.is_overdue ? `En retard, prévu ${whenOf(item)}` : whenOf(item)}</Strong>
             <Line>{[`${TYPE_LABELS[item.type] ?? "Santé"} : ${item.title}`, namesText(item.pet_names)].filter((part) => part !== "").join(" · ")}</Line>
         </InfoCard>

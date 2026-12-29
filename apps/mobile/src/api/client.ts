@@ -1,4 +1,5 @@
 import { createAuthService } from "@gastonapp/shared/api/auth";
+import { createCalendarService } from "@gastonapp/shared/api/calendar";
 import { createCareService } from "@gastonapp/shared/api/care";
 import { createComfortService } from "@gastonapp/shared/api/comfort";
 import { createHealthService } from "@gastonapp/shared/api/health";
@@ -26,6 +27,7 @@ export const authService = createAuthService(http);
 export const householdService = createHouseholdService(http);
 export const sheetService = createSheetService(http);
 export const leftoverService = createLeftoverService(http);
+export const calendarService = createCalendarService(http);
 export const careService = createCareService(http);
 export const healthService = createHealthService(http);
 export const comfortService = createComfortService(http);

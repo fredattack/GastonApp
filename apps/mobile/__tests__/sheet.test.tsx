@@ -180,7 +180,7 @@ describe("sans réseau", () => {
         await fireEvent.press(await checkbox(/Rex, matin/));
         await waitFor(() => expect(sheetStore.loadQueue()).toHaveLength(1));
 
-        await fireEvent.press(screen.getByLabelText("Onglet Foyer"));
+        await fireEvent.press(screen.getByLabelText("Onglet Plus"));
         await fireEvent.press(await screen.findByRole("button", { name: "Se déconnecter" }));
         await screen.findByTestId("login-screen");
         expect(sheetStore.loadQueue()).toEqual([]);

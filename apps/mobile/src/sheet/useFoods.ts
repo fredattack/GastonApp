@@ -9,4 +9,9 @@ export const addFood = async (name: string, brand: string | null, type: FoodKind
     return food;
 };
 
+export const setFoodPackages = async (id: number, packages: FoodPackages | null) => {
+    const food = await sheetService.setFoodPackages(id, packages);
+    keepFoods(currentFoods().map((item) => (item.id === food.id ? food : item)));
+};
+
 export const useFoods = () => useSyncExternalStore(subscribeFoods, currentFoods);

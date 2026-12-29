@@ -30,7 +30,7 @@ const answer = (routes: Record<string, unknown>) =>
         return { data: found };
     });
 
-const openHousehold = async () => fireEvent.press(await screen.findByLabelText("Onglet Foyer"));
+const openHousehold = async () => fireEvent.press(await screen.findByLabelText("Onglet Plus"));
 
 const open = (initialUrl = "/") => renderRouter("./app", { initialUrl });
 

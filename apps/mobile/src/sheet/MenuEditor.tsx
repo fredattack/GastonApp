@@ -1,5 +1,4 @@
 import type { FoodKind, MealSlot, MenuChange, MenuDraft, QuantityMode, SheetLine, SheetPet } from "@gastonapp/shared/types/sheet";
-import { CONTAINERS } from "@gastonapp/shared/utils/boxes";
 import {
     describeChange,
     digitsOnly,
@@ -30,9 +29,10 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { sheetService } from "@/api/client";
-import { Chip, IconButton, Problem, Question, SmallButton } from "@/ui/form";
+import { Chip, Problem, Question, SmallButton } from "@/ui/form";
 import { Body, Button, Field, Notice } from "@/ui/kit";
 import { colors } from "@/ui/theme";
+import { Packages } from "./Packages";
 import { addFood, useFoods } from "./useFoods";
 
 export interface NewPet {
@@ -57,7 +57,6 @@ interface MenuEditorProps {
 
 const NEW_FOOD = "";
 const FOOD_KINDS: FoodKind[] = ["croquettes", "patee", "autre"];
-const MAX_SIZES = 3;
 
 const toggled = <T,>(list: T[], value: T): T[] => (list.includes(value) ? list.filter((item) => item !== value) : [...list, value]);
 
@@ -269,33 +268,7 @@ export const MenuEditor = ({ line, template, existing, pets, forPet, quantityMod
     );
 };
 
-const Packages = ({ value, onChange }: { value: PackagesDraft; onChange: (next: PackagesDraft) => void }) => (
-    <>
-        <Question label="Contenant">
-            {CONTAINERS.map((label) => (
-                <Chip key={label} single label={label} on={value.label === label} onPress={() => onChange({ ...value, label })} />
-            ))}
-        </Question>
-        {value.sizes.map((size, index) => (
-            <View key={index} style={styles.size}>
-                <View style={styles.fill}>
-                    <Field
-                        label={index === 0 ? "Taille, en grammes" : `Autre taille ${index + 1}, en grammes`}
-                        value={size}
-                        keyboardType="decimal-pad"
-                        onChangeText={(text) => onChange({ ...value, sizes: value.sizes.map((item, at) => (at === index ? digitsOnly(text) : item)) })}
-                    />
-                </View>
-                {index > 0 && <IconButton icon="X" label="Retirer cette taille" onPress={() => onChange({ ...value, sizes: value.sizes.filter((_, at) => at !== index) })} />}
-            </View>
-        ))}
-        {value.sizes.length < MAX_SIZES && <SmallButton icon="Plus" label="Une autre taille" onPress={() => onChange({ ...value, sizes: [...value.sizes, ""] })} />}
-    </>
-);
-
 const styles = StyleSheet.create({
-    fill: { flex: 1 },
     box: { gap: 10, borderRadius: 16, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.bg, padding: 12 },
-    size: { flexDirection: "row", alignItems: "flex-end", gap: 4 },
     history: { gap: 4, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 12 },
 });

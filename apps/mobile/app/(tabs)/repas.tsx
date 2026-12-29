@@ -28,6 +28,7 @@ import { type MenuDialog, MenuDialogs, setLineActive } from "@/sheet/MenuDialogs
 import { QuantityPad } from "@/sheet/QuantityPad";
 import { type LineLeftover, SheetRow } from "@/sheet/SheetRow";
 import { useSheet } from "@/sheet/SheetProvider";
+import { BoxCalculator } from "@/stock/BoxCalculator";
 import { Icon } from "@/ui/Icon";
 import { Body, Button, Card, Title } from "@/ui/kit";
 import { NoticeBar } from "@/ui/NoticeBar";
@@ -35,7 +36,7 @@ import { colors, fonts, tones } from "@/ui/theme";
 
 const SCALES = { normal: 1, large: 1.15, xlarge: 1.3 };
 
-type Dialog = { kind: "quantity"; lineId: string } | { kind: "meal-end" } | MenuDialog | null;
+type Dialog = { kind: "quantity"; lineId: string } | { kind: "meal-end" } | { kind: "boxes" } | MenuDialog | null;
 
 /** La feuille de nourrissage : qui mange quoi, combien, et est-ce déjà fait. */
 const MealsScreen = () => {
@@ -225,6 +226,7 @@ const MealsScreen = () => {
                         <CareBlock key={item} slot={item} items={sheet?.care?.[item] ?? []} readOnly={readOnly} onChanged={engine.load} />
                     ))}
 
+                    {status === "ready" && !readOnly && active.length > 0 && <Button kind="outline" label="Quoi sortir pour ce repas ?" onPress={() => setDialog({ kind: "boxes" })} />}
                     {status === "ready" && !readOnly && lines.length > 0 && <Button kind="outline" label="Ajouter un menu" onPress={() => setDialog({ kind: "create" })} />}
 
                     {suspended.length > 0 && !readOnly && (
@@ -291,7 +293,8 @@ const MealsScreen = () => {
                     onSuspend={() => setLineActive(engine, quantityLine, false)}
                 />
             )}
-            {dialog && dialog.kind !== "quantity" && dialog.kind !== "meal-end" && <MenuDialogs dialog={dialog} state={state} engine={engine} onDialog={setDialog} />}
+            {dialog && dialog.kind !== "quantity" && dialog.kind !== "meal-end" && dialog.kind !== "boxes" && <MenuDialogs dialog={dialog} state={state} engine={engine} onDialog={setDialog} />}
+            {dialog?.kind === "boxes" && <BoxCalculator initialSlot={slot} onClose={() => setDialog(null)} />}
             {dialog?.kind === "meal-end" && <MealEnd mealLabel={SLOT_LABELS[slot]} pets={slotPets} onClose={() => setDialog(null)} onSaved={engine.load} />}
         </SafeAreaView>
     );

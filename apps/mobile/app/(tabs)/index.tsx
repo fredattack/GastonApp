@@ -3,10 +3,11 @@ import { clockOf } from "@gastonapp/shared/utils/reminders";
 import { foodTone, formatDay, formatShortDate, formatTime, SLOT_LABELS } from "@gastonapp/shared/utils/sheet";
 import { FOR_SLOT, namesPreview, nextSlotText, OF_SLOT, takeOutText, todayView } from "@gastonapp/shared/utils/today";
 import { useRouter } from "expo-router";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { usePush } from "@/push/PushProvider";
 import { useSheet } from "@/sheet/SheetProvider";
+import { BoxCalculator } from "@/stock/BoxCalculator";
 import { useDayExtras } from "@/today/useDayExtras";
 import { Heading, InfoCard, Line, Strong } from "@/ui/cards";
 import { SmallButton } from "@/ui/form";
@@ -38,6 +39,8 @@ const TodayScreen = () => {
     const push = usePush();
     const toMeals = () => router.navigate("/repas");
     const toHealth = () => router.navigate("/sante");
+    const toDay = (date: string) => router.push({ pathname: "/calendrier", params: { jour: date.slice(0, 10) } });
+    const [calculating, setCalculating] = useState(false);
 
     const body = () => {
         if (status === "error") {
@@ -92,7 +95,7 @@ const TodayScreen = () => {
                     </InfoCard>
                 )}
                 {view.overdue.map((appointment) => (
-                    <InfoCard key={`${appointment.id ?? appointment.title}-${appointment.start_date}`} tone="danger" onPress={toHealth}>
+                    <InfoCard key={`${appointment.id ?? appointment.title}-${appointment.start_date}`} tone="danger" onPress={() => toDay(appointment.start_date)}>
                         <Strong danger>
                             En retard depuis le {formatShortDate(appointment.start_date)} · {appointment.title}
                         </Strong>
@@ -138,9 +141,20 @@ const TodayScreen = () => {
                     );
                 })}
 
+                {next && view.takeOut.length > 0 && <Button kind="link" label="Calculer les boîtes à ouvrir" onPress={() => setCalculating(true)} />}
+                {next && calculating && (
+                    <BoxCalculator
+                        initialSlot={next.slot}
+                        onClose={() => {
+                            setCalculating(false);
+                            reload();
+                        }}
+                    />
+                )}
+
                 {view.week.length > 0 && <Heading>Cette semaine</Heading>}
                 {view.week.map((item) => (
-                    <InfoCard key={item.key} onPress={toHealth}>
+                    <InfoCard key={item.key} onPress={() => (item.kind === "event" ? toDay(item.date) : toHealth())}>
                         <Strong>{formatShortDate(item.date)}</Strong>
                         <Line>{item.title}</Line>
                     </InfoCard>

@@ -9,7 +9,7 @@ const TABS: { name: string; title: string; icon: IconName }[] = [
     { name: "repas", title: "Repas", icon: "BowlFood" },
     { name: "sante", title: "Santé", icon: "Heartbeat" },
     { name: "animaux", title: "Animaux", icon: "PawPrint" },
-    { name: "foyer", title: "Foyer", icon: "UsersThree" },
+    { name: "foyer", title: "Plus", icon: "DotsThreeCircle" },
 ];
 
 const TabsLayout = () => {
