@@ -1,10 +1,8 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { formatDay, formatGrams } from "@gastonapp/shared/utils/sheet";
+import { gramsFromKilos, KILOS_ERROR, stockLeft, stockUnknown } from "@gastonapp/shared/utils/comfort";
+import { formatGrams } from "@gastonapp/shared/utils/sheet";
 import { comfortService, StockEstimate } from "../../services/ComfortService";
 import PageFrame, { bigButton, card, field, LoadError } from "./PageFrame";
-
-const kilos = (grams: number): string =>
-    `${new Intl.NumberFormat("fr-BE", { maximumFractionDigits: 1 }).format(grams / 1000)}\u00a0kg`;
 
 /** Estimation des réserves à partir des totaux du jour. */
 const StockPage: React.FC = () => {
@@ -28,14 +26,14 @@ const StockPage: React.FC = () => {
 
     const save = async (item: StockEstimate) => {
         const type = item.key;
-        const value = Number((inputs[type] ?? "").replace(",", "."));
-        if (!inputs[type] || !Number.isFinite(value) || value < 0) {
-            setError("Indiquez ce qu'il reste, en kilos. Exemple : 12,5");
+        const grams = gramsFromKilos(inputs[type] ?? "");
+        if (grams === null) {
+            setError(KILOS_ERROR);
             return;
         }
         setError(null);
         try {
-            setStock(await comfortService.setStock(item.food_type, Math.round(value * 1000)));
+            setStock(await comfortService.setStock(item.food_type, grams));
             setInputs((current) => ({ ...current, [type]: "" }));
         } catch {
             setError("Pas de réseau pour l'instant. Réessayez dans un moment.");
@@ -63,16 +61,16 @@ const StockPage: React.FC = () => {
                     <section key={item.key} className={card} data-testid={`stock-${item.key}`}>
                         <h2 className="text-xl font-bold">{item.food_type}</h2>
                         <p className="text-lg text-feuille-muted">{formatGrams(item.daily)} par jour d&apos;après les menus.</p>
-                        {item.days_left !== null && item.remaining !== null && item.measured_on ? (
+                        {stockLeft(item) ? (
                             <p className="mt-2 text-2xl font-bold leading-tight" data-testid="stock-estimate">
-                                Il reste environ {item.days_left} jour{item.days_left > 1 ? "s" : ""}
+                                {stockLeft(item)?.days}
                                 <span className="block text-lg font-semibold text-feuille-muted">
-                                    soit environ {kilos(item.remaining)}, noté {formatDay(item.measured_on)}.
+                                    {stockLeft(item)?.details}
                                 </span>
                             </p>
                         ) : (
                             <p className="mt-2 text-lg font-semibold" data-testid="stock-unknown">
-                                {item.measured === null ? "Réserve pas encore notée." : "Aucun menu en service pour cet aliment."}
+                                {stockUnknown(item)}
                             </p>
                         )}
                         <label className="mt-3 block text-base font-semibold">

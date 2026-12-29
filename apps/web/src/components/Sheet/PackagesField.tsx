@@ -1,15 +1,9 @@
 import React from "react";
 import { Plus, X } from "@phosphor-icons/react";
-import type { Container, FoodPackages } from "@gastonapp/shared/types/sheet";
 import { CONTAINERS } from "@gastonapp/shared/utils/boxes";
-import { EMPTY_PACKAGES, packagesOf, type PackagesDraft } from "@gastonapp/shared/utils/menuForm";
+import { draftOf, EMPTY_PACKAGES, packagesOf, type PackagesDraft } from "@gastonapp/shared/utils/menuForm";
 
-export { EMPTY_PACKAGES, packagesOf, type PackagesDraft };
-
-export const draftOf = (packages: FoodPackages | null | undefined): PackagesDraft =>
-    packages
-        ? { label: packages.label, sizes: packages.sizes.map((size) => String(size)) }
-        : EMPTY_PACKAGES;
+export { draftOf, EMPTY_PACKAGES, packagesOf, type PackagesDraft };
 
 const MAX_SIZES = 3;
 

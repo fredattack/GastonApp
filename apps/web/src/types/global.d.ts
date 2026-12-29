@@ -81,6 +81,9 @@ declare global {
         notes: string;
         is_done: boolean;
         pets: Pet[];
+        series_start?: string | null;
+        scope?: "single" | "series";
+        occurrence_date?: string | null;
     }
 
     interface PetDetails {

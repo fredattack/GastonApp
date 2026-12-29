@@ -1,5 +1,7 @@
 import type { PushChoices } from "../api/push";
+import type { CalendarEntry } from "../types/calendar";
 import type { MealSlot, Sheet } from "../types/sheet";
+import { atClock as atHouseClock, clockOf } from "./reminders";
 import { MEAL_SLOTS, sheetForNewDay } from "./sheet";
 import { namesPreview, OF_SLOT, uncheckedLines } from "./today";
 
@@ -39,11 +41,33 @@ const mealReminder = (sheet: Sheet, slot: MealSlot, at: Date): PhoneReminder | n
     };
 };
 
+/** Les mêmes règles que le serveur (PushReminderService). */
+const NOTICE_MS = 60 * 60_000;
+const FULL_DAY_AT = "08:00";
+/** iOS ne garde que 64 notifications programmées par application. */
+const MAX_PLANNED = 60;
+
+/** Un rappel sonne à son heure, un rendez-vous une heure avant, une journée entière le matin. */
+const eventReminder = (entry: CalendarEntry, sheet: Sheet): PhoneReminder => {
+    const isReminder = entry.type === "reminder";
+    const start = new Date(entry.start_date);
+    const timed = isReminder ? start : new Date(start.getTime() - NOTICE_MS);
+    const names = sheet.pets.filter((pet) => entry.petId?.includes(pet.id)).map((pet) => pet.name);
+    const when = entry.is_full_day ? "Aujourd'hui" : `À ${clockOf(entry.start_date)}`;
+    return {
+        id: `rappel:${entry.id ?? `${entry.master_id}:${entry.start_date.slice(0, 10)}`}`,
+        at: entry.is_full_day ? new Date(atHouseClock(entry.start_date, FULL_DAY_AT)) : timed,
+        title: isReminder ? "Rappel" : when,
+        body: isReminder || names.length === 0 ? entry.title : `${entry.title} : ${namesPreview(names)}`,
+        url: "/calendrier",
+    };
+};
+
 /**
  * Les rappels que le téléphone programme lui-même quand le serveur ne peut pas lui écrire.
- * Il ne sait que ce qu'il a lu : on s'arrête au lendemain pour ne pas insister à tort.
+ * Il ne sait que ce qu'il a lu : pour les repas, on s'arrête au lendemain pour ne pas insister à tort.
  */
-export const planPhoneReminders = (sheet: Sheet, choices: PushChoices, now: Date): PhoneReminder[] => {
+export const planPhoneReminders = (sheet: Sheet, choices: PushChoices, now: Date, entries: CalendarEntry[] = []): PhoneReminder[] => {
     const times = { ...DEFAULT_MEAL_TIMES, ...sheet.meal_times };
     const tomorrow = new Date(now);
     tomorrow.setDate(tomorrow.getDate() + 1);
@@ -59,9 +83,15 @@ export const planPhoneReminders = (sheet: Sheet, choices: PushChoices, now: Date
               .filter((reminder) => !reminder.is_done)
               .map((reminder) => ({ id: `rappel:${reminder.id}`, at: new Date(reminder.at), title: "Rappel", body: reminder.title, url: "/" }))
         : [];
-    return [...meals, ...reminders]
+    // La feuille est relue plus souvent que le calendrier : c'est elle qui sait si un rappel est fait.
+    const onSheet = new Set((sheet.leftover_reminders ?? []).map((reminder) => reminder.id));
+    const events = choices.reminders
+        ? entries.filter((entry) => !entry.is_done && entry.type !== "feeding" && !(entry.id && onSheet.has(entry.id))).map((entry) => eventReminder(entry, sheet))
+        : [];
+    return [...meals, ...reminders, ...events]
         .filter((reminder): reminder is PhoneReminder => reminder !== null && reminder.at > now)
-        .sort((a, b) => a.at.getTime() - b.at.getTime());
+        .sort((a, b) => a.at.getTime() - b.at.getTime())
+        .slice(0, MAX_PLANNED);
 };
 
 /** « 1930 » devient « 19:30 » au fil de la frappe. */

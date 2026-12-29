@@ -1,4 +1,8 @@
+import { createCalendarService } from "@gastonapp/shared/api/calendar";
+import axiosClient from "../providers/apiClientProvider/axiosClient";
 import RestEventRepository from "../repository/RestEventRepository";
+
+const calendar = createCalendarService(axiosClient);
 
 export default class EventService {
     private eventRepository: RestEventRepository;
@@ -21,6 +25,9 @@ export default class EventService {
             throw error;
         }
     }
+
+    /** Sur une série, « single » retire seulement le jour de cet événement. */
+    delete = calendar.remove;
 
     async changeDoneStatus(event: Event) {
         const payload = {

@@ -137,7 +137,7 @@ const EventQuickView: React.FC<EventQuickViewProps> = ({
     };
 
     const handleDeleteConfirm = async (scope?: "this" | "all") => {
-        if (!event?.id) return;
+        if (!event?.id && !event?.master_id) return;
 
         const confirmMessage =
             scope === "all"
@@ -148,13 +148,10 @@ const EventQuickView: React.FC<EventQuickViewProps> = ({
 
         setIsDeleting(true);
         try {
-            if (scope === "all" && event.master_id) {
-                await eventService.delete(event.master_id, { scope: "series" });
-            } else if (scope === "this" && event.is_recurring) {
-                await eventService.delete(event.id, { scope: "single" });
-            } else {
-                await eventService.delete(event.id);
-            }
+            await eventService.delete(
+                event,
+                scope === "all" ? "series" : "single",
+            );
             addToast({
                 message: t("event.deleted_success"),
                 type: "success",
@@ -187,16 +184,32 @@ const EventQuickView: React.FC<EventQuickViewProps> = ({
         if (recurringAction === "delete") {
             handleDeleteConfirm(option);
         } else if (recurringAction === "edit") {
+            const seriesStart = option === "all" && event?.series_start;
             setEventData({
                 ...eventData,
-                _editScope: option,
+                // Modifier la série repart de son premier jour.
+                start_date: seriesStart || eventData.start_date,
+                end_date:
+                    seriesStart && event.end_date
+                        ? new Date(
+                              Date.parse(seriesStart) +
+                                  Date.parse(event.end_date) -
+                                  Date.parse(event.start_date),
+                          ).toISOString()
+                        : eventData.end_date,
+                is_recurring: option === "all",
+                scope: option === "all" ? "series" : "single",
+                occurrence_date:
+                    option === "all" || event?.id
+                        ? null
+                        : event?.start_date.slice(0, 10),
             } as any);
             setMode("edit");
         }
     };
 
     const handleToggleDone = async () => {
-        if (!event?.id) return;
+        if (!event?.id && !event?.master_id) return;
 
         const newDoneState = !localIsDone;
         // Optimistic update
@@ -205,7 +218,7 @@ const EventQuickView: React.FC<EventQuickViewProps> = ({
         try {
             await eventService.changeDoneStatus({
                 ...event,
-                is_done: newDoneState,
+                is_done: localIsDone,
             });
             addToast({
                 message: newDoneState

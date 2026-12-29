@@ -36,6 +36,9 @@ export interface PackagesDraft {
 
 export const EMPTY_PACKAGES: PackagesDraft = { label: "boîte", sizes: [""] };
 
+export const draftOf = (packages: FoodPackages | null | undefined): PackagesDraft =>
+    packages ? { label: packages.label, sizes: packages.sizes.map((size) => String(size)) } : EMPTY_PACKAGES;
+
 export const packagesOf = (draft: PackagesDraft): FoodPackages | null => {
     const sizes = draft.sizes
         .map((size) => parseGrams(size))

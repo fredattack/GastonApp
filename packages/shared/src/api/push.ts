@@ -4,7 +4,7 @@ import type { MealSlot } from "../types/sheet";
 export interface PushChoices {
     /** Repas et soins pas encore cochés à l'heure du foyer. */
     meals: boolean;
-    /** Rappels notés dans Gaston : donner le reste, redonner un soin. */
+    /** Rendez-vous du calendrier, et rappels notés dans Gaston : donner le reste, redonner un soin. */
     reminders: boolean;
 }
 

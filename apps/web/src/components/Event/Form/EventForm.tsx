@@ -65,6 +65,8 @@ const EventForm = forwardRef(
             pets: src?.pets || [],
             notes: src?.notes || "",
             is_done: src?.is_done || false,
+            scope: src?.scope || "single",
+            occurrence_date: src?.occurrence_date || null,
         });
 
         const [eventFormData, setEventFormData] = useState<EventFormData>(
@@ -132,17 +134,18 @@ const EventForm = forwardRef(
                     });
                     return;
                 }
-                if (eventFormData.id) {
+                const existingId = eventFormData.id ?? eventFormData.master_id;
+                if (existingId) {
                     await modelService.update(
                         "events",
-                        eventFormData.id,
+                        existingId,
                         eventFormData,
                     );
                 } else {
                     await modelService.add("events", eventFormData);
                 }
                 addToast({
-                    message: eventFormData.id
+                    message: existingId
                         ? t("event.updated_success")
                         : t("event.created_success"),
                     type: "success",
