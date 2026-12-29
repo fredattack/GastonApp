@@ -248,6 +248,20 @@ describe("page Aujourd'hui", () => {
         expect(screen.queryByTestId("today-unchecked")).toBeNull();
     });
 
+    it("sans menu, montre le soin et le rendez-vous, et ne dit pas que tout est à jour", async () => {
+        api.getSheet.mockResolvedValue({ ...makeSheet([]), care: { morning: [careItem({})], noon: [], evening: [] } });
+        api.events.mockResolvedValue({
+            appointments: [{ id: 2, master_id: null, title: "Vaccin de Mina", type: "vaccination", start_date: "2026-12-01T10:30:00+01:00", is_full_day: false, is_overdue: false, pet_names: ["Mina"] }],
+            weights: [],
+        });
+        mount();
+        await waitFor(() => expect(screen.getByTestId("today-pending-care")).toHaveTextContent("1 soin à donner · Pablo (Cortivet)"));
+        expect(screen.getByTestId("today-week-event")).toHaveTextContent("Vaccin de Mina");
+        expect(screen.queryByTestId("today-nothing")).toBeNull();
+        expect(screen.queryByTestId("today-empty")).toBeNull();
+        expect(screen.queryByTestId("today-counters")).toBeNull();
+    });
+
     it("invite à remplir la feuille quand le foyer n'a aucun menu", async () => {
         api.getSheet.mockResolvedValue(makeSheet([]));
         mount();

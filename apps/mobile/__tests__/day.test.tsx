@@ -108,6 +108,22 @@ describe("la page Aujourd'hui", () => {
         expect(screen.getByTestId("today-unchecked")).toHaveTextContent(/2 repas du matin pas encore cochés · Rex, Mina/);
     });
 
+    it("sans menu, montre quand même le soin qui attend, et ne dit pas que tout est à jour", async () => {
+        server.sheet = { ...withCare(), lines: [], current_slot: "evening", care: { morning: [], noon: [], evening: [{ ...syrup, meal_slot: "evening" }] } };
+        await open("/", "today-screen");
+
+        expect(await screen.findByTestId("today-pending-care")).toHaveTextContent("1 soin à donner · Rex (Sirop)");
+        expect(screen.getByText(/· soir$/)).toBeTruthy();
+        expect(screen.queryByText(/Rien de prévu|Tout est à jour/)).toBeNull();
+    });
+
+    it("sans menu, ni soin, ni rendez-vous, invite à commencer", async () => {
+        server.sheet = { ...makeSheet(), lines: [] };
+        server.treatments = [];
+        await open("/", "today-screen");
+        expect(await screen.findByText("Rien de prévu pour l'instant")).toBeTruthy();
+    });
+
     it("mène aux repas", async () => {
         await open("/", "today-screen");
         await fireEvent.press(await screen.findByTestId("today-unchecked"));

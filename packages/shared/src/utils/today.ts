@@ -79,8 +79,10 @@ export const dayProgress = (
     return { meals, care };
 };
 
-export const currentSlotOf = (sheet: Sheet): MealSlot =>
-    defaultSlotOf(sheet.current_slot, slotsOf(sheet.lines));
+export const currentSlotOf = (sheet: Sheet): MealSlot => {
+    const slots = slotsOf(sheet.lines);
+    return slots.length > 0 ? defaultSlotOf(sheet.current_slot, slots) : sheet.current_slot;
+};
 
 export const nextSlotOf = (
     sheet: Sheet,
@@ -110,6 +112,16 @@ export const uncheckedLines = (
             ),
         )
         .map((line) => ({ id: line.id, label: line.label }));
+
+/** Les soins du moment que personne n'a encore donnés, même à une heure sans repas. */
+export const pendingCare = (sheet: Sheet, slot: MealSlot): CareItem[] =>
+    MEAL_SLOTS.filter((item) => item === slot || item === sheet.current_slot)
+        .flatMap((item) => sheet.care?.[item] ?? [])
+        .filter((item) => !item.done && !item.not_taken);
+
+/** « 2 soins à donner · Rex (Sirop), Mina (Oméga) » */
+export const pendingCareText = (items: CareItem[]): string =>
+    `${items.length} soin${items.length > 1 ? "s" : ""} à donner · ${namesPreview(items.map((item) => `${item.pet_name} (${item.medication})`))}`;
 
 export const takeOutFor = (
     rows: OpeningRow[],
@@ -213,6 +225,7 @@ export interface TodayView {
     /** Le repas suivant, s'il est encore aujourd'hui. */
     nextMeals: Progress | null;
     unchecked: UncheckedLine[];
+    pendingCare: CareItem[];
     notTaken: MissedCare[];
     unfinished: UnfinishedMeal[];
     overdue: HealthAppointment[];
@@ -220,6 +233,8 @@ export interface TodayView {
     week: WeekItem[];
     yesterday: { meals: Progress; care: Progress } | null;
     hasMeals: boolean;
+    /** Ni menu, ni soin, ni rendez-vous : la page invite à commencer. */
+    isEmpty: boolean;
     /** Quelque chose attend quelqu'un maintenant. */
     todo: boolean;
 }
@@ -230,6 +245,7 @@ export const todayView = (data: TodayData): TodayView => {
     const slot = currentSlotOf(sheet);
     const next = nextSlotOf(sheet);
     const unchecked = uncheckedLines(sheet.lines, slot);
+    const care = pendingCare(sheet, slot);
     const notTaken = missedCare(sheet);
     const unfinished = unfinishedMeals(sheet);
     const overdue = data.appointments.filter((appointment) => appointment.is_overdue);
@@ -242,6 +258,9 @@ export const todayView = (data: TodayData): TodayView => {
             start_date: appointment.start_date,
             is_done: false,
         }));
+    const hasMeals = sheet.lines.some((line) => line.is_active);
+    const hasCare = MEAL_SLOTS.some((item) => (sheet.care?.[item] ?? []).length > 0);
+    const week = weekAhead(sheet.date, upcoming, data.treatments);
     return {
         slot,
         next,
@@ -249,14 +268,16 @@ export const todayView = (data: TodayData): TodayView => {
         care: careProgress(sheet.care?.[slot] ?? []),
         nextMeals: next && !next.tomorrow ? slotProgressOf(sheet.lines, next.slot) : null,
         unchecked,
+        pendingCare: care,
         notTaken,
         unfinished,
         overdue,
         takeOut: next ? takeOutFor(data.opening, data.stock) : [],
-        week: weekAhead(sheet.date, upcoming, data.treatments),
+        week,
         yesterday: data.yesterday ? dayProgress(data.yesterday) : null,
-        hasMeals: sheet.lines.some((line) => line.is_active),
-        todo: unchecked.length + notTaken.length + unfinished.length + overdue.length > 0,
+        hasMeals,
+        isEmpty: !hasMeals && !hasCare && overdue.length + unfinished.length + week.length === 0,
+        todo: unchecked.length + care.length + notTaken.length + unfinished.length + overdue.length > 0,
     };
 };
 

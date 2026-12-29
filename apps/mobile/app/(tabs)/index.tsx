@@ -1,7 +1,7 @@
 import { missedCareText, namesText } from "@gastonapp/shared/utils/health";
 import { clockOf } from "@gastonapp/shared/utils/reminders";
 import { foodTone, formatDay, formatShortDate, formatTime, SLOT_LABELS } from "@gastonapp/shared/utils/sheet";
-import { FOR_SLOT, namesPreview, nextSlotText, OF_SLOT, takeOutText, todayView } from "@gastonapp/shared/utils/today";
+import { FOR_SLOT, namesPreview, nextSlotText, OF_SLOT, pendingCareText, takeOutText, todayView } from "@gastonapp/shared/utils/today";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
@@ -54,11 +54,11 @@ const TodayScreen = () => {
             );
         }
         if (!sheet || !view) return <ActivityIndicator accessibilityLabel="Chargement de la journée" size="large" color={colors.sauge} style={styles.loading} />;
-        if (!view.hasMeals) {
+        if (view.isEmpty) {
             return (
                 <Card>
                     <Title>Rien de prévu pour l&apos;instant</Title>
-                    <Body muted>Ajoutez les menus de vos animaux sur la feuille des repas : la journée s&apos;affichera ici.</Body>
+                    <Body muted>Ajoutez un menu, un traitement ou un rendez-vous : la journée s&apos;affichera ici.</Body>
                     <Button label="Ouvrir les repas" onPress={toMeals} />
                 </Card>
             );
@@ -66,20 +66,22 @@ const TodayScreen = () => {
         const { slot, next, meals, care, nextMeals, unchecked, yesterday } = view;
         return (
             <>
-                <View style={styles.counters}>
-                    <Counter value={`${meals.done}/${meals.total}`} label={`repas ${OF_SLOT[slot]}`} done={meals.total > 0 && meals.done === meals.total} onPress={toMeals} />
-                    <Counter
-                        value={care.total > 0 ? `${care.done}/${care.total}` : "0"}
-                        label={`${care.total > 0 ? "soins" : "soin"} ${OF_SLOT[slot]}`}
-                        done={care.total > 0 && care.done === care.total}
-                        onPress={toHealth}
-                    />
-                    {next && nextMeals ? (
-                        <Counter value={`${nextMeals.done}/${nextMeals.total}`} label={`repas ${OF_SLOT[next.slot]}`} onPress={toMeals} />
-                    ) : (
-                        <Counter value="✓" label="dernier repas du jour" />
-                    )}
-                </View>
+                {view.hasMeals && (
+                    <View style={styles.counters}>
+                        <Counter value={`${meals.done}/${meals.total}`} label={`repas ${OF_SLOT[slot]}`} done={meals.total > 0 && meals.done === meals.total} onPress={toMeals} />
+                        <Counter
+                            value={care.total > 0 ? `${care.done}/${care.total}` : "0"}
+                            label={`${care.total > 0 ? "soins" : "soin"} ${OF_SLOT[slot]}`}
+                            done={care.total > 0 && care.done === care.total}
+                            onPress={toHealth}
+                        />
+                        {next && nextMeals ? (
+                            <Counter value={`${nextMeals.done}/${nextMeals.total}`} label={`repas ${OF_SLOT[next.slot]}`} onPress={toMeals} />
+                        ) : (
+                            <Counter value="✓" label="dernier repas du jour" />
+                        )}
+                    </View>
+                )}
 
                 <Heading>À faire maintenant</Heading>
                 {!view.todo && (
@@ -93,6 +95,11 @@ const TodayScreen = () => {
                             {unchecked.length === 1 ? `1 repas ${OF_SLOT[slot]} pas encore coché` : `${unchecked.length} repas ${OF_SLOT[slot]} pas encore cochés`} ·{" "}
                             {namesPreview(unchecked.map((line) => line.label))}
                         </Strong>
+                    </InfoCard>
+                )}
+                {view.pendingCare.length > 0 && (
+                    <InfoCard tone="danger" onPress={toHealth} testID="today-pending-care">
+                        <Strong danger>{pendingCareText(view.pendingCare)}</Strong>
                     </InfoCard>
                 )}
                 {view.overdue.map((appointment) => (
@@ -120,7 +127,7 @@ const TodayScreen = () => {
 
                 {push.on === null && (
                     <InfoCard testID="today-notifications">
-                        <Strong>Être prévenu si un repas n&apos;est pas coché ?</Strong>
+                        <Strong>Être prévenu si un repas ou un soin n&apos;est pas coché ?</Strong>
                         <View style={styles.offer}>
                             <SmallButton icon="BellRinging" label="Choisir" accessibilityLabel="Choisir les notifications" onPress={() => router.push("/notifications")} />
                             <SmallButton label="Non merci" onPress={push.decline} />

@@ -10,6 +10,7 @@ import {
     nextSlotOf,
     nextSlotText,
     OF_SLOT,
+    pendingCareText,
     takeOutText,
     todayView,
 } from "@gastonapp/shared/utils/today";
@@ -170,7 +171,7 @@ const TodayPage: React.FC = () => {
                 </button>
             </div>
         );
-    } else if (!view.hasMeals) {
+    } else if (view.isEmpty) {
         body = (
             <div
                 data-testid="today-empty"
@@ -180,8 +181,8 @@ const TodayPage: React.FC = () => {
                     Rien de prévu pour l'instant
                 </h2>
                 <p className="mt-1 text-lg text-feuille-muted">
-                    Ajoutez les menus de vos animaux sur la feuille des repas :
-                    la journée s'affichera ici.
+                    Ajoutez un menu, un traitement ou un rendez-vous : la
+                    journée s'affichera ici.
                 </p>
                 <Link
                     to="/repas"
@@ -196,52 +197,54 @@ const TodayPage: React.FC = () => {
         const { slot, next } = view;
         body = (
             <div className="px-3 pb-6 pt-2" data-testid="today-body">
-                <div
-                    className="grid grid-cols-3 gap-2"
-                    data-testid="today-counters"
-                >
-                    <Counter
-                        testId="today-meals-current"
-                        to="/repas"
-                        value={`${view.meals.done}/${view.meals.total}`}
-                        label={`repas ${OF_SLOT[slot]}`}
-                        done={
-                            view.meals.total > 0 &&
-                            view.meals.done === view.meals.total
-                        }
-                    />
-                    {view.care.total > 0 ? (
+                {view.hasMeals && (
+                    <div
+                        className="grid grid-cols-3 gap-2"
+                        data-testid="today-counters"
+                    >
                         <Counter
-                            testId="today-care-current"
-                            to="/sante"
-                            value={`${view.care.done}/${view.care.total}`}
-                            label={`soins ${OF_SLOT[slot]}`}
-                            done={view.care.done === view.care.total}
-                        />
-                    ) : (
-                        <Counter
-                            testId="today-care-current"
-                            to="/sante"
-                            value="0"
-                            label={`soin ${OF_SLOT[slot]}`}
-                        />
-                    )}
-                    {next && view.nextMeals ? (
-                        <Counter
-                            testId="today-meals-next"
+                            testId="today-meals-current"
                             to="/repas"
-                            value={`${view.nextMeals.done}/${view.nextMeals.total}`}
-                            label={`repas ${OF_SLOT[next.slot]}`}
+                            value={`${view.meals.done}/${view.meals.total}`}
+                            label={`repas ${OF_SLOT[slot]}`}
+                            done={
+                                view.meals.total > 0 &&
+                                view.meals.done === view.meals.total
+                            }
                         />
-                    ) : (
-                        <Counter
-                            testId="today-meals-next"
-                            to="/historique"
-                            value="✓"
-                            label="dernier repas du jour"
-                        />
-                    )}
-                </div>
+                        {view.care.total > 0 ? (
+                            <Counter
+                                testId="today-care-current"
+                                to="/sante"
+                                value={`${view.care.done}/${view.care.total}`}
+                                label={`soins ${OF_SLOT[slot]}`}
+                                done={view.care.done === view.care.total}
+                            />
+                        ) : (
+                            <Counter
+                                testId="today-care-current"
+                                to="/sante"
+                                value="0"
+                                label={`soin ${OF_SLOT[slot]}`}
+                            />
+                        )}
+                        {next && view.nextMeals ? (
+                            <Counter
+                                testId="today-meals-next"
+                                to="/repas"
+                                value={`${view.nextMeals.done}/${view.nextMeals.total}`}
+                                label={`repas ${OF_SLOT[next.slot]}`}
+                            />
+                        ) : (
+                            <Counter
+                                testId="today-meals-next"
+                                to="/historique"
+                                value="✓"
+                                label="dernier repas du jour"
+                            />
+                        )}
+                    </div>
+                )}
 
                 <div className="flex flex-col lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-4">
                     <div className="contents lg:block">
@@ -274,6 +277,15 @@ const TodayPage: React.FC = () => {
                                                 (line) => line.label,
                                             ),
                                         )}
+                                    </Link>
+                                )}
+                                {view.pendingCare.length > 0 && (
+                                    <Link
+                                        to="/sante"
+                                        data-testid="today-pending-care"
+                                        className="block rounded-2xl border-2 border-feuille-danger bg-feuille-danger-soft px-3 py-2.5 font-bold text-feuille-danger focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-danger"
+                                    >
+                                        {pendingCareText(view.pendingCare)}
                                     </Link>
                                 )}
                                 {view.overdue.map((appointment) => (
