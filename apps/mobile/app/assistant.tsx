@@ -1,16 +1,18 @@
-import { EXAMPLES, petExamples } from "@gastonapp/shared/utils/assistant";
+import { AI_COMPANY, EXAMPLES, petExamples } from "@gastonapp/shared/utils/assistant";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { AskConsent } from "@/assistant/AskConsent";
 import { Bubble } from "@/assistant/Bubble";
 import { Composer } from "@/assistant/Composer";
+import { useAssistantConsent } from "@/assistant/consent";
 import { History } from "@/assistant/History";
 import { useAssistant } from "@/assistant/useAssistant";
 import { usePush } from "@/push/PushProvider";
 import { useSheet } from "@/sheet/SheetProvider";
 import { Line } from "@/ui/cards";
 import { IconButton } from "@/ui/form";
-import { Body, Title } from "@/ui/kit";
+import { Body, Button, Title } from "@/ui/kit";
 import { Page } from "@/ui/Page";
 import { colors, fonts } from "@/ui/theme";
 import { useGoHome } from "@/ui/useGoHome";
@@ -29,6 +31,8 @@ const AssistantScreen = () => {
         push.calendarChanged();
     };
     const { turns, thinking, conversationId, send, confirm, refuse, open } = useAssistant(reread);
+    const consent = useAssistantConsent();
+    const back = () => (router.canGoBack() ? router.back() : goHome());
     const names = useMemo(() => [...new Set([...(state.sheet?.pets ?? []).map((pet) => pet.name), ...(state.sheet?.lines ?? []).map((line) => line.food_type)])], [state.sheet]);
 
     const submit = async (phrase: string) => {
@@ -40,18 +44,19 @@ const AssistantScreen = () => {
         <Page
             chat={{ follow: turns.length > 0 }}
             title="Assistant"
-            onBack={() => (router.canGoBack() ? router.back() : goHome())}
+            onBack={back}
             action={
                 <View style={styles.actions}>
                     {turns.length > 0 && <IconButton icon="Plus" label="Nouvelle conversation" disabled={thinking} onPress={() => open(null)} />}
                     <IconButton icon="ClockCounterClockwise" label="Conversations gardées" disabled={thinking} onPress={() => setHistory(true)} />
                 </View>
             }
-            footer={<Composer text={text} onText={setText} onSend={submit} thinking={thinking} names={names} />}
+            footer={consent.accepted ? <Composer text={text} onText={setText} onSend={submit} thinking={thinking} names={names} /> : undefined}
             testID="assistant-screen"
         >
             <Line>Gaston utilise l&apos;intelligence artificielle. Ses conseils ne remplacent pas l&apos;avis d&apos;un vétérinaire.</Line>
-            {turns.length === 0 && (
+            {!consent.accepted && <AskConsent onAccept={consent.accept} onRefuse={back} />}
+            {consent.accepted && turns.length === 0 && (
                 <>
                     <Body>Dites ce qui a été donné ou ce qui change dans un menu. La feuille se met à jour toute seule.</Body>
                     <Title>Par exemple</Title>
@@ -60,6 +65,7 @@ const AssistantScreen = () => {
                             <Text style={styles.exampleText}>« {example} »</Text>
                         </Pressable>
                     ))}
+                    <Button kind="link" label={`Ne plus envoyer mes phrases à ${AI_COMPANY}`} onPress={consent.withdraw} />
                 </>
             )}
             {turns.map((turn) => (

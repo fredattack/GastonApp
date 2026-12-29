@@ -1,0 +1,26 @@
+{
+  "cli": { "appVersionSource": "remote", "requireCommit": true },
+  "build": {
+    "simulateur": {
+      "distribution": "internal",
+      "node": "22.13.0",
+      "ios": { "simulator": true },
+      "env": { "EXPO_PUBLIC_API_URL": "http://localhost:3008/api/v1-0-0", "EXPO_PUBLIC_SITE_URL": "http://localhost:4480" }
+    },
+    "production": {
+      "distribution": "store",
+      "environment": "production",
+      "autoIncrement": true,
+      "node": "22.13.0",
+      "env": { "EXPO_PUBLIC_API_URL": "https://api.gaston.pet/api/v1-0-0", "EXPO_PUBLIC_SITE_URL": "https://gaston.pet" }
+    },
+    "android-direct": {
+      "extends": "production",
+      "distribution": "internal",
+      "android": { "buildType": "apk" }
+    }
+  },
+  "submit": {
+    "production": { "android": { "track": "internal", "releaseStatus": "draft" } }
+  }
+}

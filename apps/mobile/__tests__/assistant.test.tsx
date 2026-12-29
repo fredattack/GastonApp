@@ -1,6 +1,7 @@
 import type { AssistantReply } from "@gastonapp/shared/types/assistant";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { http } from "@/api/client";
+import { localStore } from "@/device/localStore";
 import { speech } from "@/voice/speech";
 import { open, press, signIn, type } from "../test/app";
 import { makeSheet, user } from "../test/fixtures";
@@ -25,6 +26,8 @@ const mic = jest.mocked(speech!);
 const emit = (name: string, event: unknown = null) => act(async () => mockListeners.get(name)?.forEach((listener) => listener(event)));
 const hear = (transcript: string, isFinal = false) => emit("result", { isFinal, results: [{ transcript, confidence: 1, segments: [] }] });
 
+const CONSENT = `gaston.assistant.${user.id}`;
+
 const get = jest.spyOn(http, "get");
 const post = jest.spyOn(http, "post");
 const del = jest.spyOn(http, "delete");
@@ -39,6 +42,7 @@ beforeEach(async () => {
     jest.clearAllMocks();
     mockListeners.clear();
     await signIn();
+    localStore().setItem(CONSENT, "OpenAI");
     mic.requestPermissionsAsync.mockResolvedValue({ granted: true } as never);
     Object.assign(server, { answer: async () => done, conversations: [] });
     get.mockImplementation(async (url) => {
@@ -55,6 +59,32 @@ const write = async (phrase: string) => {
     await type("Votre phrase", phrase);
     await press("button", "Envoyer");
 };
+
+describe("l'accord avant la première phrase", () => {
+    it("dit à qui partent les phrases et n'envoie rien avant l'accord", async () => {
+        localStore().removeItem(CONSENT);
+        await open("/assistant", "assistant-screen");
+        expect(await screen.findByText(/envoie vos phrases à OpenAI/)).toBeTruthy();
+        expect(screen.queryByLabelText("Votre phrase")).toBeNull();
+        await press("button", "J'accepte");
+        await write("Rex a mangé");
+        await waitFor(() => expect(asked()).toHaveLength(1));
+        expect(localStore().getItem(CONSENT)).toBe("OpenAI");
+    });
+
+    it("se retire à tout moment", async () => {
+        await open("/assistant", "assistant-screen");
+        await press("button", "Ne plus envoyer mes phrases à OpenAI");
+        expect(await screen.findByRole("button", { name: "J'accepte" })).toBeTruthy();
+        expect(localStore().getItem(CONSENT)).toBeNull();
+    });
+
+    it("ne vaut pas pour une autre société", async () => {
+        localStore().setItem(CONSENT, "Une autre");
+        await open("/assistant", "assistant-screen");
+        expect(await screen.findByRole("button", { name: "J'accepte" })).toBeTruthy();
+    });
+});
 
 describe("écrire à l'assistant", () => {
     it("note, relit la feuille, et mène aux repas", async () => {

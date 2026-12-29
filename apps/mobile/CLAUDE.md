@@ -19,3 +19,4 @@ Expo SDK 58, Expo Router, TypeScript strict. Voir `README.md` pour lancer et vé
 - Dictée : `src/voice/speech.ts` vaut `null` sans le module natif (Expo Go, aperçu, Jest) ; ne jamais importer `expo-speech-recognition` ailleurs, il ferait échouer tout l'écran.
 - Abonnement : le serveur seul dit si le foyer a payé (`/subscription`), jamais le téléphone. Un refus 402 porte un message prêt à afficher (`errorText`).
 - Caisse : `src/billing/till.ts` vaut `null` sans clé ou sans le module natif ; ne jamais importer `react-native-purchases` ailleurs. Aucun prix dans le code.
+- Accord avant l'assistant : `src/assistant/consent.ts`. Aucune phrase ne part avant. La société est `AI_COMPANY` (`@gastonapp/shared/utils/assistant`), à changer en même temps que `AI_PROVIDER` sur le serveur.

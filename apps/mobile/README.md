@@ -57,3 +57,17 @@ Contre une API locale, `APP_ENV=e2e` simule l'assistant sans appeler de fourniss
 Un abonnement par foyer, acheté par une personne dans l'App Store ou Google Play, par RevenueCat (`react-native-purchases`). Il est éteint : le serveur ouvre la vente à la date de `SUBSCRIPTION_OPENS_ON`. Avant, l'application n'en parle pas et rien n'est fermé.
 
 Pour vendre, il faut un abonnement créé dans chaque magasin, un projet RevenueCat avec un droit nommé `gaston` et une offre courante, puis `EXPO_PUBLIC_REVENUECAT_IOS_KEY` et `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` (clés publiques) dans une application construite. Sans clé, ou dans Expo Go, la page dit que l'achat n'est pas disponible. Les prix viennent du magasin, jamais du code.
+
+## Construire et publier
+
+`eas.json` décrit trois versions, construites par Expo (EAS) :
+
+- `simulateur` : simulateur iOS, contre l'API locale.
+- `production` : TestFlight, test interne de Google Play, puis les magasins. C'est la même version du test à la vente, contre `https://api.gaston.pet`.
+- `android-direct` : la même, en fichier à installer sans passer par Google Play.
+
+Il manque, avant la première construction : le projet Expo (`npx eas-cli init` écrit `extra.eas.projectId` dans `app.json`), un compte Apple Developer et un compte Google Play. L'identifiant `com.gastonapp.mobile` ne se change plus après la première publication.
+
+Aucun secret dans `eas.json` : ce dossier est publié. Les clés de RevenueCat vont dans les variables d'environnement `production` du projet Expo.
+
+`app.json` porte les déclarations de confidentialité d'Apple. Toute nouvelle donnée envoyée au serveur s'y ajoute, et se déclare aussi dans App Store Connect et Google Play.

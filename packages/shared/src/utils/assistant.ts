@@ -2,6 +2,9 @@ import type { AssistantOpening, AssistantReply } from "../types/assistant";
 import type { LeftoverProposal } from "../types/sheet";
 import { proposalIn } from "./reminders";
 
+/** La société qui reçoit les phrases. À changer avec AI_PROVIDER sur le serveur. */
+export const AI_COMPANY = "OpenAI";
+
 export const NOTHING_NOTED = "Rien n'a été noté.";
 
 const CLAIMS_DONE =
