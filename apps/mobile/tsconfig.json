@@ -1,12 +1,12 @@
 {
-  "extends": "@gastonapp/typescript-config/react-native.json",
+  "extends": "expo/tsconfig.base",
   "compilerOptions": {
-    "baseUrl": ".",
+    "strict": true,
+    "types": ["jest"],
     "paths": {
-      "@/*": ["./app/*"],
-      "@components/*": ["./components/*"]
+      "@/*": ["./src/*"]
     }
   },
   "include": ["**/*.ts", "**/*.tsx"],
-  "exclude": ["node_modules"]
+  "exclude": ["node_modules", "dist"]
 }

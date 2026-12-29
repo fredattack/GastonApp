@@ -14,13 +14,13 @@ GastonApp — monorepo Turborepo (pnpm) pour gestion d'animaux et événements.
 |---|---|---|---|
 | Web (principale) | `apps/web/` | `pnpm dev:web` | 4480 |
 | Landing page | `apps/landing-page/` | `pnpm dev:landing` | — |
-| Mobile (futur) | `apps/mobile/` | `pnpm dev:mobile` | — |
+| Mobile | `apps/mobile/` | `pnpm dev:mobile` | — |
 
 ## Packages partagés
 
 | Package | Contenu actuel |
 |---|---|
-| `@gastonapp/shared` | AuthService, types/index.ts, utils/index.ts — **le reste du code métier est encore dans `apps/web/src/`** |
+| `@gastonapp/shared` | Types, calculs de la feuille et appels à l'API, communs au web et au mobile |
 | `@gastonapp/ui` | Futur — vide |
 | `@gastonapp/eslint-config` | react.js, react-native.js |
 | `@gastonapp/typescript-config` | base.json, react.json, react-native.json |

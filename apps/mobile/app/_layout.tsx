@@ -1,9 +1,45 @@
+import { Nunito_400Regular, Nunito_600SemiBold, Nunito_700Bold, useFonts } from "@expo-google-fonts/nunito";
 import { Stack } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
+import { StatusBar } from "expo-status-bar";
+import { useEffect } from "react";
+import { AuthProvider, useAuth } from "@/auth/AuthContext";
+import { colors } from "@/ui/theme";
 
-export default function RootLayout() {
+SplashScreen.preventAutoHideAsync();
+
+const Navigation = () => {
+    const { user, loading } = useAuth();
+    const [fontsLoaded, fontError] = useFonts({ Nunito_400Regular, Nunito_600SemiBold, Nunito_700Bold });
+    const ready = !loading && (fontsLoaded || !!fontError);
+
+    useEffect(() => {
+        if (ready) SplashScreen.hideAsync();
+    }, [ready]);
+
+    if (!ready) return null;
+
     return (
-        <Stack>
-            <Stack.Screen name="index" options={{ title: "Home" }} />
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+            <Stack.Protected guard={!!user}>
+                <Stack.Screen name="index" />
+            </Stack.Protected>
+            <Stack.Protected guard={!user}>
+                <Stack.Screen name="connexion" />
+                <Stack.Screen name="inscription" />
+                <Stack.Screen name="mot-de-passe-oublie" />
+            </Stack.Protected>
+            <Stack.Screen name="rejoindre/index" />
+            <Stack.Screen name="rejoindre/[token]" />
         </Stack>
     );
-}
+};
+
+const RootLayout = () => (
+    <AuthProvider>
+        <StatusBar style="dark" />
+        <Navigation />
+    </AuthProvider>
+);
+
+export default RootLayout;

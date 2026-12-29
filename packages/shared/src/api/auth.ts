@@ -49,6 +49,9 @@ export const createAuthService = (http: AxiosInstance) => ({
     async logout(): Promise<void> {
         await http.post("/auth/logout", {});
     },
+    async deleteAccount(password: string): Promise<void> {
+        await http.delete("/auth/account", { data: { password } });
+    },
     async forgotPassword(email: string): Promise<string> {
         return (await http.post<{ message: string }>("/auth/forgot-password", { email })).data.message;
     },

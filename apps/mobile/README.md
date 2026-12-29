@@ -1,54 +1,25 @@
-# GastonApp Mobile
+# Gaston, l'application mobile
 
-This is the React Native Expo app for GastonApp.
+Application iOS et Android (Expo SDK 58, React Native, Expo Router). Elle partage types, calculs et appels à l'API avec le web, par `@gastonapp/shared`.
 
-## Getting Started
+## Lancer
 
-### Prerequisites
-- Node.js 22.3.0 or later
-- pnpm installed
-- Expo CLI (will be installed with dependencies)
-- iOS Simulator (for iOS development) or Android Studio (for Android development)
+Depuis `front/` (ou la racine de GastonApp) :
 
-### Installation
-
-From the monorepo root:
 ```bash
 pnpm install
+cp apps/mobile/.env.example apps/mobile/.env.local   # adapter l'adresse de l'API
+pnpm --filter @gastonapp/mobile start                # puis scanner le QR code avec Expo Go
 ```
 
-### Development
+Sur un vrai téléphone, `localhost` désigne le téléphone : mettre l'adresse IP du Mac dans `EXPO_PUBLIC_API_URL`, et lancer l'API avec `php artisan serve --host=0.0.0.0 --port=3008`.
 
-Start the Expo development server:
+## Vérifier
+
 ```bash
-cd apps/mobile
-pnpm start
+pnpm --filter @gastonapp/mobile lint
+pnpm --filter @gastonapp/mobile type-check
+pnpm --filter @gastonapp/mobile test
 ```
 
-Or from the root:
-```bash
-pnpm --filter @gastonapp/mobile start
-```
-
-### Available Commands
-
-- `pnpm start` - Start Expo development server
-- `pnpm android` - Start on Android emulator
-- `pnpm ios` - Start on iOS simulator
-- `pnpm web` - Start on web browser
-- `pnpm lint` - Run ESLint
-- `pnpm type-check` - Run TypeScript compiler check
-
-## Shared Code
-
-This app uses shared packages from the monorepo:
-- `@gastonapp/shared` - Shared types, services, and utilities
-- `@gastonapp/ui` - Shared UI components (future)
-
-## Next Steps
-
-1. Configure Firebase for React Native
-2. Implement authentication flow
-3. Add pet management screens
-4. Integrate AI voice assistant
-5. Add event management features
+`pnpm --filter @gastonapp/mobile web` ouvre un aperçu dans le navigateur, pour le développement seulement.

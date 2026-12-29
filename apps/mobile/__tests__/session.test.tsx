@@ -1,0 +1,174 @@
+import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { renderRouter } from "expo-router/testing-library";
+import { http } from "@/api/client";
+import { storage } from "@/auth/storage";
+
+jest.mock("@expo-google-fonts/nunito", () => ({ useFonts: () => [true, null] }));
+jest.mock("expo-secure-store", () => {
+    const values = new Map<string, string>();
+    return {
+        getItemAsync: async (key: string) => values.get(key) ?? null,
+        setItemAsync: async (key: string, value: string) => void values.set(key, value),
+        deleteItemAsync: async (key: string) => void values.delete(key),
+    };
+});
+
+const user = { id: 1, name: "Jean", email: "jean@example.com", family_id: 1, family_role: "master" };
+const household = { id: 1, name: "Jean", members: [{ id: 1, name: "Jean", role: "master", is_me: true }] };
+const token = "a1B2".repeat(16);
+
+const get = jest.spyOn(http, "get");
+const post = jest.spyOn(http, "post");
+const remove = jest.spyOn(http, "delete");
+
+const answer = (routes: Record<string, unknown>) =>
+    get.mockImplementation(async (url) => {
+        if (!(url in routes)) throw { response: { status: 404 } };
+        const found = routes[url];
+        if (found instanceof Error) throw found;
+        return { data: found };
+    });
+
+const open = (initialUrl = "/") => renderRouter("./app", { initialUrl });
+
+beforeEach(async () => {
+    jest.clearAllMocks();
+    await storage.remove("auth_token");
+    await storage.remove("auth_user");
+    answer({ "/auth/user": user, "/family": household });
+});
+
+describe("session", () => {
+    it("sans jeton, ouvre la connexion ; après connexion, ouvre l'accueil et garde le jeton", async () => {
+        post.mockResolvedValue({ data: { data: { user, token: "jeton" } } });
+        await open();
+
+        await fireEvent.changeText(await screen.findByLabelText("Adresse e-mail"), " jean@example.com ");
+        await fireEvent.changeText(screen.getByLabelText("Mot de passe"), "secret-secret");
+        await fireEvent.press(screen.getByRole("button", { name: "Se connecter" }));
+
+        expect(await screen.findByText("Bonjour Jean")).toBeTruthy();
+        expect(post).toHaveBeenCalledWith("/auth/login", { email: "jean@example.com", password: "secret-secret" });
+        expect(await storage.get("auth_token")).toBe("jeton");
+        expect(http.defaults.headers.common.Authorization).toBe("Bearer jeton");
+    });
+
+    it("affiche le refus de l'API", async () => {
+        post.mockRejectedValue({ response: { status: 422, data: { errors: { email: ["Adresse e-mail ou mot de passe incorrect."] } } } });
+        await open();
+
+        await fireEvent.press(await screen.findByRole("button", { name: "Se connecter" }));
+
+        expect(await screen.findByText("Adresse e-mail ou mot de passe incorrect.")).toBeTruthy();
+    });
+
+    it("sans réseau, garde la session avec la dernière personne connue", async () => {
+        await storage.set("auth_token", "jeton");
+        await storage.set("auth_user", JSON.stringify(user));
+        answer({ "/auth/user": new Error("Network Error"), "/family": new Error("Network Error") });
+        await open();
+
+        expect(await screen.findByText("Bonjour Jean")).toBeTruthy();
+        expect(await storage.get("auth_token")).toBe("jeton");
+    });
+
+    it("un jeton refusé ramène à la connexion et est oublié", async () => {
+        await storage.set("auth_token", "perime");
+        get.mockRejectedValue({ response: { status: 401 } });
+        await open();
+
+        expect(await screen.findByTestId("login-screen")).toBeTruthy();
+        expect(await storage.get("auth_token")).toBeNull();
+    });
+
+    it("se déconnecte et oublie le jeton même si l'API ne répond pas", async () => {
+        await storage.set("auth_token", "jeton");
+        post.mockRejectedValue(new Error("Network Error"));
+        await open();
+
+        await fireEvent.press(await screen.findByRole("button", { name: "Se déconnecter" }));
+
+        expect(await screen.findByTestId("login-screen")).toBeTruthy();
+        expect(await storage.get("auth_token")).toBeNull();
+    });
+});
+
+describe("compte", () => {
+    it("l'inscription vérifie les champs avant d'appeler l'API", async () => {
+        await open("/inscription");
+
+        await fireEvent.press(await screen.findByRole("button", { name: "Créer ma feuille" }));
+
+        expect(screen.getByText("Indiquez votre prénom.")).toBeTruthy();
+        expect(post).not.toHaveBeenCalled();
+    });
+
+    it("la suppression demande le mot de passe et garde le compte si l'API refuse", async () => {
+        await storage.set("auth_token", "jeton");
+        remove.mockRejectedValueOnce({ response: { status: 422, data: { errors: { password: ["Le mot de passe est incorrect. Rien n'a été supprimé."] } } } });
+        await open();
+
+        await fireEvent.press(await screen.findByRole("button", { name: "Supprimer mon compte" }));
+        await fireEvent.changeText(screen.getByLabelText("Votre mot de passe, pour confirmer"), "faux");
+        await fireEvent.press(screen.getByRole("button", { name: "Supprimer pour de bon" }));
+        expect(await screen.findByText("Le mot de passe est incorrect. Rien n'a été supprimé.")).toBeTruthy();
+        expect(await storage.get("auth_token")).toBe("jeton");
+
+        remove.mockResolvedValueOnce({ data: {} });
+        await fireEvent.press(screen.getByRole("button", { name: "Supprimer pour de bon" }));
+        expect(await screen.findByTestId("login-screen")).toBeTruthy();
+    });
+});
+
+describe("rejoindre un foyer", () => {
+    beforeEach(() => {
+        answer({ "/auth/user": user, "/family": household, [`/join/${token}`]: { family_name: "Chez nous", invited_by: "Marie", expires_at: "" } });
+    });
+
+    it("sans compte, s'inscrit avec le jeton du lien", async () => {
+        post.mockResolvedValue({ data: { data: { user, token: "jeton" } } });
+        await open(`/rejoindre/${token}`);
+
+        expect(await screen.findByText("Marie vous invite à rejoindre « Chez nous »")).toBeTruthy();
+        await fireEvent.changeText(screen.getByLabelText("Votre prénom"), "Jean");
+        await fireEvent.changeText(screen.getByLabelText("Votre adresse e-mail"), "jean@example.com");
+        await fireEvent.changeText(screen.getByLabelText("Un mot de passe (8 caractères au moins)"), "secret-secret");
+        await fireEvent.press(screen.getByRole("button", { name: "Rejoindre le foyer" }));
+
+        await waitFor(() => expect(post).toHaveBeenCalledWith("/auth/register", expect.objectContaining({ join_token: token })));
+        expect(await screen.findByText("Bonjour Jean")).toBeTruthy();
+    });
+
+    it("connecté, rejoint puis relit la personne", async () => {
+        await storage.set("auth_token", "jeton");
+        post.mockResolvedValue({ data: {} });
+        await open(`/rejoindre/${token}`);
+
+        await fireEvent.press(await screen.findByRole("button", { name: "Rejoindre ce foyer" }));
+
+        await waitFor(() => expect(post).toHaveBeenCalledWith("/family/join", { token }));
+        expect(await screen.findByText("Bonjour Jean")).toBeTruthy();
+    });
+
+    it("après avoir collé un lien puis s'être inscrit, la déconnexion ramène à la connexion", async () => {
+        post.mockResolvedValue({ data: { data: { user, token: "jeton" } } });
+        await open();
+        await fireEvent.press(await screen.findByRole("button", { name: "J'ai reçu un lien pour rejoindre un foyer" }));
+        await fireEvent.changeText(await screen.findByLabelText("Lien reçu"), `https://gaston.pet/rejoindre/${token}`);
+        await fireEvent.press(screen.getByRole("button", { name: "Continuer" }));
+
+        await fireEvent.changeText(await screen.findByLabelText("Votre prénom"), "Jean");
+        await fireEvent.changeText(screen.getByLabelText("Votre adresse e-mail"), "jean@example.com");
+        await fireEvent.changeText(screen.getByLabelText("Un mot de passe (8 caractères au moins)"), "secret-secret");
+        await fireEvent.press(screen.getByRole("button", { name: "Rejoindre le foyer" }));
+        await fireEvent.press(await screen.findByRole("button", { name: "Se déconnecter" }));
+
+        expect(await screen.findByTestId("login-screen")).toBeTruthy();
+        expect(screen.queryByTestId("paste-link-screen")).toBeNull();
+    });
+
+    it("dit qu'un lien n'est plus valable", async () => {
+        await open(`/rejoindre/${"z".repeat(64)}`);
+        expect(await screen.findByText("Ce lien n'est plus valable")).toBeTruthy();
+    });
+});
