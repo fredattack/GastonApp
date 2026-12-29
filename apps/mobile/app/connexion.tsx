@@ -38,7 +38,7 @@ const LoginScreen = () => {
                 <Field label="Mot de passe" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoComplete="current-password" textContentType="password" onSubmitEditing={submit} />
                 <Button label="Se connecter" onPress={submit} disabled={busy} />
                 <Button kind="link" label="Mot de passe oublié" onPress={() => router.push("/mot-de-passe-oublie")} />
-                <Button kind="link" label="Créer la feuille de mon foyer" onPress={() => router.push("/inscription")} />
+                <Button kind="link" label="Créer mon foyer" onPress={() => router.push("/inscription")} />
                 <Button kind="link" label="J'ai reçu un lien pour rejoindre un foyer" onPress={() => router.push("/rejoindre")} />
             </Card>
         </Screen>

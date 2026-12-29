@@ -30,9 +30,9 @@ export default defineConfig({
             injectRegister: false,
             includeAssets: ['favicon.png', 'logo192.png', 'logo512.png'],
             manifest: {
-                name: 'Gaston, la feuille de nourrissage',
+                name: 'Gaston, vos chiens et chats',
                 short_name: 'Gaston',
-                description: 'Qui mange quoi, combien, et est-ce déjà fait.',
+                description: 'Repas, soins, rendez-vous, réserves : toute la maison suit vos chiens et chats.',
                 lang: 'fr',
                 start_url: '/aujourdhui',
                 scope: '/',

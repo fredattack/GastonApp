@@ -121,8 +121,8 @@ const VoiceSheet: React.FC<VoiceSheetProps> = ({
     return (
         <BottomSheet title="Assistant vocal" onClose={onClose} testId="voice-sheet">
             <p className="text-base text-feuille-muted">
-                Dites ce qui a été donné ou ce qui change dans un menu. La
-                feuille se met à jour toute seule.
+                Dites ce qui a été donné, ce qui change dans un menu, ou un soin,
+                un rendez-vous, un poids à noter.
             </p>
 
             <div className="mt-3 flex flex-col items-center">

@@ -101,7 +101,7 @@ describe("compte", () => {
     it("l'inscription vérifie les champs avant d'appeler l'API", async () => {
         await open("/inscription");
 
-        await fireEvent.press(await screen.findByRole("button", { name: "Créer ma feuille" }));
+        await fireEvent.press(await screen.findByRole("button", { name: "Créer mon foyer" }));
 
         expect(screen.getByText("Indiquez votre prénom.")).toBeTruthy();
         expect(post).not.toHaveBeenCalled();

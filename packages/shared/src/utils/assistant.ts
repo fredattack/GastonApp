@@ -54,6 +54,8 @@ export const EXAMPLES = [
     "Marley mange 250 grammes de pâtée le soir",
     "Tous les chats mangent 40 grammes de croquettes le matin",
     "Tous ont mangé ce matin, sauf Pablo qui n'a pas tout fini",
+    "Rendez-vous chez le vétérinaire pour Marley mercredi à 14 h",
+    "Pablo pèse 4,2 kilos",
 ];
 
 export const petExamples = (name: string): string[] => [

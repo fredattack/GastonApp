@@ -76,7 +76,7 @@ const LoginPage: React.FC = () => {
                     Mot de passe oublié
                 </Link>
                 <Link to="/register" data-testid="login-register" className="mt-2 flex min-h-[48px] items-center justify-center text-lg font-semibold text-feuille-sauge underline focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-sauge">
-                    Créer la feuille de mon foyer
+                    Créer mon foyer
                 </Link>
                 <p className="mt-2 text-center text-base text-feuille-muted">
                     <Link to="/cgu" className="inline-flex min-h-[44px] items-center underline">Conditions d&apos;utilisation</Link>

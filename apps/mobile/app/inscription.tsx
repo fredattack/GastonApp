@@ -13,9 +13,9 @@ const RegisterScreen = () => {
         <Screen testID="register-screen">
             <Card>
                 <Brand />
-                <Title>Créer la feuille de votre foyer</Title>
-                <Body muted>Qui mange quoi, combien, et est-ce déjà fait.</Body>
-                <RegisterForm submitLabel="Créer ma feuille" onDone={goHome} />
+                <Title>Créer votre foyer</Title>
+                <Body muted>Repas, soins, rendez-vous, réserves : toute la maison voit ce qu&apos;il y a à faire et ce qui est déjà fait.</Body>
+                <RegisterForm submitLabel="Créer mon foyer" onDone={goHome} />
                 <Button kind="link" label="J'ai déjà un compte" onPress={() => router.replace("/connexion")} />
                 <Button kind="link" label="Conditions d'utilisation" onPress={() => openBrowserAsync(`${SITE_URL}/cgu`)} />
                 <Button kind="link" label="Confidentialité" onPress={() => openBrowserAsync(`${SITE_URL}/privacy`)} />

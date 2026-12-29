@@ -58,7 +58,7 @@ const AssistantScreen = () => {
             {!consent.accepted && <AskConsent onAccept={consent.accept} onRefuse={back} />}
             {consent.accepted && turns.length === 0 && (
                 <>
-                    <Body>Dites ce qui a été donné ou ce qui change dans un menu. La feuille se met à jour toute seule.</Body>
+                    <Body>Dites ce qui a été donné, ce qui change dans un menu, ou un soin, un rendez-vous, un poids à noter.</Body>
                     <Title>Par exemple</Title>
                     {(animal ? petExamples(animal) : EXAMPLES).map((example) => (
                         <Pressable key={example} accessibilityRole="button" onPress={() => setText(example)} style={({ pressed }) => [styles.example, pressed && styles.pressed]}>

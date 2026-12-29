@@ -47,8 +47,8 @@ const RegisterPage: React.FC = () => {
         <div className="flex min-h-[100dvh] items-start justify-center bg-feuille-bg p-4 text-feuille-ink sm:items-center" data-testid="register-page">
             <div className="w-full max-w-md rounded-3xl border border-feuille-line bg-feuille-surface p-5">
                 <p className="text-xl font-bold text-feuille-sauge">Gaston</p>
-                <h1 className="mt-2 text-2xl font-bold leading-tight">Créer la feuille de votre foyer</h1>
-                <p className="mt-1 text-lg text-feuille-muted">Qui mange quoi, combien, et est-ce déjà fait.</p>
+                <h1 className="mt-2 text-2xl font-bold leading-tight">Créer votre foyer</h1>
+                <p className="mt-1 text-lg text-feuille-muted">Repas, soins, rendez-vous, réserves : toute la maison voit ce qu&apos;il y a à faire et ce qui est déjà fait.</p>
 
                 {error && (
                     <p role="alert" data-testid="register-error" className="mt-3 rounded-xl border-2 border-feuille-danger bg-feuille-danger-soft p-3 text-lg font-semibold text-feuille-danger">
@@ -83,7 +83,7 @@ const RegisterPage: React.FC = () => {
                     </button>
                     <button type="submit" disabled={busy} data-testid="register-submit"
                         className="min-h-[56px] w-full rounded-full bg-feuille-sauge px-5 text-lg font-bold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-sauge focus-visible:ring-offset-2 disabled:opacity-60">
-                        Créer ma feuille
+                        Créer mon foyer
                     </button>
                 </form>
 

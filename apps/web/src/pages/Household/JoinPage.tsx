@@ -111,8 +111,8 @@ const JoinPage: React.FC = () => {
                                 : `Rejoindre « ${family} »`}
                         </h1>
                         <p className="mt-2 text-lg text-feuille-muted">
-                            Vous verrez la même feuille de nourrissage et pourrez dire quand
-                            c&apos;est fait.
+                            Vous verrez les repas, les soins et le calendrier des animaux, et
+                            pourrez dire quand c&apos;est fait.
                         </p>
 
                         {error && (

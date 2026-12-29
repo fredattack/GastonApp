@@ -65,7 +65,7 @@ const HouseholdPage: React.FC = () => {
             if (!link) return;
             await navigator.share({
                 title: "Gaston",
-                text: "Rejoins notre foyer sur Gaston pour voir la feuille de nourrissage.",
+                text: "Rejoins notre foyer sur Gaston pour suivre nos animaux : repas, soins et rendez-vous.",
                 url: joinUrl(link.token),
             });
         });
@@ -126,7 +126,7 @@ const HouseholdPage: React.FC = () => {
                         <h2 className="text-xl font-bold">Inviter quelqu&apos;un</h2>
                         <p className="mt-1 text-lg text-feuille-muted">
                             Envoyez un lien par message. La personne l&apos;ouvre, donne son
-                            prénom, et voit la même feuille que vous.
+                            prénom, et voit les mêmes animaux, repas et soins que vous.
                         </p>
 
                         {!link ? (

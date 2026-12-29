@@ -74,7 +74,7 @@ const JoinScreen = () => {
                 {state === "ready" && (
                     <>
                         <Title>{preview?.invited_by ? `${preview.invited_by} vous invite à rejoindre « ${family} »` : `Rejoindre « ${family} »`}</Title>
-                        <Body muted>Vous verrez la même feuille de nourrissage et pourrez dire quand c&apos;est fait.</Body>
+                        <Body muted>Vous verrez les repas, les soins et le calendrier des animaux, et pourrez dire quand c&apos;est fait.</Body>
                         {error && <Notice tone="danger">{error}</Notice>}
                         {user ? (
                             <>
