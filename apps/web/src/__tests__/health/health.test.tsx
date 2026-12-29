@@ -6,7 +6,7 @@ import { careCount, daysLeft, missedCare, missedCareText, unfinishedMeals, weigh
 import type { CareItem, Treatment } from "@gastonapp/shared/types/care";
 import type { HealthSummary } from "@gastonapp/shared/types/health";
 import type { Sheet } from "@gastonapp/shared/types/sheet";
-import { groupTreatments } from "../../components/Health/TreatmentsList";
+import { groupTreatments } from "@gastonapp/shared/utils/care";
 import { makeSheet, paperLines } from "../sheet/fixtures";
 import HealthPage from "../../pages/Health/HealthPage";
 

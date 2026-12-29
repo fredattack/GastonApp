@@ -2,41 +2,14 @@ import React from "react";
 import { Link } from "react-router-dom";
 import type { Treatment } from "@gastonapp/shared/types/care";
 import { daysLeft } from "@gastonapp/shared/utils/health";
-import { formatShortDate } from "@gastonapp/shared/utils/sheet";
-import { houseToday, isFinished, mealsText } from "../Pets/PetCareTab";
+import { endText, groupTreatments, houseToday, mealsText } from "@gastonapp/shared/utils/care";
 import { EmptyCard } from "./HealthSection";
-
-interface TreatmentGroup {
-    key: string;
-    first: Treatment;
-    pets: { id: number; name: string }[];
-}
-
-export const groupTreatments = (treatments: Treatment[], today: string = houseToday()): TreatmentGroup[] => {
-    const groups = new Map<string, TreatmentGroup>();
-    treatments
-        .filter((treatment) => !isFinished(treatment, today))
-        .forEach((treatment) => {
-            const key = [treatment.medication, treatment.dose, treatment.meal_slots.join("+"), treatment.ends_on ?? "", treatment.is_active].join("|");
-            const group = groups.get(key) ?? { key, first: treatment, pets: [] };
-            group.pets.push({ id: treatment.pet_id, name: treatment.pet_name });
-            groups.set(key, group);
-        });
-    return [...groups.values()];
-};
 
 const progress = (treatment: Treatment, today: string): number | null => {
     if (!treatment.ends_on) return null;
     const total = daysLeft(treatment.ends_on, treatment.starts_on);
     if (total <= 0) return 100;
     return Math.min(100, Math.max(0, Math.round((daysLeft(today, treatment.starts_on) / total) * 100)));
-};
-
-const endText = (treatment: Treatment, today: string): string => {
-    if (!treatment.ends_on) return "en continu";
-    const left = daysLeft(treatment.ends_on, today);
-    const remaining = left <= 0 ? "dernier jour" : `${left} jour${left > 1 ? "s" : ""}`;
-    return `jusqu'au ${formatShortDate(treatment.ends_on)} (${remaining})`;
 };
 
 const TreatmentsList: React.FC<{ treatments: Treatment[]; emptyText: string }> = ({ treatments, emptyText }) => {

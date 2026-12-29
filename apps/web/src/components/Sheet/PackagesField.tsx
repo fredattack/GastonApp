@@ -2,27 +2,14 @@ import React from "react";
 import { Plus, X } from "@phosphor-icons/react";
 import type { Container, FoodPackages } from "@gastonapp/shared/types/sheet";
 import { CONTAINERS } from "@gastonapp/shared/utils/boxes";
-import { parseGrams } from "@gastonapp/shared/utils/sheet";
+import { EMPTY_PACKAGES, packagesOf, type PackagesDraft } from "@gastonapp/shared/utils/menuForm";
 
-export interface PackagesDraft {
-    label: Container;
-    sizes: string[];
-}
-
-export const EMPTY_PACKAGES: PackagesDraft = { label: "boîte", sizes: [""] };
+export { EMPTY_PACKAGES, packagesOf, type PackagesDraft };
 
 export const draftOf = (packages: FoodPackages | null | undefined): PackagesDraft =>
     packages
         ? { label: packages.label, sizes: packages.sizes.map((size) => String(size)) }
         : EMPTY_PACKAGES;
-
-export const packagesOf = (draft: PackagesDraft): FoodPackages | null => {
-    const sizes = draft.sizes
-        .map((size) => parseGrams(size))
-        .filter((size): size is number => size !== null && size >= 1 && size <= 50000)
-        .map((size) => Math.round(size));
-    return sizes.length > 0 ? { label: draft.label, sizes: [...new Set(sizes)].sort((a, b) => a - b) } : null;
-};
 
 const MAX_SIZES = 3;
 

@@ -1,26 +1,18 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowClockwise, Monitor, WarningCircle } from "@phosphor-icons/react";
-import type { Container, MealSlot, Sheet } from "@gastonapp/shared/types/sheet";
-import { describeContainers, formatSize, type OpeningRow } from "@gastonapp/shared/utils/boxes";
+import type { Sheet } from "@gastonapp/shared/types/sheet";
+import type { OpeningRow } from "@gastonapp/shared/utils/boxes";
+import { foodTone, formatShortDate, yesterdayOf } from "@gastonapp/shared/utils/sheet";
 import {
-    foodTone,
-    formatGrams,
-    formatShortDate,
-    formatTime,
-    slotProgressOf,
-    yesterdayOf,
-} from "@gastonapp/shared/utils/sheet";
-import {
-    careProgress,
-    currentSlotOf,
-    dayProgress,
+    FOR_SLOT,
+    namesPreview,
     nextSlotOf,
-    takeOutFor,
-    uncheckedLines,
-    weekAhead,
+    nextSlotText,
+    OF_SLOT,
+    takeOutText,
+    todayView,
 } from "@gastonapp/shared/utils/today";
-import { missedCare, unfinishedMeals } from "@gastonapp/shared/utils/health";
 import { useHealthToday } from "../../hooks/useHealthToday";
 import {
     comfortService,
@@ -31,29 +23,10 @@ import { TONE_STYLES } from "../../components/Sheet/TotalsBar";
 import { MissedCareAlert } from "../../components/Care/TodayCare";
 import UnfinishedMeals from "../../components/Care/UnfinishedMeals";
 
-const OF_SLOT: Record<MealSlot, string> = {
-    morning: "du matin",
-    noon: "de midi",
-    evening: "du soir",
-};
-const FOR_SLOT: Record<MealSlot, string> = {
-    morning: "le matin",
-    noon: "midi",
-    evening: "le soir",
-};
-
 const card =
     "block rounded-2xl border border-feuille-line bg-feuille-surface px-3 py-2.5 text-feuille-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-sauge";
 const heading =
     "mb-1.5 mt-4 px-1 text-sm font-bold uppercase tracking-wide text-feuille-muted";
-
-const plural = (count: number, word: string): string =>
-    `${count} ${word}${count > 1 ? "s" : ""}`;
-
-const namesPreview = (labels: string[], shown = 3): string =>
-    labels.length <= shown
-        ? labels.join(", ")
-        : `${labels.slice(0, shown).join(", ")}…`;
 
 const settled = <T,>(result: PromiseSettledResult<T>, fallback: T): T =>
     result.status === "fulfilled" ? result.value : fallback;
@@ -148,46 +121,7 @@ const TodayPage: React.FC = () => {
     if (today.status === "error" && !today.sheet) status = "error";
     else if (data) status = "ready";
 
-    const view = useMemo(() => {
-        if (!data) return null;
-        const { sheet } = data;
-        const slot = currentSlotOf(sheet);
-        const next = nextSlotOf(sheet);
-        return {
-            slot,
-            next,
-            meals: slotProgressOf(sheet.lines, slot),
-            care: careProgress(sheet.care?.[slot] ?? []),
-            nextMeals:
-                next && !next.tomorrow
-                    ? slotProgressOf(sheet.lines, next.slot)
-                    : null,
-            unchecked: uncheckedLines(sheet.lines, slot),
-            notTaken: missedCare(sheet),
-            unfinished: unfinishedMeals(sheet),
-            takeOut: next
-                ? takeOutFor(data.opening, data.stock)
-                : [],
-            week: weekAhead(
-                sheet.date,
-                data.appointments
-                    .filter((appointment) => !appointment.is_overdue)
-                    .map((appointment) => ({
-                        id: appointment.id ?? appointment.title,
-                        title: appointment.title,
-                        type: appointment.type,
-                        start_date: appointment.start_date,
-                        is_done: false,
-                    })),
-                data.treatments,
-            ),
-            overdue: data.appointments.filter(
-                (appointment) => appointment.is_overdue,
-            ),
-            yesterday: data.yesterday ? dayProgress(data.yesterday) : null,
-            hasMeals: sheet.lines.some((line) => line.is_active),
-        };
-    }, [data]);
+    const view = useMemo(() => data && todayView(data), [data]);
 
     let body: React.ReactNode;
     if (status === "loading") {
@@ -260,11 +194,6 @@ const TodayPage: React.FC = () => {
         );
     } else {
         const { slot, next } = view;
-        const todo =
-            view.unchecked.length > 0 ||
-            view.notTaken.length > 0 ||
-            view.unfinished.length > 0 ||
-            view.overdue.length > 0;
         body = (
             <div className="px-3 pb-6 pt-2" data-testid="today-body">
                 <div
@@ -321,7 +250,7 @@ const TodayPage: React.FC = () => {
                             className="order-1 lg:order-none"
                         >
                             <h2 className={heading}>À faire maintenant</h2>
-                            {!todo && (
+                            {!view.todo && (
                                 <p
                                     className={`${card} text-feuille-sauge`}
                                     data-testid="today-nothing"
@@ -424,56 +353,37 @@ const TodayPage: React.FC = () => {
                             >
                                 <h2 className={heading}>
                                     Quoi sortir pour{" "}
-                                    {next.tomorrow
-                                        ? `demain ${FOR_SLOT[next.slot].replace(/^le /, "")}`
-                                        : FOR_SLOT[next.slot]}
+                                    {nextSlotText(next)}
                                 </h2>
                                 <div className="space-y-2">
-                                    {view.takeOut.map(
-                                        ({
-                                            need,
-                                            plan,
-                                            container,
-                                            daysLeft,
-                                        }) => (
+                                    {view.takeOut.map((item) => {
+                                        const { what, after } = takeOutText(item);
+                                        return (
                                             <Link
-                                                key={need.key}
+                                                key={item.need.key}
                                                 to={`/feuille?calculer=${next.slot}`}
-                                                data-testid={`today-takeout-${need.key}`}
+                                                data-testid={`today-takeout-${item.need.key}`}
                                                 className={card}
                                             >
                                                 <span
-                                                    className={`mr-1.5 rounded-lg px-1.5 py-0.5 text-base font-bold ${TONE_STYLES[foodTone(need.food_key)]}`}
+                                                    className={`mr-1.5 rounded-lg px-1.5 py-0.5 text-base font-bold ${TONE_STYLES[foodTone(item.need.food_key)]}`}
                                                 >
-                                                    {need.food_type.toLowerCase()}
+                                                    {item.need.food_type.toLowerCase()}
                                                 </span>
                                                 <span
                                                     className="font-bold"
                                                     data-testid="today-takeout-what"
                                                 >
-                                                    {plan && container
-                                                        ? plan.count > 0
-                                                            ? `Sortir ${describeContainers(plan, container as Container)}`
-                                                            : `Ce qui est ouvert suffit (${formatSize(need.quantity)})`
-                                                        : `${need.unit === "g" ? formatGrams(need.quantity) : `${need.quantity}\u00a0${need.unit}`} à prendre`}
+                                                    {what}
                                                 </span>
-                                                {(plan && container) ||
-                                                daysLeft !== null ? (
+                                                {after && (
                                                     <span className="block text-feuille-muted">
-                                                        {plan &&
-                                                            container &&
-                                                            `restera ${formatGrams(plan.leftover)}`}
-                                                        {plan &&
-                                                            container &&
-                                                            daysLeft !== null &&
-                                                            " · "}
-                                                        {daysLeft !== null &&
-                                                            `réserve : ${plural(daysLeft, "jour")}`}
+                                                        {after}
                                                     </span>
-                                                ) : null}
+                                                )}
                                             </Link>
-                                        ),
-                                    )}
+                                        );
+                                    })}
                                 </div>
                             </section>
                         )}

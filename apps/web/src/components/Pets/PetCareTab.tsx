@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { CaretDown, FirstAidKit, PencilSimple, Plus, StopCircle } from "@phosphor-icons/react";
 import type { Treatment } from "@gastonapp/shared/types/care";
 import type { SheetPet } from "@gastonapp/shared/types/sheet";
-import { formatShortDate, HOUSE_TIMEZONE, MEAL_SLOTS, SLOT_LABELS } from "@gastonapp/shared/utils/sheet";
+import { houseToday, isFinished, mealsText, periodText } from "@gastonapp/shared/utils/care";
 import TreatmentEditor from "../Care/TreatmentEditor";
 import { careService } from "../../services/CareService";
 import { apiErrorMessage } from "../../services/SheetService";
@@ -13,22 +13,6 @@ interface PetCareTabProps {
 }
 
 type Editing = { mode: "add" } | { mode: "edit"; id: number } | null;
-
-export const houseToday = (now: Date = new Date()): string =>
-    new Intl.DateTimeFormat("fr-CA", { timeZone: HOUSE_TIMEZONE }).format(now);
-
-export const isFinished = (treatment: Treatment, today: string = houseToday()): boolean =>
-    treatment.is_over || (!treatment.is_active && treatment.ends_on !== null && treatment.ends_on <= today);
-
-export const mealsText = (treatment: Treatment): string =>
-    MEAL_SLOTS.filter((slot) => treatment.meal_slots.includes(slot))
-        .map((slot) => SLOT_LABELS[slot].toLowerCase())
-        .join(", ");
-
-export const periodText = (treatment: Treatment): string => {
-    const since = `depuis le ${formatShortDate(treatment.starts_on)}`;
-    return treatment.ends_on ? `${since}, jusqu'au ${formatShortDate(treatment.ends_on)}` : `${since}, en continu`;
-};
 
 const PetCareTab: React.FC<PetCareTabProps> = ({ pet, openEditorOnMount = false }) => {
     const [treatments, setTreatments] = useState<Treatment[] | null>(null);

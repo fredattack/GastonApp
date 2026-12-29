@@ -1,16 +1,17 @@
 import React, { useEffect, useState } from "react";
-import type { Treatment, TreatmentDraft } from "@gastonapp/shared/types/care";
+import type { Treatment } from "@gastonapp/shared/types/care";
 import type { MealSlot, SheetPet } from "@gastonapp/shared/types/sheet";
+import {
+    dosePreview,
+    isQuantityInvalid,
+    treatmentDraftOf,
+    treatmentFormError,
+    treatmentFormOf,
+} from "@gastonapp/shared/utils/care";
 import { SLOT_LABELS } from "@gastonapp/shared/utils/sheet";
 import BottomSheet from "../Sheet/BottomSheet";
 import { apiErrorMessage } from "../../services/SheetService";
-import {
-    careService,
-    formatQuantity,
-    parseQuantity,
-    QUICK_QUANTITIES,
-    UNITS,
-} from "../../services/CareService";
+import { careService, QUICK_QUANTITIES, UNITS } from "../../services/CareService";
 
 interface TreatmentEditorProps {
     pets: SheetPet[];
@@ -52,18 +53,15 @@ const TreatmentEditor: React.FC<TreatmentEditorProps> = ({ pets, treatmentId, de
             const found = all.find((treatment) => treatment.id === treatmentId) ?? null;
             if (!current || !found) return;
             setExisting(found);
-            setPetIds([found.pet_id]);
-            setMedication(found.medication);
-            setQuantity(found.quantity);
-            setFreeQuantity(
-                found.quantity !== null && !QUICK_QUANTITIES.some((quick) => quick.value === found.quantity)
-                    ? formatQuantity(found.quantity)
-                    : "",
-            );
-            setUnit(found.unit ?? "");
-            setSlots(found.meal_slots);
-            setInstructions(found.instructions ?? "");
-            setEndsOn(found.ends_on ?? "");
+            const saved = treatmentFormOf(found);
+            setPetIds(saved.petIds);
+            setMedication(saved.medication);
+            setQuantity(saved.quantity);
+            setFreeQuantity(saved.freeQuantity);
+            setUnit(saved.unit);
+            setSlots(saved.slots);
+            setInstructions(saved.instructions);
+            setEndsOn(saved.endsOn);
         });
         return () => {
             current = false;
@@ -77,26 +75,14 @@ const TreatmentEditor: React.FC<TreatmentEditorProps> = ({ pets, treatmentId, de
             current.includes(slot) ? current.filter((item) => item !== slot) : SLOTS.filter((item) => item === slot || current.includes(item)),
         );
 
-    const typedQuantity = freeQuantity.trim() === "" ? null : parseQuantity(freeQuantity);
-    const finalQuantity = freeQuantity.trim() === "" ? quantity : typedQuantity;
-    const quantityInvalid = freeQuantity.trim() !== "" && typedQuantity === null;
-    const preview = `${finalQuantity !== null ? formatQuantity(finalQuantity) : ""} ${unit}`.trim();
+    const form = { petIds, medication, quantity, freeQuantity, unit, slots, instructions, endsOn };
+    const quantityInvalid = isQuantityInvalid(form);
 
     const save = async () => {
         setError(null);
-        if (!editing && petIds.length === 0) return setError("Choisissez au moins un animal.");
-        if (medication.trim() === "") return setError("Indiquez le médicament.");
-        if (slots.length === 0) return setError("Choisissez au moins un repas.");
-        if (quantityInvalid) return setError("La quantité doit être un nombre ou une fraction (½, 3/4, 1 1/2).");
-        const draft: TreatmentDraft = {
-            pet_ids: petIds,
-            medication: medication.trim(),
-            quantity: finalQuantity,
-            unit: unit.trim() || null,
-            meal_slots: slots,
-            instructions: instructions.trim() || null,
-            ends_on: endsOn || null,
-        };
+        const problem = treatmentFormError(form);
+        if (problem) return setError(problem);
+        const draft = treatmentDraftOf(form);
         setSaving(true);
         try {
             if (editing && existing) {
@@ -248,7 +234,7 @@ const TreatmentEditor: React.FC<TreatmentEditorProps> = ({ pets, treatmentId, de
                 </fieldset>
 
                 <p className="rounded-xl bg-feuille-sauge-soft px-3 py-2 text-lg font-bold text-feuille-sauge" data-testid="treatment-preview">
-                    À chaque prise : {preview || "une dose"}
+                    À chaque prise : {dosePreview(form)}
                 </p>
 
                 <fieldset>
