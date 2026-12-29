@@ -1,7 +1,7 @@
 import React from "react";
 import { Check, FirstAidKit, PencilSimple, Prohibit } from "@phosphor-icons/react";
-import type { CareItem } from "../../types/care";
-import { formatTime } from "../../utils/sheet";
+import type { CareItem } from "@gastonapp/shared/types/care";
+import { formatTime } from "@gastonapp/shared/utils/sheet";
 
 interface CareBlockProps {
     slotLabel: string;

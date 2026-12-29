@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import type { Food } from "@gastonapp/shared/types/sheet";
+import { addedFoodsNotice, foodTakenElsewhere, linesInPetOrder, mealFoods, rowKeys } from "@gastonapp/shared/utils/sheet";
 import DeleteMenuSheet from "../../components/Sheet/DeleteMenuSheet";
 import LineEditor from "../../components/Sheet/LineEditor";
 import LineMenu from "../../components/Sheet/LineMenu";
 import PetOrderSheet from "../../components/Sheet/PetOrderSheet";
-import type { Food } from "../../types/sheet";
 import { forgetFoods } from "../../utils/foodStore";
-import { addedFoodsNotice, foodTakenElsewhere, linesInPetOrder, mealFoods, rowKeys } from "../../utils/sheet";
 import { demoPets, IDS, makeLine, paperLines } from "./fixtures";
 
 const api = vi.hoisted(() => ({ getFoods: vi.fn(), addFood: vi.fn() }));

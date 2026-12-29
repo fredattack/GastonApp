@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import type { Treatment } from "../../types/care";
+import type { Treatment } from "@gastonapp/shared/types/care";
 import PetCareTab, { houseToday, isFinished, periodText } from "../../components/Pets/PetCareTab";
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() }));

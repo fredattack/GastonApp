@@ -19,8 +19,8 @@ import {
     slotsOf,
     sortLines,
     stepGrams,
-} from "../../utils/sheet";
-import type { MealSlot, SheetLine } from "../../types/sheet";
+} from "@gastonapp/shared/utils/sheet";
+import type { MealSlot, SheetLine } from "@gastonapp/shared/types/sheet";
 import { makeLine, paperLines } from "./fixtures";
 
 const one = (grams: number, food: string, slots: MealSlot[] = ["morning"], pet = 1): SheetLine =>

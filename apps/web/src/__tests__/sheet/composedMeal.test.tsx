@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { Food, SheetLine } from "@gastonapp/shared/types/sheet";
+import { dueReminder } from "@gastonapp/shared/utils/sheet";
 import LineEditor from "../../components/Sheet/LineEditor";
 import SheetRow from "../../components/Sheet/SheetRow";
-import type { Food, SheetLine } from "../../types/sheet";
 import { forgetFoods } from "../../utils/foodStore";
-import { dueReminder } from "../../utils/sheet";
 import { applyPending, menuPayload } from "../../utils/sheetStore";
 import { demoPets, makeLine, makeSheet } from "./fixtures";
 

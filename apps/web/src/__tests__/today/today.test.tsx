@@ -2,18 +2,18 @@ import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import TodayPage from "../../pages/Today/TodayPage";
-import type { CareItem, Treatment } from "../../types/care";
-import type { MealSlot, Sheet, SheetLine } from "../../types/sheet";
-import { forgetFoods } from "../../utils/foodStore";
-import { slotProgressOf } from "../../utils/sheet";
+import type { CareItem, Treatment } from "@gastonapp/shared/types/care";
+import type { MealSlot, Sheet, SheetLine } from "@gastonapp/shared/types/sheet";
+import { slotProgressOf } from "@gastonapp/shared/utils/sheet";
 import {
     dayProgress,
     nextSlotOf,
     takeOutFor,
     uncheckedLines,
     weekAhead,
-} from "../../utils/today";
+} from "@gastonapp/shared/utils/today";
+import { forgetFoods } from "../../utils/foodStore";
+import TodayPage from "../../pages/Today/TodayPage";
 import { IDS, makeSheet, paperLines } from "../sheet/fixtures";
 import { openingServer } from "../sheet/openingServer";
 

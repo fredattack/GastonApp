@@ -5,7 +5,7 @@ import type {
     Sheet,
     SheetLine,
 } from "../types/sheet";
-import type { StockEstimate } from "../services/ComfortService";
+import type { StockEstimate } from "../api/comfort";
 import type { FoodNeed, OpeningPlan, OpeningRow } from "./boxes";
 import {
     defaultSlotOf,

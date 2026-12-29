@@ -7,13 +7,13 @@ import {
     ShareNetwork,
     UserCircle,
 } from "@phosphor-icons/react";
+import { formatLongDate } from "@gastonapp/shared/utils/sheet";
 import {
     Household,
     householdService,
     JoinLink,
     joinUrl,
 } from "../../services/HouseholdService";
-import { formatLongDate } from "../../utils/sheet";
 
 const button =
     "flex min-h-[52px] items-center justify-center gap-2 rounded-full px-5 text-lg font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-sauge focus-visible:ring-offset-2";

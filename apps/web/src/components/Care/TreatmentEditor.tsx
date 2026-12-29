@@ -1,4 +1,7 @@
 import React, { useEffect, useState } from "react";
+import type { Treatment, TreatmentDraft } from "@gastonapp/shared/types/care";
+import type { MealSlot, SheetPet } from "@gastonapp/shared/types/sheet";
+import { SLOT_LABELS } from "@gastonapp/shared/utils/sheet";
 import BottomSheet from "../Sheet/BottomSheet";
 import { apiErrorMessage } from "../../services/SheetService";
 import {
@@ -8,9 +11,6 @@ import {
     QUICK_QUANTITIES,
     UNITS,
 } from "../../services/CareService";
-import type { Treatment, TreatmentDraft } from "../../types/care";
-import type { MealSlot, SheetPet } from "../../types/sheet";
-import { SLOT_LABELS } from "../../utils/sheet";
 
 interface TreatmentEditorProps {
     pets: SheetPet[];

@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 import { Pause, Trash } from "@phosphor-icons/react";
+import type { SheetLine } from "@gastonapp/shared/types/sheet";
+import { formatRation } from "@gastonapp/shared/utils/sheet";
 import BottomSheet from "./BottomSheet";
-import type { SheetLine } from "../../types/sheet";
-import { formatRation } from "../../utils/sheet";
 
 interface DeleteMenuSheetProps {
     line: SheetLine;

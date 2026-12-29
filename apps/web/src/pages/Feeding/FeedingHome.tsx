@@ -1,9 +1,9 @@
 import React, { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { Swap } from "@phosphor-icons/react";
+import type { FeedingScreen } from "@gastonapp/shared/types/sheet";
 import BottomSheet from "../../components/Sheet/BottomSheet";
 import Segmented from "../../components/Sheet/Segmented";
 import { sheetService } from "../../services/SheetService";
-import type { FeedingScreen } from "../../types/sheet";
 import {
     onFeedingScreenChange,
     readFeedingScreen,

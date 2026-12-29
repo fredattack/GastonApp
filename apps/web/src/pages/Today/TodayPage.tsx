@@ -1,14 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowClockwise, Monitor, WarningCircle } from "@phosphor-icons/react";
-import { useHealthToday } from "../../hooks/useHealthToday";
-import {
-    comfortService,
-    type StockEstimate,
-} from "../../services/ComfortService";
-import { sheetService } from "../../services/SheetService";
-import type { Container, MealSlot, Sheet } from "../../types/sheet";
-import { describeContainers, formatSize, type OpeningRow } from "../../utils/boxes";
+import type { Container, MealSlot, Sheet } from "@gastonapp/shared/types/sheet";
+import { describeContainers, formatSize, type OpeningRow } from "@gastonapp/shared/utils/boxes";
 import {
     foodTone,
     formatGrams,
@@ -16,7 +10,7 @@ import {
     formatTime,
     slotProgressOf,
     yesterdayOf,
-} from "../../utils/sheet";
+} from "@gastonapp/shared/utils/sheet";
 import {
     careProgress,
     currentSlotOf,
@@ -25,11 +19,17 @@ import {
     takeOutFor,
     uncheckedLines,
     weekAhead,
-} from "../../utils/today";
+} from "@gastonapp/shared/utils/today";
+import { missedCare, unfinishedMeals } from "@gastonapp/shared/utils/health";
+import { useHealthToday } from "../../hooks/useHealthToday";
+import {
+    comfortService,
+    type StockEstimate,
+} from "../../services/ComfortService";
+import { sheetService } from "../../services/SheetService";
 import { TONE_STYLES } from "../../components/Sheet/TotalsBar";
 import { MissedCareAlert } from "../../components/Care/TodayCare";
 import UnfinishedMeals from "../../components/Care/UnfinishedMeals";
-import { missedCare, unfinishedMeals } from "../../utils/health";
 
 const OF_SLOT: Record<MealSlot, string> = {
     morning: "du matin",

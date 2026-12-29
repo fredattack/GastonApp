@@ -1,7 +1,7 @@
 import React from "react";
 import { Calculator } from "@phosphor-icons/react";
-import type { SheetTotals } from "../../types/sheet";
-import { foodTone, formatGrams } from "../../utils/sheet";
+import type { SheetTotals } from "@gastonapp/shared/types/sheet";
+import { foodTone, formatGrams } from "@gastonapp/shared/utils/sheet";
 
 interface TotalsBarProps {
     totals: SheetTotals;

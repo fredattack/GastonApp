@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { CaretDown, FirstAidKit, PencilSimple, Plus, StopCircle } from "@phosphor-icons/react";
+import type { Treatment } from "@gastonapp/shared/types/care";
+import type { SheetPet } from "@gastonapp/shared/types/sheet";
+import { formatShortDate, HOUSE_TIMEZONE, MEAL_SLOTS, SLOT_LABELS } from "@gastonapp/shared/utils/sheet";
 import TreatmentEditor from "../Care/TreatmentEditor";
 import { careService } from "../../services/CareService";
 import { apiErrorMessage } from "../../services/SheetService";
-import type { Treatment } from "../../types/care";
-import type { SheetPet } from "../../types/sheet";
-import { formatShortDate, HOUSE_TIMEZONE, MEAL_SLOTS, SLOT_LABELS } from "../../utils/sheet";
 
 interface PetCareTabProps {
     pet: SheetPet;

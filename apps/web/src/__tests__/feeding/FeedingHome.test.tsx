@@ -1,7 +1,7 @@
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { DEFAULT_SETTINGS } from "../../utils/sheet";
+import { DEFAULT_SETTINGS } from "@gastonapp/shared/utils/sheet";
 
 const api = vi.hoisted(() => ({ getSettings: vi.fn(), updateSettings: vi.fn() }));
 

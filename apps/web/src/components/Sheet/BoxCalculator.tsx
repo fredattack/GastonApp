@@ -1,9 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { PencilSimple } from "@phosphor-icons/react";
-import { useFoods } from "../../hooks/useFoods";
-import { comfortService } from "../../services/ComfortService";
-import { apiErrorMessage } from "../../services/SheetService";
-import type { MealSlot } from "../../types/sheet";
+import type { MealSlot } from "@gastonapp/shared/types/sheet";
 import {
     describeContainers,
     firstSelection,
@@ -11,8 +8,11 @@ import {
     type OpeningRequest,
     type OpeningRow,
     toggleSlot,
-} from "../../utils/boxes";
-import { foodTone, formatGrams, gramsToText, parseGrams } from "../../utils/sheet";
+} from "@gastonapp/shared/utils/boxes";
+import { foodTone, formatGrams, gramsToText, parseGrams } from "@gastonapp/shared/utils/sheet";
+import { useFoods } from "../../hooks/useFoods";
+import { comfortService } from "../../services/ComfortService";
+import { apiErrorMessage } from "../../services/SheetService";
 import BottomSheet from "./BottomSheet";
 import PackagesField, { draftOf, packagesOf, type PackagesDraft } from "./PackagesField";
 import SlotPicker from "./SlotPicker";

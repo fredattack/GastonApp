@@ -15,11 +15,7 @@ import {
     Plus,
     WarningCircle,
 } from "@phosphor-icons/react";
-import { useAuthContext } from "../../contexts/AuthContext";
-import { useFoods } from "../../hooks/useFoods";
-import { useSheet } from "../../hooks/useSheet";
-import { sheetService } from "../../services/SheetService";
-import type { MealSlot, SheetLine, SheetMeal, SheetPet } from "../../types/sheet";
+import type { MealSlot, SheetLine, SheetMeal, SheetPet } from "@gastonapp/shared/types/sheet";
 import {
     DEFAULT_SETTINGS,
     defaultSlotOf,
@@ -37,7 +33,11 @@ import {
     slotsOf,
     sortLines,
     yesterdayOf,
-} from "../../utils/sheet";
+} from "@gastonapp/shared/utils/sheet";
+import { useAuthContext } from "../../contexts/AuthContext";
+import { useFoods } from "../../hooks/useFoods";
+import { useSheet } from "../../hooks/useSheet";
+import { sheetService } from "../../services/SheetService";
 import BoxCalculator from "../../components/Sheet/BoxCalculator";
 import DeleteMenuSheet from "../../components/Sheet/DeleteMenuSheet";
 import LeftoverReminders from "../../components/Sheet/LeftoverReminders";

@@ -1,7 +1,7 @@
 import React from "react";
-import type { HealthWeight } from "../../types/health";
-import { formatShortDate } from "../../utils/sheet";
-import { weightChangeText, weightText } from "../../utils/health";
+import type { HealthWeight } from "@gastonapp/shared/types/health";
+import { formatShortDate } from "@gastonapp/shared/utils/sheet";
+import { weightChangeText, weightText } from "@gastonapp/shared/utils/health";
 
 const WeightsList: React.FC<{ weights: HealthWeight[] }> = ({ weights }) => (
     <ul className="space-y-1.5" data-testid="weights">

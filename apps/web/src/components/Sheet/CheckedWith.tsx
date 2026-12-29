@@ -1,6 +1,6 @@
 import React from "react";
 import { Check, Link } from "@phosphor-icons/react";
-import type { SheetMeal } from "../../types/sheet";
+import type { SheetMeal } from "@gastonapp/shared/types/sheet";
 
 interface CheckedWithProps {
     meal: SheetMeal;

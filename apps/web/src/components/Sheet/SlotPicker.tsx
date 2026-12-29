@@ -1,6 +1,6 @@
 import React from "react";
-import type { MealSlot } from "../../types/sheet";
-import { SLOT_LABELS } from "../../utils/sheet";
+import type { MealSlot } from "@gastonapp/shared/types/sheet";
+import { SLOT_LABELS } from "@gastonapp/shared/utils/sheet";
 
 interface SlotPickerProps {
     slots: MealSlot[];

@@ -1,4 +1,4 @@
-import type { FeedingScreen } from "../types/sheet";
+import type { FeedingScreen } from "@gastonapp/shared/types/sheet";
 
 const KEY = "gaston.repas.ecran";
 const EVENT = "gaston:ecran-des-repas";

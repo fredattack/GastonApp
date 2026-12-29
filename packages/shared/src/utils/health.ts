@@ -2,7 +2,7 @@ import type { CareItem } from "../types/care";
 import type { HealthWeight } from "../types/health";
 import type { LeftoverReminder, MealSlot, Sheet } from "../types/sheet";
 import { MEAL_SLOTS, SLOT_LABELS } from "./sheet";
-import { clockOf } from "../services/LeftoverService";
+import { clockOf } from "./reminders";
 
 export interface UnfinishedMeal {
     key: string;

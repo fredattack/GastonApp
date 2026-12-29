@@ -1,7 +1,6 @@
 import React from "react";
 import { Check, ClockCountdown, HourglassMedium, NotePencil } from "@phosphor-icons/react";
-import type { MealSlot, SheetLine, SheetMeal, SheetPet } from "../../types/sheet";
-import PetAvatar from "../Pets/PetAvatar";
+import type { MealSlot, SheetLine, SheetMeal, SheetPet } from "@gastonapp/shared/types/sheet";
 import {
     foodTone,
     formatGrams,
@@ -9,7 +8,8 @@ import {
     formatTime,
     mealForSlot,
     SLOT_LABELS,
-} from "../../utils/sheet";
+} from "@gastonapp/shared/utils/sheet";
+import PetAvatar from "../Pets/PetAvatar";
 import { TONE_STYLES } from "./TotalsBar";
 import CheckedWith from "./CheckedWith";
 import LineLeftover, { type LineLeftoverState } from "./LineLeftover";

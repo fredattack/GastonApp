@@ -1,7 +1,7 @@
 import React from "react";
-import type { Sheet } from "../../types/sheet";
-import { namesText, unfinishedMeals } from "../../utils/health";
-import { foodKey, foodTone, SLOT_LABELS } from "../../utils/sheet";
+import type { Sheet } from "@gastonapp/shared/types/sheet";
+import { namesText, unfinishedMeals } from "@gastonapp/shared/utils/health";
+import { foodKey, foodTone, SLOT_LABELS } from "@gastonapp/shared/utils/sheet";
 import { clockOf } from "../../services/LeftoverService";
 
 const TONES = {

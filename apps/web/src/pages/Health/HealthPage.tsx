@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Plus, WarningCircle } from "@phosphor-icons/react";
+import type { SheetPet } from "@gastonapp/shared/types/sheet";
+import { formatLongDate, formatShortDate } from "@gastonapp/shared/utils/sheet";
 import Segmented from "../../components/Sheet/Segmented";
 import TodayCare, { MissedCareAlert } from "../../components/Care/TodayCare";
 import UnfinishedMeals from "../../components/Care/UnfinishedMeals";
@@ -9,8 +11,6 @@ import TreatmentsList from "../../components/Health/TreatmentsList";
 import AppointmentsList from "../../components/Health/AppointmentsList";
 import WeightsList from "../../components/Health/WeightsList";
 import { useHealthToday } from "../../hooks/useHealthToday";
-import type { SheetPet } from "../../types/sheet";
-import { formatLongDate, formatShortDate } from "../../utils/sheet";
 
 type Tab = "today" | "pet";
 type Editing = { treatmentId?: number } | null;

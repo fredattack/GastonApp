@@ -1,5 +1,5 @@
-import type { Food } from "../types/sheet";
-import { rememberFoodKinds, STARTER_FOODS } from "./sheet";
+import type { Food } from "@gastonapp/shared/types/sheet";
+import { rememberFoodKinds, STARTER_FOODS } from "@gastonapp/shared/utils/sheet";
 
 const FOODS_KEY = "gaston.feuille.aliments";
 

@@ -23,6 +23,7 @@
         "@bugsnag/browser-performance": "^2.10.1",
         "@bugsnag/js": "^8.1.2",
         "@bugsnag/plugin-react": "^8.1.1",
+        "@gastonapp/shared": "workspace:*",
         "@gastonapp/ui": "workspace:*",
         "@headlessui/react": "^2.2.0",
         "@phosphor-icons/react": "^2.1.10",

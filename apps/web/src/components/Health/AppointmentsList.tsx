@@ -1,7 +1,7 @@
 import React from "react";
-import type { HealthAppointment } from "../../types/health";
-import { formatShortDate, formatTime } from "../../utils/sheet";
-import { namesText } from "../../utils/health";
+import type { HealthAppointment } from "@gastonapp/shared/types/health";
+import { formatShortDate, formatTime } from "@gastonapp/shared/utils/sheet";
+import { namesText } from "@gastonapp/shared/utils/health";
 import { EmptyCard } from "./HealthSection";
 
 const TYPE_LABELS: Record<string, string> = {

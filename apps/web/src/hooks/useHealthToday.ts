@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { Sheet } from "@gastonapp/shared/types/sheet";
+import type { Treatment } from "@gastonapp/shared/types/care";
+import type { HealthSummary } from "@gastonapp/shared/types/health";
 import { sheetService } from "../services/SheetService";
 import { careService } from "../services/CareService";
 import { healthService } from "../services/HealthService";
-import type { Sheet } from "../types/sheet";
-import type { Treatment } from "../types/care";
-import type { HealthSummary } from "../types/health";
 
 export interface HealthToday {
     status: "loading" | "ready" | "error";

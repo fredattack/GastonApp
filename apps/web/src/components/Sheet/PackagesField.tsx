@@ -1,8 +1,8 @@
 import React from "react";
 import { Plus, X } from "@phosphor-icons/react";
-import type { Container, FoodPackages } from "../../types/sheet";
-import { CONTAINERS } from "../../utils/boxes";
-import { parseGrams } from "../../utils/sheet";
+import type { Container, FoodPackages } from "@gastonapp/shared/types/sheet";
+import { CONTAINERS } from "@gastonapp/shared/utils/boxes";
+import { parseGrams } from "@gastonapp/shared/utils/sheet";
 
 export interface PackagesDraft {
     label: Container;

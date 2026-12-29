@@ -1,5 +1,5 @@
-import type { Food, SheetLine } from "../../types/sheet";
-import type { OpeningPlan, OpeningRequest, OpeningRow } from "../../utils/boxes";
+import type { Food, SheetLine } from "@gastonapp/shared/types/sheet";
+import type { OpeningPlan, OpeningRequest, OpeningRow } from "@gastonapp/shared/utils/boxes";
 
 const round2 = (value: number): number => Math.round(value * 100) / 100;
 

@@ -7,10 +7,10 @@ import {
     Stop,
     WarningCircle,
 } from "@phosphor-icons/react";
+import type { LeftoverProposal } from "@gastonapp/shared/types/sheet";
 import BottomSheet from "./BottomSheet";
 import ReminderProposal from "./ReminderProposal";
 import { proposalIn } from "../../services/LeftoverService";
-import type { LeftoverProposal } from "../../types/sheet";
 import useSpeechRecognition from "../../hooks/useSpeechRecognition";
 import axiosClient from "../../providers/apiClientProvider/axiosClient";
 import { replyWhenNothingDone } from "../../utils/assistantReply";

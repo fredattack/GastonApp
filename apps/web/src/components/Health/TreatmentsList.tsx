@@ -1,9 +1,9 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import type { Treatment } from "../../types/care";
+import type { Treatment } from "@gastonapp/shared/types/care";
+import { daysLeft } from "@gastonapp/shared/utils/health";
+import { formatShortDate } from "@gastonapp/shared/utils/sheet";
 import { houseToday, isFinished, mealsText } from "../Pets/PetCareTab";
-import { daysLeft } from "../../utils/health";
-import { formatShortDate } from "../../utils/sheet";
 import { EmptyCard } from "./HealthSection";
 
 interface TreatmentGroup {

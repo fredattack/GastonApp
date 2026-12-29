@@ -1,9 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowsOut, Check, X } from "@phosphor-icons/react";
-import { useAuthContext } from "../../contexts/AuthContext";
-import { useSheet } from "../../hooks/useSheet";
-import type { MealSlot } from "../../types/sheet";
+import type { MealSlot } from "@gastonapp/shared/types/sheet";
 import {
     foodTone,
     formatGrams,
@@ -14,7 +12,9 @@ import {
     SLOT_LABELS,
     slotsOf,
     sortLines,
-} from "../../utils/sheet";
+} from "@gastonapp/shared/utils/sheet";
+import { useAuthContext } from "../../contexts/AuthContext";
+import { useSheet } from "../../hooks/useSheet";
 import CheckedWith from "../../components/Sheet/CheckedWith";
 
 import { TONE_STYLES } from "../../components/Sheet/TotalsBar";

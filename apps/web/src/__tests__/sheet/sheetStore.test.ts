@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import type { MenuDraft } from "@gastonapp/shared/types/sheet";
 import {
     applyAction,
     applyPending,
@@ -13,7 +14,6 @@ import {
     saveQueue,
 } from "../../utils/sheetStore";
 import { readFeedingScreen, rememberFeedingScreen } from "../../utils/feedingScreen";
-import type { MenuDraft } from "../../types/sheet";
 import { IDS, makeSheet, paperLines } from "./fixtures";
 
 type Update = Extract<PendingAction, { kind: "update" }>;

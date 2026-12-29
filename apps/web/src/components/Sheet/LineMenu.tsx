@@ -9,7 +9,7 @@ import {
     Play,
     Trash,
 } from "@phosphor-icons/react";
-import type { SheetLine } from "../../types/sheet";
+import type { SheetLine } from "@gastonapp/shared/types/sheet";
 
 export type LineAction = "resume" | "suspend" | "edit" | "duplicate" | "delete" | "order";
 

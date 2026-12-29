@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeContainers, firstSelection, formatSize, type OpeningPlan, toggleSlot } from "../../utils/boxes";
+import { describeContainers, firstSelection, formatSize, type OpeningPlan, toggleSlot } from "@gastonapp/shared/utils/boxes";
 
 const plan = (containers: OpeningPlan["containers"]): OpeningPlan => ({
     need: 0,

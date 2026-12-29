@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import type { MenuPayload, Sheet } from "../../types/sheet";
-import { computeTotals } from "../../utils/sheet";
+import type { MenuPayload, Sheet } from "@gastonapp/shared/types/sheet";
+import { computeTotals } from "@gastonapp/shared/utils/sheet";
 import { IDS, makeLine, makeSheet, paperLines } from "./fixtures";
 
 const api = vi.hoisted(() => ({

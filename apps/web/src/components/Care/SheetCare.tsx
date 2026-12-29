@@ -1,11 +1,11 @@
 import React, { useState } from "react";
+import type { CareItem } from "@gastonapp/shared/types/care";
+import type { LeftoverProposal, MealSlot } from "@gastonapp/shared/types/sheet";
+import { SLOT_LABELS } from "@gastonapp/shared/utils/sheet";
 import CareBlock, { careKey } from "./CareBlock";
 import ReminderProposal from "../Sheet/ReminderProposal";
 import { careService } from "../../services/CareService";
 import { apiErrorMessage } from "../../services/SheetService";
-import type { CareItem } from "../../types/care";
-import type { LeftoverProposal, MealSlot } from "../../types/sheet";
-import { SLOT_LABELS } from "../../utils/sheet";
 
 interface SheetCareProps {
     slot: MealSlot;

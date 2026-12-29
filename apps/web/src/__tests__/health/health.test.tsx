@@ -2,13 +2,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
-import HealthPage from "../../pages/Health/HealthPage";
-import { makeSheet, paperLines } from "../sheet/fixtures";
-import { careCount, daysLeft, missedCare, missedCareText, unfinishedMeals, weightChangeText } from "../../utils/health";
+import { careCount, daysLeft, missedCare, missedCareText, unfinishedMeals, weightChangeText } from "@gastonapp/shared/utils/health";
+import type { CareItem, Treatment } from "@gastonapp/shared/types/care";
+import type { HealthSummary } from "@gastonapp/shared/types/health";
+import type { Sheet } from "@gastonapp/shared/types/sheet";
 import { groupTreatments } from "../../components/Health/TreatmentsList";
-import type { CareItem, Treatment } from "../../types/care";
-import type { HealthSummary } from "../../types/health";
-import type { Sheet } from "../../types/sheet";
+import { makeSheet, paperLines } from "../sheet/fixtures";
+import HealthPage from "../../pages/Health/HealthPage";
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() }));
 

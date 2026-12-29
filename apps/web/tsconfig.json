@@ -21,6 +21,7 @@
     "paths": {
       "@/*": ["./src/*"],
       "@c/*": ["./src/components/*"],
+      "@gastonapp/shared/*": ["../../packages/shared/src/*"],
       "@gastonapp/ui": ["../../packages/ui/src/index.ts"]
     }
   },

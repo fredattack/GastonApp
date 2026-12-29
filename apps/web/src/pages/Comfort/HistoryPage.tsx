@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { CheckCircle, Circle, CircleHalf } from "@phosphor-icons/react";
+import { formatDay, formatLongDate } from "@gastonapp/shared/utils/sheet";
 import { comfortService, HistoryDay } from "../../services/ComfortService";
-import { formatDay, formatLongDate } from "../../utils/sheet";
 import PageFrame, { card, LoadError } from "./PageFrame";
 
 const STATUS = {

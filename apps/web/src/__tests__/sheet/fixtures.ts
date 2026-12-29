@@ -1,10 +1,10 @@
-import type { MealSlot, Sheet, SheetLine, SheetPet } from "../../types/sheet";
+import type { MealSlot, Sheet, SheetLine, SheetPet } from "@gastonapp/shared/types/sheet";
 import {
     computeTotals,
     DEFAULT_SETTINGS,
     foodKey,
     SLOT_LABELS,
-} from "../../utils/sheet";
+} from "@gastonapp/shared/utils/sheet";
 
 interface LineSpec {
     pets: number[];

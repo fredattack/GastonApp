@@ -1,7 +1,7 @@
 import React, { useRef, useState } from "react";
 import { ArrowDown, ArrowUp, DotsSixVertical } from "@phosphor-icons/react";
+import type { SheetPet } from "@gastonapp/shared/types/sheet";
 import BottomSheet from "./BottomSheet";
-import type { SheetPet } from "../../types/sheet";
 
 interface PetOrderSheetProps {
     pets: SheetPet[];

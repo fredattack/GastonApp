@@ -1,8 +1,8 @@
 import React from "react";
 import { WarningCircle } from "@phosphor-icons/react";
+import type { Sheet } from "@gastonapp/shared/types/sheet";
+import { careSlots, missedCare, missedCareText } from "@gastonapp/shared/utils/health";
 import SheetCare from "./SheetCare";
-import type { Sheet } from "../../types/sheet";
-import { careSlots, missedCare, missedCareText } from "../../utils/health";
 
 interface TodayCareProps {
     sheet: Sheet;

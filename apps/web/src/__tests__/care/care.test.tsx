@@ -7,6 +7,8 @@ const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), dele
 vi.mock("../../providers/apiClientProvider/axiosClient", () => ({ default: http }));
 
 // eslint-disable-next-line import/first
+import type { CareItem } from "@gastonapp/shared/types/care";
+// eslint-disable-next-line import/first
 import TreatmentEditor from "../../components/Care/TreatmentEditor";
 // eslint-disable-next-line import/first
 import SheetCare from "../../components/Care/SheetCare";
@@ -14,8 +16,6 @@ import SheetCare from "../../components/Care/SheetCare";
 import CareBlock from "../../components/Care/CareBlock";
 // eslint-disable-next-line import/first
 import { formatQuantity, parseQuantity } from "../../services/CareService";
-// eslint-disable-next-line import/first
-import type { CareItem } from "../../types/care";
 
 const PETS = [
     { id: 1, name: "Rex", species: "dog" },

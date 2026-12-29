@@ -1,10 +1,10 @@
 import React, { useState } from "react";
 import { Check, CheckCircle, HourglassMedium } from "@phosphor-icons/react";
+import type { LeftoverProposal } from "@gastonapp/shared/types/sheet";
 import BottomSheet from "./BottomSheet";
 import ReminderProposal from "./ReminderProposal";
 import { leftoverService } from "../../services/LeftoverService";
 import { apiErrorMessage } from "../../services/SheetService";
-import type { LeftoverProposal } from "../../types/sheet";
 
 export interface MealEndPet {
     schedule_id: number;

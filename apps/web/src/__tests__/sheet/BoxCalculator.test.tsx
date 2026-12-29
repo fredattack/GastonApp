@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { Food } from "@gastonapp/shared/types/sheet";
 import BoxCalculator from "../../components/Sheet/BoxCalculator";
 import TotalsBar from "../../components/Sheet/TotalsBar";
-import type { Food } from "../../types/sheet";
 import { commitFoods, forgetFoods } from "../../utils/foodStore";
 import { makeLine } from "./fixtures";
 import { openingServer } from "./openingServer";

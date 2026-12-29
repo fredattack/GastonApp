@@ -1,19 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-    apiErrorMessage,
-    isNetworkError,
-    sheetService,
-} from "../services/SheetService";
 import type {
     MealSlot,
     MenuDraft,
     Sheet,
     SheetLine,
     SheetSettings,
-} from "../types/sheet";
-import { MENU_RULE } from "../types/sheet";
+} from "@gastonapp/shared/types/sheet";
+import { MENU_RULE } from "@gastonapp/shared/types/sheet";
+import { applyDraft, formatRation, linesInPetOrder, scheduleIdsOf } from "@gastonapp/shared/utils/sheet";
 import { rememberFeedingScreen } from "../utils/feedingScreen";
-import { applyDraft, formatRation, linesInPetOrder, scheduleIdsOf } from "../utils/sheet";
+import {
+    apiErrorMessage,
+    isNetworkError,
+    sheetService,
+} from "../services/SheetService";
 import {
     applyPending,
     enqueue,

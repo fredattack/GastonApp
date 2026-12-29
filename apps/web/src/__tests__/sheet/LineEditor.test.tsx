@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { Food, FoodKind, MenuChange } from "@gastonapp/shared/types/sheet";
+import { foodKey } from "@gastonapp/shared/utils/sheet";
 import LineEditor from "../../components/Sheet/LineEditor";
-import type { Food, FoodKind, MenuChange } from "../../types/sheet";
 import { forgetFoods } from "../../utils/foodStore";
-import { foodKey } from "../../utils/sheet";
 import { demoPets, makeLine, paperLines } from "./fixtures";
 
 const api = vi.hoisted(() => ({ getFoods: vi.fn(), addFood: vi.fn() }));

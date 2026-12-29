@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import type { MenuPayload, Sheet } from "../../types/sheet";
+import type { MenuPayload, Sheet } from "@gastonapp/shared/types/sheet";
 import PetMenuTab from "../../components/Pets/PetMenuTab";
 import { loadCachedSheet } from "../../utils/sheetStore";
 import { makeLine, makeSheet } from "../sheet/fixtures";

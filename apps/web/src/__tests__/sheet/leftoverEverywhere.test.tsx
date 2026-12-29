@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 
+import type { LeftoverProposal, LeftoverReminder, SheetLine } from "@gastonapp/shared/types/sheet";
 import MessageBubble from "../../pages/AIAssistant/components/MessageBubble";
 import CommandBarAIResponse from "../../components/AI/CommandBar/CommandBarAIResponse";
 import AssistantReminder from "../../components/AI/AssistantReminder";
 import SheetRow from "../../components/Sheet/SheetRow";
 import { OpenAiService } from "../../services/OpenAIService";
 import { makeLine } from "./fixtures";
-import type { LeftoverProposal, LeftoverReminder, SheetLine } from "../../types/sheet";
 
 const http = vi.hoisted(() => ({ post: vi.fn(), put: vi.fn(), get: vi.fn() }));
 

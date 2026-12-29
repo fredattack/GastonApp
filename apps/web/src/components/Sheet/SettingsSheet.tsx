@@ -1,13 +1,13 @@
 import React from "react";
-import BottomSheet from "./BottomSheet";
-import Segmented from "./Segmented";
 import type {
     FeedingScreen,
     GroupBy,
     SheetSettings,
     SortBy,
     TextSize,
-} from "../../types/sheet";
+} from "@gastonapp/shared/types/sheet";
+import BottomSheet from "./BottomSheet";
+import Segmented from "./Segmented";
 
 interface SettingsSheetProps {
     settings: SheetSettings;

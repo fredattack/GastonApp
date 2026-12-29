@@ -4,11 +4,11 @@ import type {
     MenuPayload,
     Sheet,
     SheetLine,
-} from "../types/sheet";
-import { MENU_RULE } from "../types/sheet";
+} from "@gastonapp/shared/types/sheet";
+import { MENU_RULE } from "@gastonapp/shared/types/sheet";
+import { applyDraft, computeTotals } from "@gastonapp/shared/utils/sheet";
 import { forgetFeedingScreen } from "./feedingScreen";
 import { forgetFoods } from "./foodStore";
-import { applyDraft, computeTotals } from "./sheet";
 
 /**
  * Mémoire locale de la feuille : la dernière version connue (lisible sans réseau)

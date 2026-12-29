@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { formatDay, formatGrams } from "@gastonapp/shared/utils/sheet";
 import { comfortService, StockEstimate } from "../../services/ComfortService";
-import { formatDay, formatGrams } from "../../utils/sheet";
 import PageFrame, { bigButton, card, field, LoadError } from "./PageFrame";
 
 const kilos = (grams: number): string =>

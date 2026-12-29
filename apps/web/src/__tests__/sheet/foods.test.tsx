@@ -1,8 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { useFoods } from "../../hooks/useFoods";
-import type { Food } from "../../types/sheet";
-import { commitFoods, currentFoods, forgetFoods } from "../../utils/foodStore";
+import type { Food } from "@gastonapp/shared/types/sheet";
 import {
     computeTotals,
     dailyQuantity,
@@ -12,7 +10,9 @@ import {
     guessFoodKind,
     perPetFromGroup,
     STARTER_FOODS,
-} from "../../utils/sheet";
+} from "@gastonapp/shared/utils/sheet";
+import { useFoods } from "../../hooks/useFoods";
+import { commitFoods, currentFoods, forgetFoods } from "../../utils/foodStore";
 import { clearSheetStore } from "../../utils/sheetStore";
 import { makeLine } from "./fixtures";
 

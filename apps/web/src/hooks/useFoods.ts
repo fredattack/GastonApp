@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useSyncExternalStore } from "react";
+import type { Food, FoodKind, FoodPackages } from "@gastonapp/shared/types/sheet";
 import { sheetService } from "../services/SheetService";
-import type { Food, FoodKind, FoodPackages } from "../types/sheet";
 import { commitFoods, currentFoods, subscribeFoods } from "../utils/foodStore";
 
 const keepKnownFoods = (): void => undefined;

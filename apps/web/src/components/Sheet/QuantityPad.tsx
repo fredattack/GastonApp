@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Backspace } from "@phosphor-icons/react";
-import BottomSheet from "./BottomSheet";
-import type { MealSlot, SheetLine } from "../../types/sheet";
+import type { MealSlot, SheetLine } from "@gastonapp/shared/types/sheet";
 import {
     MEAL_SLOTS,
     SLOT_LABELS,
@@ -11,7 +10,8 @@ import {
     parseGrams,
     pressKey,
     stepGrams,
-} from "../../utils/sheet";
+} from "@gastonapp/shared/utils/sheet";
+import BottomSheet from "./BottomSheet";
 
 interface QuantityPadProps {
     line: SheetLine;

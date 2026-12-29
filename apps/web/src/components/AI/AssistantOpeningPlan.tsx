@@ -1,7 +1,7 @@
 import React from "react";
-import type { FoodPackages } from "../../types/sheet";
-import type { OpeningPlan } from "../../utils/boxes";
-import { formatGrams } from "../../utils/sheet";
+import type { FoodPackages } from "@gastonapp/shared/types/sheet";
+import type { OpeningPlan } from "@gastonapp/shared/utils/boxes";
+import { formatGrams } from "@gastonapp/shared/utils/sheet";
 import { TONE_STYLES } from "../Sheet/TotalsBar";
 
 export interface AssistantOpeningFood {

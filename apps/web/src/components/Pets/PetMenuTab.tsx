@@ -10,13 +10,13 @@ import {
     Plus,
     WarningCircle,
 } from "@phosphor-icons/react";
+import type { SheetLine, SheetPet } from "@gastonapp/shared/types/sheet";
+import { foodTone, formatGrams, SLOT_LABELS, sortLines } from "@gastonapp/shared/utils/sheet";
 import { useAuthContext } from "../../contexts/AuthContext";
 import { useFoods } from "../../hooks/useFoods";
 import { useSheet } from "../../hooks/useSheet";
 import SheetCare from "../Care/SheetCare";
 import { sheetService } from "../../services/SheetService";
-import type { SheetLine, SheetPet } from "../../types/sheet";
-import { foodTone, formatGrams, SLOT_LABELS, sortLines } from "../../utils/sheet";
 import LineEditor from "../Sheet/LineEditor";
 import NoticeBar from "../Sheet/NoticeBar";
 import VoiceSheet from "../Sheet/VoiceSheet";

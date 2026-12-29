@@ -8,10 +8,6 @@ import {
     Plus,
     X,
 } from "@phosphor-icons/react";
-import BottomSheet from "./BottomSheet";
-import PackagesField, { EMPTY_PACKAGES, packagesOf, type PackagesDraft } from "./PackagesField";
-import Segmented from "./Segmented";
-import { useFoods } from "../../hooks/useFoods";
 import type {
     Food,
     FoodKind,
@@ -22,7 +18,7 @@ import type {
     QuantityMode,
     SheetLine,
     SheetPet,
-} from "../../types/sheet";
+} from "@gastonapp/shared/types/sheet";
 import {
     FOOD_KIND_LABELS,
     MEAL_SLOTS,
@@ -40,7 +36,11 @@ import {
     addedFoodsNotice,
     foodTakenElsewhere,
     mealFoods,
-} from "../../utils/sheet";
+} from "@gastonapp/shared/utils/sheet";
+import BottomSheet from "./BottomSheet";
+import PackagesField, { EMPTY_PACKAGES, packagesOf, type PackagesDraft } from "./PackagesField";
+import Segmented from "./Segmented";
+import { useFoods } from "../../hooks/useFoods";
 
 export interface NewPet {
     name: string;

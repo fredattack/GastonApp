@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { BellRinging, CheckCircle } from "@phosphor-icons/react";
-import type { LeftoverProposal, LeftoverReminder } from "../../types/sheet";
+import type { LeftoverProposal, LeftoverReminder } from "@gastonapp/shared/types/sheet";
 import {
     atClock,
     clockOf,
