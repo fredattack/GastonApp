@@ -4,13 +4,17 @@ Application iOS et Android (Expo SDK 58, React Native, Expo Router). Elle partag
 
 ## Lancer
 
+Il faut Node 22.13 ou plus récent (`nvm use` lit le `.nvmrc` de ce dossier).
+
 Depuis `front/` (ou la racine de GastonApp) :
 
 ```bash
 pnpm install
-cp apps/mobile/.env.example apps/mobile/.env.local   # adapter l'adresse de l'API
-pnpm --filter @gastonapp/mobile start                # puis scanner le QR code avec Expo Go
+cp apps/mobile/.env.example apps/mobile/.env.local
+pnpm --filter @gastonapp/mobile start
 ```
+
+Adapter l'adresse de l'API dans `.env.local`, puis scanner le QR code avec Expo Go.
 
 Sur un vrai téléphone, `localhost` désigne le téléphone : mettre l'adresse IP du Mac dans `EXPO_PUBLIC_API_URL`, et lancer l'API avec `php artisan serve --host=0.0.0.0 --port=3008`.
 
