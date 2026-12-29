@@ -157,6 +157,8 @@ export interface Sheet {
     leftover_reminders?: LeftoverReminder[];
     leftover_proposals?: LeftoverProposal[];
     care?: Record<MealSlot, CareItem[]>;
+    /** Heure du foyer (HH:MM) à partir de laquelle un repas pas coché mérite un rappel. */
+    meal_times?: Record<MealSlot, string>;
     settings: SheetSettings;
 }
 

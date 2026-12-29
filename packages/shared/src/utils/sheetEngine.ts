@@ -170,6 +170,12 @@ export class SheetEngine {
         this.set({ ...patch, sheet: next && applyPending(next, this.queue) });
     }
 
+    /** Une feuille qui vient d'être relue vaut aussi pour la prochaine ouverture sans réseau. */
+    private commitRead(fresh: Sheet, patch: Partial<SheetState> = {}): void {
+        this.remember(fresh);
+        this.commitServer(fresh, patch);
+    }
+
     private commitQueue(next: PendingAction[]): void {
         this.queue = next;
         if (this.mayWrite) this.store.saveQueue(next);
@@ -248,7 +254,7 @@ export class SheetEngine {
                     const { view } = this;
                     try {
                         const fresh = await this.read();
-                        if (view === this.view) this.commitServer(fresh);
+                        if (view === this.view) this.commitRead(fresh);
                     } catch {
                         // la prochaine lecture automatique rattrapera
                     }
@@ -291,8 +297,7 @@ export class SheetEngine {
             const fresh = await this.read();
             if (view !== this.view) return;
             this.readDay = dayKey(new Date());
-            this.remember(fresh);
-            this.commitServer(fresh, { shownSince: null, offline: false, status: "ready" });
+            this.commitRead(fresh, { shownSince: null, offline: false, status: "ready" });
         } catch (error) {
             if (view !== this.view) return;
             if (this.server) {
@@ -427,7 +432,7 @@ export class SheetEngine {
             return this.read();
         }, "La ligne n'a pas pu être ajoutée.");
         if (!result) return false;
-        this.commitServer(result);
+        this.commitRead(result);
         this.say("Le menu est ajouté à la feuille.");
         return true;
     };
@@ -439,7 +444,7 @@ export class SheetEngine {
             if (!manual) await this.service.updateSettings({ sort: "manual" });
             return this.read();
         }, "L'ordre n'a pas pu être enregistré.");
-        if (result) this.commitServer(result);
+        if (result) this.commitRead(result);
         return !!result;
     }
 
@@ -480,7 +485,7 @@ export class SheetEngine {
             return { done, sheet: await this.read() };
         }, "Le menu n'a pas pu être supprimé.");
         if (!result) return false;
-        this.commitServer(result.sheet);
+        this.commitRead(result.sheet);
         const erased = result.done.meals_erased;
         this.say(
             erased > 0
@@ -515,7 +520,7 @@ export class SheetEngine {
         const undo = () =>
             missing.forEach((item) => this.perform({ kind: "uncheck", ...item, date: before.date }));
         if (result) {
-            this.commitServer(result);
+            this.commitRead(result);
             this.say("Tout le repas est marqué comme donné.", "info", undo);
         } else if (this.queuesWholeMeal && this.state.offline) {
             missing.forEach((item) =>
