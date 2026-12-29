@@ -1,7 +1,9 @@
 import React, { useState } from "react";
+import { DELETION_KEEPS_PAYING } from "@gastonapp/shared/utils/subscription";
 import { SignOut, Trash, Warning } from "@phosphor-icons/react";
 import axiosClient from "../../providers/apiClientProvider/axiosClient";
 import { useAuthContext } from "../../contexts/AuthContext";
+import { subscriptionService } from "../../services/HouseholdService";
 import { apiErrorMessage, isNetworkError } from "../../services/SheetService";
 import { clearSheetStore } from "../../utils/sheetStore";
 import PageFrame, { bigButton, card, field } from "../Comfort/PageFrame";
@@ -19,12 +21,17 @@ const AccountPage: React.FC = () => {
     const [password, setPassword] = useState("");
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
+    const [paying, setPaying] = useState(false);
     const isHead = user?.family_role === "master";
 
     const open = (next: Target) => {
         setTarget(next);
         setPassword("");
         setError(null);
+        subscriptionService
+            .get()
+            .then(({ mine, will_renew }) => setPaying(mine && will_renew))
+            .catch(() => undefined);
     };
 
     const confirm = async (event: React.FormEvent) => {
@@ -112,6 +119,7 @@ const AccountPage: React.FC = () => {
                             : "La feuille, les animaux, les coches et l'historique seront supprimés pour de bon. Les autres personnes gardent leur compte, avec une feuille vide."}
                         {" "}Cette action ne peut pas être annulée.
                     </p>
+                    {paying && <p role="alert" data-testid="delete-paying" className="mt-2 text-lg font-bold text-feuille-danger">{DELETION_KEEPS_PAYING}</p>}
                     <label className="mt-3 block text-base font-semibold">
                         Votre mot de passe, pour confirmer
                         <input className={field} type="password" autoComplete="current-password" value={password} data-testid="delete-password" onChange={(event) => setPassword(event.target.value)} />

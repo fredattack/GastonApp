@@ -8,6 +8,7 @@ import {
     UserCircle,
 } from "@phosphor-icons/react";
 import { formatLongDate } from "@gastonapp/shared/utils/sheet";
+import SubscriptionCard from "./SubscriptionCard";
 import {
     Household,
     householdService,
@@ -118,6 +119,8 @@ const HouseholdPage: React.FC = () => {
                             ))}
                         </ul>
                     </section>
+
+                    <SubscriptionCard />
 
                     <section className="mt-3 rounded-2xl border border-feuille-line bg-feuille-surface p-4">
                         <h2 className="text-xl font-bold">Inviter quelqu&apos;un</h2>
