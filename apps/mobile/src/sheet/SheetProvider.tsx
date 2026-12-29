@@ -72,6 +72,13 @@ export const SheetProvider = ({ children }: { children: ReactNode }) => {
     return <SheetContext.Provider value={value}>{children}</SheetContext.Provider>;
 };
 
+/** Le moteur seul, pour ce qui suit la feuille sans l'afficher. */
+export const useSheetEngine = (): SheetEngine => {
+    const context = useContext(SheetContext);
+    if (!context) throw new Error("useSheetEngine doit être utilisé dans SheetProvider");
+    return context.engine;
+};
+
 /**
  * La feuille d'un jour, ou d'un seul animal. Un écran caché garde sa dernière feuille :
  * au retour, elle s'affiche tout de suite, le temps de la relire.

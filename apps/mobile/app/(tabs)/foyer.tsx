@@ -40,6 +40,11 @@ const HouseholdScreen = () => {
                 <Button kind="outline" label="Rejoindre un autre foyer" onPress={() => router.push("/rejoindre")} />
             </Card>
             <Card>
+                <Title>Notifications</Title>
+                <Body muted>Repas pas encore cochés, soins et rappels.</Body>
+                <Button kind="outline" label="Régler les notifications" onPress={() => router.push("/notifications")} />
+            </Card>
+            <Card>
                 <Title>Mon compte</Title>
                 <Button kind="outline" label="Se déconnecter" onPress={logout} />
                 <DeleteAccount />

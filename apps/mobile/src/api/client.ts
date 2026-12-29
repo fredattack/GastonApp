@@ -5,6 +5,7 @@ import { createHealthService } from "@gastonapp/shared/api/health";
 import { createHouseholdService } from "@gastonapp/shared/api/household";
 import { createLeftoverService } from "@gastonapp/shared/api/leftover";
 import { createPetPhotoService, createPetService } from "@gastonapp/shared/api/pets";
+import { createPushService } from "@gastonapp/shared/api/push";
 import { createSheetService } from "@gastonapp/shared/api/sheet";
 import axios from "axios";
 
@@ -29,6 +30,7 @@ export const careService = createCareService(http);
 export const healthService = createHealthService(http);
 export const comfortService = createComfortService(http);
 export const petService = createPetService(http);
+export const pushService = createPushService(http);
 export const petPhotoService = createPetPhotoService(http);
 
 /** Les adresses des photos sont relatives à l'API : elles se lisent depuis son origine. */

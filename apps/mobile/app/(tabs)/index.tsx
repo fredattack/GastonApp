@@ -5,9 +5,11 @@ import { FOR_SLOT, namesPreview, nextSlotText, OF_SLOT, takeOutText, todayView }
 import { useRouter } from "expo-router";
 import { useMemo } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { usePush } from "@/push/PushProvider";
 import { useSheet } from "@/sheet/SheetProvider";
 import { useDayExtras } from "@/today/useDayExtras";
 import { Heading, InfoCard, Line, Strong } from "@/ui/cards";
+import { SmallButton } from "@/ui/form";
 import { Body, Button, Card, Title } from "@/ui/kit";
 import { Offline, Page } from "@/ui/Page";
 import { colors, fonts, tones } from "@/ui/theme";
@@ -33,6 +35,7 @@ const TodayScreen = () => {
     const { sheet, status, offline, shownSince } = state;
     const { extras, reload } = useDayExtras(sheet);
     const view = useMemo(() => sheet && todayView({ sheet, ...extras }), [sheet, extras]);
+    const push = usePush();
     const toMeals = () => router.navigate("/repas");
     const toHealth = () => router.navigate("/sante");
 
@@ -111,6 +114,16 @@ const TodayScreen = () => {
                     </InfoCard>
                 ))}
 
+                {push.on === null && (
+                    <InfoCard testID="today-notifications">
+                        <Strong>Être prévenu si un repas n&apos;est pas coché ?</Strong>
+                        <View style={styles.offer}>
+                            <SmallButton icon="BellRinging" label="Choisir" accessibilityLabel="Choisir les notifications" onPress={() => router.push("/notifications")} />
+                            <SmallButton label="Non merci" onPress={push.decline} />
+                        </View>
+                    </InfoCard>
+                )}
+
                 {next && view.takeOut.length > 0 && <Heading>Quoi sortir pour {nextSlotText(next)}</Heading>}
                 {view.takeOut.map((item) => {
                     const { what, after } = takeOutText(item);
@@ -173,6 +186,7 @@ const styles = StyleSheet.create({
     counterDone: { borderColor: colors.sauge, backgroundColor: colors.saugeSoft },
     counterValue: { fontFamily: fonts.bold, fontSize: 26, lineHeight: 32, color: colors.ink, fontVariant: ["tabular-nums"] },
     counterLabel: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 20, color: colors.ink, textAlign: "center" },
+    offer: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingVertical: 6 },
     takeOut: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 8, rowGap: 2 },
     food: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 22, borderRadius: 6, overflow: "hidden", paddingHorizontal: 6 },
 });

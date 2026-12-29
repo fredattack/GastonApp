@@ -35,6 +35,7 @@
           "microphonePermission": false
         }
       ],
+      ["expo-notifications", { "color": "#3D5A4A", "defaultChannel": "rappels" }],
       ["expo-splash-screen", { "image": "./assets/icon.png", "imageWidth": 160, "backgroundColor": "#F4F1E8" }]
     ],
     "experiments": {

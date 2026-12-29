@@ -32,3 +32,12 @@ pnpm --filter @gastonapp/mobile test
 
 - Mode avion, application ouverte : cocher, la ligne passe « en attente » ; au retour du réseau, l'autre téléphone voit la coche.
 - Fermer puis rouvrir sans réseau : avec Expo Go, le code vient du Mac, donc laisser le Wi-Fi et arrêter seulement l'API (`php artisan serve`).
+
+## Notifications
+
+Deux façons de prévenir, selon ce que le téléphone permet (`src/push/phone.ts`) :
+
+- **Par le serveur**, dès que l'application est construite avec un projet Expo (`extra.eas.projectId`) et les clés d'envoi d'Apple et de Google. Il sait qui a coché quoi, donc il ne prévient que si c'est utile. Il faut que la file et le planificateur de Laravel tournent.
+- **Par le téléphone lui-même**, dans Expo Go : il programme les rappels d'aujourd'hui et de demain d'après la dernière feuille lue. Une coche faite sur un autre téléphone n'annule le rappel qu'à la prochaine ouverture.
+
+Pour essayer : Foyer, « Régler les notifications », « Recevoir un essai », puis verrouiller le téléphone.

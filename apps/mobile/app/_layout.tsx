@@ -4,6 +4,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { AuthProvider, useAuth } from "@/auth/AuthContext";
+import { PushProvider } from "@/push/PushProvider";
 import { SheetProvider } from "@/sheet/SheetProvider";
 import { colors } from "@/ui/theme";
 
@@ -26,6 +27,7 @@ const Navigation = () => {
                 <Stack.Screen name="(tabs)" />
                 <Stack.Screen name="animal/nouveau" />
                 <Stack.Screen name="animal/[id]" />
+                <Stack.Screen name="notifications" />
             </Stack.Protected>
             <Stack.Protected guard={!user}>
                 <Stack.Screen name="connexion" />
@@ -41,8 +43,10 @@ const Navigation = () => {
 const RootLayout = () => (
     <AuthProvider>
         <SheetProvider>
-            <StatusBar style="dark" />
-            <Navigation />
+            <PushProvider>
+                <StatusBar style="dark" />
+                <Navigation />
+            </PushProvider>
         </SheetProvider>
     </AuthProvider>
 );
