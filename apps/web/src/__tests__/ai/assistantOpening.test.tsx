@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 
+import type { AssistantOpening } from "@gastonapp/shared/types/assistant";
+import { openingPlanIn } from "@gastonapp/shared/utils/assistant";
 import MessageBubble from "../../pages/AIAssistant/components/MessageBubble";
 import CommandBarAIResponse from "../../components/AI/CommandBar/CommandBarAIResponse";
-import { type AssistantOpening, openingPlanIn } from "../../components/AI/AssistantOpeningPlan";
 import { OpenAiService } from "../../services/OpenAIService";
 
 vi.mock("../../providers/apiClientProvider/axiosClient", () => ({ default: { post: vi.fn(), put: vi.fn(), get: vi.fn() } }));

@@ -1,3 +1,4 @@
+import { petExamples } from "@gastonapp/shared/utils/assistant";
 import React, { useCallback, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -70,11 +71,7 @@ const PetMenuTab: React.FC<PetMenuTabProps> = ({ petId, petName, species = null 
                 : `Le menu de ${name} (${after.food_type.toLowerCase()}) est suspendu, hors des totaux.`,
         );
 
-    const examples = [
-        `${name} mange 120 grammes de croquettes le matin`,
-        `${name} mange 80 grammes de pâtée le soir`,
-        `J'ai nourri ${name} ce matin`,
-    ];
+    const examples = petExamples(name);
 
     let body: React.ReactNode;
 

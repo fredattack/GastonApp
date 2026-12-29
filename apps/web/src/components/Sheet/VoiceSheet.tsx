@@ -7,10 +7,9 @@ import {
     Stop,
     WarningCircle,
 } from "@phosphor-icons/react";
-import type { LeftoverProposal } from "@gastonapp/shared/types/sheet";
+import { type AssistantOutcome, EXAMPLES, outcomeOf } from "@gastonapp/shared/utils/assistant";
 import BottomSheet from "./BottomSheet";
 import ReminderProposal from "./ReminderProposal";
-import { proposalIn } from "../../services/LeftoverService";
 import useSpeechRecognition from "../../hooks/useSpeechRecognition";
 import axiosClient from "../../providers/apiClientProvider/axiosClient";
 import { replyWhenNothingDone } from "../../utils/assistantReply";
@@ -25,45 +24,6 @@ interface VoiceSheetProps {
 
 type Phase = "idle" | "recording" | "sending";
 
-interface Outcome {
-    tone: "ok" | "ask" | "error";
-    message: string;
-    /** Phrase à renvoyer si la personne confirme. */
-    confirm?: string;
-    leftover?: LeftoverProposal | null;
-}
-
-const EXAMPLES = [
-    "J'ai nourri les chiens ce matin",
-    "Marley mange 250 grammes de pâtée le soir",
-    "Tous les chats mangent 40 grammes de croquettes le matin",
-    "Tous ont mangé ce matin, sauf Pablo qui n'a pas tout fini",
-];
-
-const outcomeOf = (prompt: string, data: AIResponse): Outcome => {
-    if (data.status === "executed") {
-        return {
-            tone: "ok",
-            message: data.conversationResponse || data.message || "C'est noté.",
-            leftover: proposalIn(data.result),
-        };
-    }
-    if (data.status === "needs_confirmation") {
-        return {
-            tone: "ask",
-            message: replyWhenNothingDone(data, ""),
-            confirm: prompt,
-        };
-    }
-    if (data.status === "needs_clarification") {
-        return { tone: "ask", message: replyWhenNothingDone(data, "") };
-    }
-    return {
-        tone: "error",
-        message: replyWhenNothingDone(data, "Je n'ai pas compris. Essayez autrement."),
-    };
-};
-
 /**
  * L'assistant vocal, ouvert depuis l'écran des repas : on parle (ou on écrit),
  * les menus et les repas sont mis à jour, et l'écran se relit.
@@ -76,7 +36,7 @@ const VoiceSheet: React.FC<VoiceSheetProps> = ({
 }) => {
     const [phase, setPhase] = useState<Phase>("idle");
     const [text, setText] = useState("");
-    const [outcome, setOutcome] = useState<Outcome | null>(null);
+    const [outcome, setOutcome] = useState<AssistantOutcome | null>(null);
     const [micError, setMicError] = useState<string | null>(null);
     const heard = useRef("");
     const wasRecording = useRef(false);

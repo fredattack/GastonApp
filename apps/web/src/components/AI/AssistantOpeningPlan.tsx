@@ -1,49 +1,8 @@
 import React from "react";
-import type { FoodPackages } from "@gastonapp/shared/types/sheet";
-import type { OpeningPlan } from "@gastonapp/shared/utils/boxes";
+import type { AssistantOpeningFood } from "@gastonapp/shared/types/assistant";
+import { openingPlanIn } from "@gastonapp/shared/utils/assistant";
 import { formatGrams } from "@gastonapp/shared/utils/sheet";
 import { TONE_STYLES } from "../Sheet/TotalsBar";
-
-export interface AssistantOpeningFood {
-    key: string;
-    food_type: string;
-    kind: "dur" | "mou" | null;
-    unit: string;
-    need: number;
-    opened: number | null;
-    packages: FoodPackages | null;
-    plan: OpeningPlan | null;
-    take: string;
-}
-
-export interface AssistantOpening {
-    scope: "day" | string[];
-    scopeLabel: string;
-    after: string;
-    foods: AssistantOpeningFood[];
-    unresolved: string[];
-    saved: boolean;
-}
-
-const isPlan = (value: unknown): value is AssistantOpening =>
-    !!value && typeof value === "object" && Array.isArray((value as AssistantOpening).foods);
-
-export const openingPlanIn = (source: unknown): AssistantOpening | null => {
-    if (!source || typeof source !== "object") return null;
-    const record = source as Record<string, unknown>;
-    if (isPlan(record.openingPlan)) return record.openingPlan;
-    for (const nested of [record.result, record.confirmationNeeded]) {
-        const found = openingPlanIn(nested);
-        if (found) return found;
-    }
-    if (Array.isArray(record.executed)) {
-        for (const item of record.executed) {
-            const found = openingPlanIn(item);
-            if (found) return found;
-        }
-    }
-    return null;
-};
 
 const amount = (food: AssistantOpeningFood, grams: number): string =>
     food.unit === "g" ? formatGrams(grams) : `${grams}\u00a0${food.unit}`;

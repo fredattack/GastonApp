@@ -6,7 +6,7 @@ import {
     FirstAid,
     Sparkle,
 } from "@phosphor-icons/react";
-import { openingPlanIn } from "../AssistantOpeningPlan";
+import { openingPlanIn } from "@gastonapp/shared/utils/assistant";
 import { proposalIn } from "../../../services/LeftoverService";
 import CommandBarInput from "./CommandBarInput";
 import CommandBarResults, { QuickAction } from "./CommandBarResults";
