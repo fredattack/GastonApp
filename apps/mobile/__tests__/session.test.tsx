@@ -2,6 +2,9 @@ import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { renderRouter } from "expo-router/testing-library";
 import { http } from "@/api/client";
 import { storage } from "@/auth/storage";
+import { loadApp } from "../test/loadApp";
+
+loadApp();
 
 jest.mock("@expo-google-fonts/nunito", () => ({ useFonts: () => [true, null] }));
 jest.mock("expo-sqlite/kv-store", () => ({ __esModule: true, default: { getItemSync: () => null, setItemSync: () => undefined, removeItemSync: () => true } }));

@@ -6,6 +6,9 @@ import { http } from "@/api/client";
 import { storage } from "@/auth/storage";
 import { sheetStore } from "@/sheet/store";
 import { makeSheet, user } from "../test/fixtures";
+import { loadApp } from "../test/loadApp";
+
+loadApp();
 
 const mockTill = { offers: jest.fn(), buy: jest.fn(), restore: jest.fn() };
 let mockHasTill = true;

@@ -5,6 +5,9 @@ import { storage } from "@/auth/storage";
 import { shiftClock } from "@/sheet/clock";
 import { sheetStore } from "@/sheet/store";
 import { makeSheet, today, user } from "../test/fixtures";
+import { loadApp } from "../test/loadApp";
+
+loadApp();
 
 const get = jest.spyOn(http, "get");
 const post = jest.spyOn(http, "post");

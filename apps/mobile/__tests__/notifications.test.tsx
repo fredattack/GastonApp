@@ -9,6 +9,9 @@ import { storage } from "@/auth/storage";
 import { localStore } from "@/device/localStore";
 import { sheetStore } from "@/sheet/store";
 import { makeSheet, user } from "../test/fixtures";
+import { loadApp } from "../test/loadApp";
+
+loadApp();
 
 jest.mock("expo-constants", () => ({ __esModule: true, ...jest.requireActual("expo-constants"), default: { ...jest.requireActual("expo-constants").default } }));
 

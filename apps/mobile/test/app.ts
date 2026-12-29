@@ -3,6 +3,9 @@ import { renderRouter } from "expo-router/testing-library";
 import { storage } from "@/auth/storage";
 import { sheetStore } from "@/sheet/store";
 import { user } from "./fixtures";
+import { loadApp } from "./loadApp";
+
+loadApp();
 
 /** Repart d'un téléphone vide, avec un compte connecté. */
 export const signIn = async () => {

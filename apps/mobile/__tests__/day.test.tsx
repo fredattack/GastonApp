@@ -9,6 +9,9 @@ import { storage } from "@/auth/storage";
 import { sheetStore } from "@/sheet/store";
 import { dateToTyped, typeDate, typedToDate } from "@/ui/dateText";
 import { line, makeSheet, user } from "../test/fixtures";
+import { loadApp } from "../test/loadApp";
+
+loadApp();
 
 jest.mock("expo-image-picker", () => ({ requestCameraPermissionsAsync: jest.fn(), launchCameraAsync: jest.fn(), launchImageLibraryAsync: jest.fn() }));
 jest.mock("expo-image-manipulator", () => {
