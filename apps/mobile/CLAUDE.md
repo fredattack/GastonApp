@@ -6,7 +6,9 @@ Expo SDK 58, Expo Router, TypeScript strict. Voir `README.md` pour lancer et vé
 - Appels à l'API : fabriques de `@gastonapp/shared/api/*`, branchées sur axios dans `src/api/client.ts`.
 - Types et calculs : `@gastonapp/shared`. Ce paquet ne touche ni au DOM, ni à `localStorage`, ni à React Native.
 - Jeton de connexion : trousseau du téléphone (`src/auth/storage.ts`), jamais ailleurs.
-- Feuille, coches et file hors ligne : `SheetEngine` (`@gastonapp/shared/utils/sheetEngine`), le même moteur que le web. `src/sheet/useSheet.ts` ne fait que l'afficher.
+- Feuille, coches et file hors ligne : `SheetEngine` (`@gastonapp/shared/utils/sheetEngine`), le même moteur que le web. Un seul moteur pour toute l'app, tenu par `src/sheet/SheetProvider.tsx` : les onglets restent montés, et deux moteurs enverraient deux fois la même file. Un écran le lit avec `useSheet({ date, petId })`.
+- Règles des soins, menus et animaux : `@gastonapp/shared/utils/{care,menuForm,pets,today}`, communes au web. Un soin ne se coche qu'avec du réseau, comme sur le web.
+- Une seule fenêtre ouverte à la fois (`src/ui/BottomSheet.tsx`) : iOS n'en ouvre pas deux à la suite. Son contenu change.
 - Mémoire hors ligne : SQLite (`src/device/localStore.ts`), vidée à la déconnexion et au changement de foyer.
 - Interface : composants de `src/ui/kit.tsx`, couleurs de `src/ui/theme.ts` (les mêmes que la feuille du web). Textes en français, 16 px au moins, zones tactiles de 44 px au moins.
 - Versions des paquets Expo : `npx expo install`, jamais à la main.

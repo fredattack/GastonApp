@@ -8,6 +8,7 @@ export interface TreatmentGroup {
     key: string;
     first: Treatment;
     pets: { id: number; name: string }[];
+    treatments: Treatment[];
 }
 
 export const houseToday = (now: Date = new Date()): string =>
@@ -40,8 +41,9 @@ export const groupTreatments = (treatments: Treatment[], today: string = houseTo
         .filter((treatment) => !isFinished(treatment, today))
         .forEach((treatment) => {
             const key = [treatment.medication, treatment.dose, treatment.meal_slots.join("+"), treatment.ends_on ?? "", treatment.is_active].join("|");
-            const group = groups.get(key) ?? { key, first: treatment, pets: [] };
+            const group = groups.get(key) ?? { key, first: treatment, pets: [], treatments: [] };
             group.pets.push({ id: treatment.pet_id, name: treatment.pet_name });
+            group.treatments.push(treatment);
             groups.set(key, group);
         });
     return [...groups.values()];

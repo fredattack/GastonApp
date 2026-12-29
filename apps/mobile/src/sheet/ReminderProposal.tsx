@@ -2,7 +2,7 @@ import type { LeftoverProposal, LeftoverReminder } from "@gastonapp/shared/types
 import { atClock, clockOf } from "@gastonapp/shared/utils/reminders";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { leftoverService } from "@/api/client";
+import { careService, leftoverService } from "@/api/client";
 import { errorText } from "@/api/errorText";
 import { Body, Button, Notice } from "@/ui/kit";
 import { colors, fonts } from "@/ui/theme";
@@ -24,7 +24,8 @@ export const ReminderProposal = ({ proposal, onSaved, onRefused }: ReminderPropo
         setBusy(true);
         setError(null);
         try {
-            setSaved(await leftoverService.remind(proposal.feeding_log_ids ?? [], atClock(proposal.suggested_at, clock)));
+            const at = atClock(proposal.suggested_at, clock);
+            setSaved(proposal.dose_ids?.length ? await careService.remind(proposal.dose_ids, at) : await leftoverService.remind(proposal.feeding_log_ids ?? [], at));
             onSaved();
         } catch (failure) {
             setError(errorText(failure, "Le rappel n'a pas pu être ajouté. Réessayez."));

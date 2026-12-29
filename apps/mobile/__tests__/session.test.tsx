@@ -50,7 +50,7 @@ describe("session", () => {
         await fireEvent.changeText(screen.getByLabelText("Mot de passe"), "secret-secret");
         await fireEvent.press(screen.getByRole("button", { name: "Se connecter" }));
 
-        expect(await screen.findByTestId("meals-screen")).toBeTruthy();
+        expect(await screen.findByTestId("today-screen")).toBeTruthy();
         expect(post).toHaveBeenCalledWith("/auth/login", { email: "jean@example.com", password: "secret-secret" });
         expect(await storage.get("auth_token")).toBe("jeton");
         expect(http.defaults.headers.common.Authorization).toBe("Bearer jeton");
@@ -71,7 +71,7 @@ describe("session", () => {
         answer({ "/auth/user": new Error("Network Error"), "/family": new Error("Network Error") });
         await open();
 
-        expect(await screen.findByTestId("meals-screen")).toBeTruthy();
+        expect(await screen.findByTestId("today-screen")).toBeTruthy();
         expect(await storage.get("auth_token")).toBe("jeton");
     });
 
@@ -141,7 +141,7 @@ describe("rejoindre un foyer", () => {
         await fireEvent.press(screen.getByRole("button", { name: "Rejoindre le foyer" }));
 
         await waitFor(() => expect(post).toHaveBeenCalledWith("/auth/register", expect.objectContaining({ join_token: token })));
-        expect(await screen.findByTestId("meals-screen")).toBeTruthy();
+        expect(await screen.findByTestId("today-screen")).toBeTruthy();
     });
 
     it("connecté, rejoint puis relit la personne", async () => {
@@ -152,7 +152,7 @@ describe("rejoindre un foyer", () => {
         await fireEvent.press(await screen.findByRole("button", { name: "Rejoindre ce foyer" }));
 
         await waitFor(() => expect(post).toHaveBeenCalledWith("/family/join", { token }));
-        expect(await screen.findByTestId("meals-screen")).toBeTruthy();
+        expect(await screen.findByTestId("today-screen")).toBeTruthy();
     });
 
     it("après avoir collé un lien puis s'être inscrit, la déconnexion ramène à la connexion", async () => {

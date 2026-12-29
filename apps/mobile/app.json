@@ -27,6 +27,14 @@
       "expo-router",
       "expo-secure-store",
       "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Gaston utilise les photos que vous choisissez pour la fiche de vos animaux.",
+          "cameraPermission": "Gaston utilise l'appareil photo pour prendre vos animaux en photo.",
+          "microphonePermission": false
+        }
+      ],
       ["expo-splash-screen", { "image": "./assets/icon.png", "imageWidth": 160, "backgroundColor": "#F4F1E8" }]
     ],
     "experiments": {

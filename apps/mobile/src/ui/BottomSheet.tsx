@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Icon } from "./Icon";
 import { colors, fonts } from "./theme";
@@ -13,7 +13,7 @@ interface BottomSheetProps {
 
 export const BottomSheet = ({ title, onClose, children, testID }: BottomSheetProps) => (
     <Modal transparent animationType="slide" onRequestClose={onClose} supportedOrientations={["portrait", "landscape"]}>
-        <View style={styles.fill}>
+        <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === "ios" ? "padding" : undefined}>
             <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Fermer" />
             <SafeAreaView edges={["bottom"]} style={styles.panel} testID={testID}>
                 <View style={styles.header}>
@@ -24,11 +24,11 @@ export const BottomSheet = ({ title, onClose, children, testID }: BottomSheetPro
                         <Icon name="X" />
                     </Pressable>
                 </View>
-                <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+                <ScrollView key={title} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
                     {children}
                 </ScrollView>
             </SafeAreaView>
-        </View>
+        </KeyboardAvoidingView>
     </Modal>
 );
 

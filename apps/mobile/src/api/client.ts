@@ -1,6 +1,10 @@
 import { createAuthService } from "@gastonapp/shared/api/auth";
+import { createCareService } from "@gastonapp/shared/api/care";
+import { createComfortService } from "@gastonapp/shared/api/comfort";
+import { createHealthService } from "@gastonapp/shared/api/health";
 import { createHouseholdService } from "@gastonapp/shared/api/household";
 import { createLeftoverService } from "@gastonapp/shared/api/leftover";
+import { createPetPhotoService, createPetService } from "@gastonapp/shared/api/pets";
 import { createSheetService } from "@gastonapp/shared/api/sheet";
 import axios from "axios";
 
@@ -21,3 +25,16 @@ export const authService = createAuthService(http);
 export const householdService = createHouseholdService(http);
 export const sheetService = createSheetService(http);
 export const leftoverService = createLeftoverService(http);
+export const careService = createCareService(http);
+export const healthService = createHealthService(http);
+export const comfortService = createComfortService(http);
+export const petService = createPetService(http);
+export const petPhotoService = createPetPhotoService(http);
+
+/** Les adresses des photos sont relatives à l'API : elles se lisent depuis son origine. */
+export const photoUri = (path: string | null | undefined): string | undefined => {
+    if (!path) return undefined;
+    if (/^https?:/.test(path)) return path;
+    const origin = /^https?:\/\/[^/]+/.exec(process.env.EXPO_PUBLIC_API_URL ?? "")?.[0] ?? "";
+    return `${origin}${path.startsWith("/") ? "" : "/"}${path}`;
+};

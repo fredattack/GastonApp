@@ -1,80 +1,10 @@
-import type { MealSlot, Sheet, SheetLine } from "@gastonapp/shared/types/sheet";
-import { computeTotals, dayKey, DEFAULT_SETTINGS } from "@gastonapp/shared/utils/sheet";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import { renderRouter } from "expo-router/testing-library";
 import { http } from "@/api/client";
 import { storage } from "@/auth/storage";
 import { shiftClock } from "@/sheet/clock";
 import { sheetStore } from "@/sheet/store";
-
-jest.mock("@expo-google-fonts/nunito", () => ({ useFonts: () => [true, null] }));
-jest.mock("expo-secure-store", () => {
-    const values = new Map<string, string>();
-    return {
-        getItemAsync: async (key: string) => values.get(key) ?? null,
-        setItemAsync: async (key: string, value: string) => void values.set(key, value),
-        deleteItemAsync: async (key: string) => void values.delete(key),
-    };
-});
-jest.mock("expo-sqlite/kv-store", () => {
-    const values = new Map<string, string>();
-    return {
-        __esModule: true,
-        default: {
-            getItemSync: (key: string) => values.get(key) ?? null,
-            setItemSync: (key: string, value: string) => void values.set(key, value),
-            removeItemSync: (key: string) => values.delete(key),
-        },
-    };
-});
-
-const user = { id: 1, name: "Jean", email: "jean@example.com", family_id: 1, family_role: "master" };
-
-const line = (id: number, name: string, food: string, grams: number, slots: MealSlot[] = ["morning", "evening"]): SheetLine => ({
-    id: `${id}:${food}:a`,
-    label: name,
-    pet_ids: [id],
-    food_type: food,
-    food_key: food.toLowerCase(),
-    unit: "g",
-    note: null,
-    position: id,
-    is_active: true,
-    meals_per_day: slots.length,
-    quantity_per_meal: grams,
-    quantity_per_pet: null,
-    daily_quantity: grams * slots.length,
-    schedule_ids: slots.map((_, index) => id * 10 + index),
-    meals: slots.map((slot, index) => ({
-        slot,
-        label: slot === "morning" ? "Matin" : "Soir",
-        quantity: grams,
-        schedule_ids: [id * 10 + index],
-        total: 1,
-        done: 0,
-        check: null,
-        pets: [{ pet_id: id, name, schedule_id: id * 10 + index, done: false, unfinished: false, log_id: null }],
-    })),
-});
-
-const today = dayKey(new Date());
-
-const makeSheet = (patch: Partial<Sheet> = {}): Sheet => {
-    const lines = patch.lines ?? [line(1, "Rex", "Croquettes", 200), line(2, "Mina", "Patee", 80)];
-    return {
-        date: today,
-        is_today: true,
-        current_slot: "morning",
-        generated_at: new Date().toISOString(),
-        family: { id: 1, name: "Chez nous" },
-        lines,
-        totals: computeTotals(lines),
-        last_change: null,
-        pets: [],
-        settings: DEFAULT_SETTINGS,
-        ...patch,
-    };
-};
+import { makeSheet, today, user } from "../test/fixtures";
 
 const get = jest.spyOn(http, "get");
 const post = jest.spyOn(http, "post");
@@ -100,7 +30,7 @@ const checkbox = (name: RegExp) => screen.findByRole("checkbox", { name });
 const calls = (url: string) => post.mock.calls.filter(([called]) => called === url);
 
 const open = async () => {
-    const router = await renderRouter("./app", { initialUrl: "/" });
+    const router = await renderRouter("./app", { initialUrl: "/repas" });
     await screen.findByTestId("meals-screen");
     return router;
 };
@@ -192,14 +122,6 @@ describe("la feuille des repas", () => {
         await waitFor(() => expect(get).toHaveBeenCalledWith("/feeding/sheet", { params: { date: expect.any(String) } }));
         expect(await checkbox(/Rex, matin/)).toBeDisabled();
         expect(screen.queryByRole("button", { name: "Tout est donné" })).toBeNull();
-    });
-
-    it("dit qu'un traitement est prévu, tant qu'il ne se coche pas ici", async () => {
-        const care = { treatment_id: 1, meal_slot: "morning" as const, pet_id: 1, pet_name: "Rex", medication: "Sirop", dose: "5 ml", instructions: null, ends_on: null, done: false, not_taken: false, dose_id: null, given_by: null, given_at: null };
-        server.sheet = makeSheet({ care: { morning: [care], noon: [], evening: [] } });
-        await open();
-
-        expect(await screen.findByText("Rex : Sirop, 5 ml. Pas encore donné.")).toBeTruthy();
     });
 });
 

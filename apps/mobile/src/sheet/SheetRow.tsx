@@ -1,8 +1,9 @@
-import type { LeftoverProposal, LeftoverReminder, MealSlot, SheetLine } from "@gastonapp/shared/types/sheet";
+import type { LeftoverProposal, LeftoverReminder, MealSlot, SheetLine, SheetPet } from "@gastonapp/shared/types/sheet";
 import { foodTone, formatGrams, formatRation, formatTime, mealForSlot, SLOT_LABELS } from "@gastonapp/shared/utils/sheet";
 import { clockOf } from "@gastonapp/shared/utils/reminders";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { PetAvatar } from "@/pets/PetAvatar";
 import { Icon } from "@/ui/Icon";
 import { colors, fonts, tones } from "@/ui/theme";
 import { ReminderProposal } from "./ReminderProposal";
@@ -23,13 +24,16 @@ interface SheetRowProps {
     /** Taille de texte choisie par la personne : 1 = normale. */
     scale: number;
     leftover: LineLeftover | null;
+    photos?: SheetPet[];
+    /** Ouvre ce qu'on peut faire de ce menu. */
+    onOpen: () => void;
     onQuantity: () => void;
     onToggle: () => void;
     onLeftoverSaved: () => void;
 }
 
 /** Une ligne de la feuille : qui mange, combien, quoi, et si c'est fait. */
-export const SheetRow = ({ line, slot, perMeal, showChecks, readOnly, pending, scale, leftover, onQuantity, onToggle, onLeftoverSaved }: SheetRowProps) => {
+export const SheetRow = ({ line, slot, perMeal, showChecks, readOnly, pending, scale, leftover, photos = [], onOpen, onQuantity, onToggle, onLeftoverSaved }: SheetRowProps) => {
     const [asking, setAsking] = useState(false);
     const meal = mealForSlot(line, slot);
     const check = (showChecks && meal?.check) || null;
@@ -54,8 +58,27 @@ export const SheetRow = ({ line, slot, perMeal, showChecks, readOnly, pending, s
     return (
         <View style={[styles.row, marked && styles.rowMarked]} testID={`line-${line.id}`}>
             <View style={styles.main}>
-                <View style={styles.who}>
-                    <Text style={[styles.label, { fontSize: 18.5 * scale, lineHeight: 24 * scale }]}>{line.label}</Text>
+                {photos.length > 0 && (
+                    <View style={styles.photos}>
+                        {photos.map((pet, index) => (
+                            <View key={pet.id} style={index > 0 && styles.nextPhoto}>
+                                <PetAvatar name={pet.name} species={pet.species} src={pet.photo_url} size={40} />
+                            </View>
+                        ))}
+                    </View>
+                )}
+                <Pressable
+                    accessibilityRole={readOnly ? undefined : "button"}
+                    accessibilityHint={readOnly ? undefined : "Modifier, dupliquer, suspendre ou supprimer ce menu"}
+                    disabled={readOnly}
+                    onPress={onOpen}
+                    style={({ pressed }) => [styles.who, pressed && styles.pressed]}
+                    testID={`open-${line.id}`}
+                >
+                    <View style={styles.labelLine}>
+                        <Text style={[styles.label, { fontSize: 18.5 * scale, lineHeight: 24 * scale }]}>{line.label}</Text>
+                        {!readOnly && <Icon name="DotsThreeVertical" size={18} color={colors.muted} />}
+                    </View>
                     <View style={styles.details}>
                         <Text style={[styles.food, text, tone]}>{line.food_type.toLowerCase()}</Text>
                         {shown && <Text style={[styles.status, text, { color: shown.color }]}>{shown.text}</Text>}
@@ -66,7 +89,7 @@ export const SheetRow = ({ line, slot, perMeal, showChecks, readOnly, pending, s
                             <Text style={[styles.unfinishedText, text]}>{line.pet_ids.length > 1 ? `${unfinished.join(", ")} : pas fini` : "pas fini"}</Text>
                         </View>
                     )}
-                </View>
+                </Pressable>
                 <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={`${line.label} : ${ration}${perMeal ? " pour ce repas" : " par jour"}${waitingLine ? ", en attente d'envoi" : ""}. Changer la quantité`}
@@ -134,7 +157,10 @@ const styles = StyleSheet.create({
     rowMarked: { borderWidth: 2, borderColor: colors.mou, backgroundColor: colors.mouSoft },
     main: { flexDirection: "row", alignItems: "center", gap: 8 },
     who: { flex: 1, minHeight: 52, justifyContent: "center", gap: 2 },
-    label: { fontFamily: fonts.bold, color: colors.ink },
+    photos: { flexDirection: "row" },
+    nextPhoto: { marginLeft: -16 },
+    labelLine: { flexDirection: "row", alignItems: "center", gap: 2 },
+    label: { flexShrink: 1,  fontFamily: fonts.bold, color: colors.ink },
     details: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 6, rowGap: 2 },
     food: { fontFamily: fonts.bold, borderRadius: 6, paddingHorizontal: 6, overflow: "hidden" },
     status: { fontFamily: fonts.semibold, flexShrink: 1 },

@@ -4,6 +4,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { AuthProvider, useAuth } from "@/auth/AuthContext";
+import { SheetProvider } from "@/sheet/SheetProvider";
 import { colors } from "@/ui/theme";
 
 SplashScreen.preventAutoHideAsync();
@@ -23,6 +24,8 @@ const Navigation = () => {
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
             <Stack.Protected guard={!!user}>
                 <Stack.Screen name="(tabs)" />
+                <Stack.Screen name="animal/nouveau" />
+                <Stack.Screen name="animal/[id]" />
             </Stack.Protected>
             <Stack.Protected guard={!user}>
                 <Stack.Screen name="connexion" />
@@ -37,8 +40,10 @@ const Navigation = () => {
 
 const RootLayout = () => (
     <AuthProvider>
-        <StatusBar style="dark" />
-        <Navigation />
+        <SheetProvider>
+            <StatusBar style="dark" />
+            <Navigation />
+        </SheetProvider>
     </AuthProvider>
 );
 
