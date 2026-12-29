@@ -1,3 +1,4 @@
+import { DELETION_KEEPS_PAYING } from "@gastonapp/shared/utils/subscription";
 import { useState } from "react";
 import { authService } from "@/api/client";
 import { errorText } from "@/api/errorText";
@@ -5,7 +6,7 @@ import { Body, Button, Field, Notice } from "@/ui/kit";
 import { useAuth } from "./AuthContext";
 
 /** Suppression du compte, toujours confirmée par le mot de passe. */
-export const DeleteAccount = () => {
+export const DeleteAccount = ({ paying = false }: { paying?: boolean }) => {
     const { forget } = useAuth();
     const [open, setOpen] = useState(false);
     const [password, setPassword] = useState("");
@@ -37,6 +38,7 @@ export const DeleteAccount = () => {
             <Body>
                 Votre compte sera supprimé pour de bon. Si vous êtes la seule personne du foyer, la feuille sera supprimée aussi. Cette action ne peut pas être annulée.
             </Body>
+            {paying && <Notice tone="danger">{DELETION_KEEPS_PAYING}</Notice>}
             {error && <Notice tone="danger">{error}</Notice>}
             <Field label="Votre mot de passe, pour confirmer" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoComplete="current-password" />
             <Button kind="outline" label="Ne rien supprimer" onPress={close} />

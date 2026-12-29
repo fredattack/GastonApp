@@ -34,6 +34,7 @@ const Navigation = () => {
                 <Stack.Screen name="historique" />
                 <Stack.Screen name="affichage" />
                 <Stack.Screen name="mur" />
+                <Stack.Screen name="abonnement" />
             </Stack.Protected>
             <Stack.Protected guard={!user}>
                 <Stack.Screen name="connexion" />

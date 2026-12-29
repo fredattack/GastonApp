@@ -9,6 +9,7 @@ import { createLeftoverService } from "@gastonapp/shared/api/leftover";
 import { createPetPhotoService, createPetService } from "@gastonapp/shared/api/pets";
 import { createPushService } from "@gastonapp/shared/api/push";
 import { createSheetService } from "@gastonapp/shared/api/sheet";
+import { createSubscriptionService } from "@gastonapp/shared/api/subscription";
 import axios from "axios";
 
 export const SITE_URL = process.env.EXPO_PUBLIC_SITE_URL ?? "https://gaston.pet";
@@ -34,6 +35,7 @@ export const careService = createCareService(http);
 export const healthService = createHealthService(http);
 export const comfortService = createComfortService(http);
 export const petService = createPetService(http);
+export const subscriptionService = createSubscriptionService(http);
 export const pushService = createPushService(http);
 export const petPhotoService = createPetPhotoService(http);
 

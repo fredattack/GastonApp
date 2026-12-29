@@ -17,3 +17,5 @@ Expo SDK 58, Expo Router, TypeScript strict. Voir `README.md` pour lancer et vé
 - Calendrier, réserves et historique se lisent avec du réseau (`src/api/useLoaded.ts`) ; seule la feuille est gardée hors ligne.
 - Assistant : règles dans `@gastonapp/shared/utils/assistant`. Seul `executed` autorise à dire que c'est fait ; sans réponse du serveur, ne prétendre ni que c'est noté, ni que rien ne l'est.
 - Dictée : `src/voice/speech.ts` vaut `null` sans le module natif (Expo Go, aperçu, Jest) ; ne jamais importer `expo-speech-recognition` ailleurs, il ferait échouer tout l'écran.
+- Abonnement : le serveur seul dit si le foyer a payé (`/subscription`), jamais le téléphone. Un refus 402 porte un message prêt à afficher (`errorText`).
+- Caisse : `src/billing/till.ts` vaut `null` sans clé ou sans le module natif ; ne jamais importer `react-native-purchases` ailleurs. Aucun prix dans le code.

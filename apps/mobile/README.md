@@ -51,3 +51,9 @@ Plus, « Mode mur » : la feuille en plein écran sur une tablette, qui ne s'ét
 L'assistant s'ouvre par le micro d'Aujourd'hui et des Repas, ou depuis Plus. La dictée utilise la reconnaissance vocale du téléphone (`expo-speech-recognition`), absente d'Expo Go : il faut une application construite (`npx expo run:ios` ou `run:android`). Dans Expo Go, on écrit, ou on dicte avec le micro du clavier.
 
 Contre une API locale, `APP_ENV=e2e` simule l'assistant sans appeler de fournisseur, et le cache doit durer entre deux requêtes (`CACHE_STORE=file` ou `database`, pas `array`) : c'est lui qui garde la demande à confirmer.
+
+## Abonnement
+
+Un abonnement par foyer, acheté par une personne dans l'App Store ou Google Play, par RevenueCat (`react-native-purchases`). Il est éteint : le serveur ouvre la vente à la date de `SUBSCRIPTION_OPENS_ON`. Avant, l'application n'en parle pas et rien n'est fermé.
+
+Pour vendre, il faut un abonnement créé dans chaque magasin, un projet RevenueCat avec un droit nommé `gaston` et une offre courante, puis `EXPO_PUBLIC_REVENUECAT_IOS_KEY` et `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` (clés publiques) dans une application construite. Sans clé, ou dans Expo Go, la page dit que l'achat n'est pas disponible. Les prix viennent du magasin, jamais du code.

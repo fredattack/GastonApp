@@ -1,8 +1,10 @@
 import type { Household } from "@gastonapp/shared/api/household";
-import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import type { Subscription } from "@gastonapp/shared/types/subscription";
+import { subscriptionLabel } from "@gastonapp/shared/utils/subscription";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { householdService } from "@/api/client";
+import { householdService, subscriptionService } from "@/api/client";
 import { errorText } from "@/api/errorText";
 import { DeleteAccount } from "@/auth/DeleteAccount";
 import { useAuth } from "@/auth/AuthContext";
@@ -25,6 +27,7 @@ const HouseholdScreen = () => {
     const router = useRouter();
     const { user, logout } = useAuth();
     const [household, setHousehold] = useState<Household | null>(null);
+    const [subscription, setSubscription] = useState<Subscription | null>(null);
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
@@ -34,6 +37,20 @@ const HouseholdScreen = () => {
             .catch((err) => setError(errorText(err, "Impossible de lire le foyer pour l'instant.")));
     }, [user?.family_id]);
 
+    useFocusEffect(
+        useCallback(() => {
+            subscriptionService
+                .get()
+                .then(setSubscription)
+                .catch(() => undefined);
+        }, []),
+    );
+
+    // Tant que rien n'est vendu, l'application ne parle pas d'abonnement.
+    const places = subscription?.selling
+        ? [...PLACES, { path: "/abonnement", label: `Abonnement : ${subscriptionLabel(subscription).toLowerCase()}`, icon: "CreditCard" as const }]
+        : PLACES;
+
     return (
         <Screen testID="household-screen">
             <Brand />
@@ -42,7 +59,7 @@ const HouseholdScreen = () => {
                 <Body muted>{user?.email}</Body>
             </Card>
             <View style={styles.places}>
-                {PLACES.map(({ path, label, icon }, index) => (
+                {places.map(({ path, label, icon }, index) => (
                     <Pressable
                         key={path}
                         accessibilityRole="button"
@@ -71,7 +88,7 @@ const HouseholdScreen = () => {
             <Card>
                 <Title>Mon compte</Title>
                 <Button kind="outline" label="Se déconnecter" onPress={logout} />
-                <DeleteAccount />
+                <DeleteAccount paying={!!subscription?.mine && subscription.will_renew} />
             </Card>
         </Screen>
     );
