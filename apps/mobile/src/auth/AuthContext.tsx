@@ -1,6 +1,7 @@
 import type { LoginCredentials, RegisterCredentials, Session, User } from "@gastonapp/shared/api/auth";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { authService, setAuthToken } from "@/api/client";
+import { authService, http, setAuthToken } from "@/api/client";
+import { forgetSheet } from "@/sheet/store";
 import { storage } from "./storage";
 
 const TOKEN_KEY = "auth_token";
@@ -27,8 +28,18 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const forget = useCallback(async () => {
         setAuthToken(null);
         setUser(null);
+        forgetSheet();
         await Promise.all([storage.remove(TOKEN_KEY), storage.remove(USER_KEY)]);
     }, []);
+
+    // Un jeton révoqué (mot de passe changé, compte supprimé ailleurs) ramène à la connexion.
+    useEffect(() => {
+        const id = http.interceptors.response.use(undefined, async (error) => {
+            if (error?.response?.status === 401 && http.defaults.headers.common.Authorization) await forget();
+            throw error;
+        });
+        return () => http.interceptors.response.eject(id);
+    }, [forget]);
 
     const remember = useCallback(async (next: User) => {
         setUser(next);

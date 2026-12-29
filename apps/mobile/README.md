@@ -27,3 +27,8 @@ pnpm --filter @gastonapp/mobile test
 ```
 
 `pnpm --filter @gastonapp/mobile web` ouvre un aperçu dans le navigateur, pour le développement seulement.
+
+## Essayer le hors ligne
+
+- Mode avion, application ouverte : cocher, la ligne passe « en attente » ; au retour du réseau, l'autre téléphone voit la coche.
+- Fermer puis rouvrir sans réseau : avec Expo Go, le code vient du Mac, donc laisser le Wi-Fi et arrêter seulement l'API (`php artisan serve`).

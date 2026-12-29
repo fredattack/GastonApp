@@ -22,7 +22,7 @@ const Navigation = () => {
     return (
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
             <Stack.Protected guard={!!user}>
-                <Stack.Screen name="index" />
+                <Stack.Screen name="(tabs)" />
             </Stack.Protected>
             <Stack.Protected guard={!user}>
                 <Stack.Screen name="connexion" />

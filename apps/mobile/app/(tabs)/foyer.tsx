@@ -7,7 +7,7 @@ import { DeleteAccount } from "@/auth/DeleteAccount";
 import { useAuth } from "@/auth/AuthContext";
 import { Body, Brand, Button, Card, Notice, Screen, Title } from "@/ui/kit";
 
-const HomeScreen = () => {
+const HouseholdScreen = () => {
     const router = useRouter();
     const { user, logout } = useAuth();
     const [household, setHousehold] = useState<Household | null>(null);
@@ -21,7 +21,7 @@ const HomeScreen = () => {
     }, [user?.family_id]);
 
     return (
-        <Screen testID="home-screen">
+        <Screen testID="household-screen">
             <Brand />
             <Card>
                 <Title>Bonjour {user?.name}</Title>
@@ -48,4 +48,4 @@ const HomeScreen = () => {
     );
 };
 
-export default HomeScreen;
+export default HouseholdScreen;

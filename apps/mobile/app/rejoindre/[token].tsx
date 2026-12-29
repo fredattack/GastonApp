@@ -6,6 +6,7 @@ import { householdService } from "@/api/client";
 import { errorText } from "@/api/errorText";
 import { useAuth } from "@/auth/AuthContext";
 import { RegisterForm } from "@/auth/RegisterForm";
+import { forgetSheet } from "@/sheet/store";
 import { Body, Brand, Button, Card, Notice, Screen, Title } from "@/ui/kit";
 import { useGoHome } from "@/ui/useGoHome";
 
@@ -46,6 +47,7 @@ const JoinScreen = () => {
             setBusy(false);
             return;
         }
+        forgetSheet();
         await refresh().catch(() => undefined);
         enter();
     };

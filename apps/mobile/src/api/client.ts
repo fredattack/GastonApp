@@ -1,5 +1,7 @@
 import { createAuthService } from "@gastonapp/shared/api/auth";
 import { createHouseholdService } from "@gastonapp/shared/api/household";
+import { createLeftoverService } from "@gastonapp/shared/api/leftover";
+import { createSheetService } from "@gastonapp/shared/api/sheet";
 import axios from "axios";
 
 export const SITE_URL = process.env.EXPO_PUBLIC_SITE_URL ?? "https://gaston.pet";
@@ -17,3 +19,5 @@ export const setAuthToken = (token: string | null): void => {
 
 export const authService = createAuthService(http);
 export const householdService = createHouseholdService(http);
+export const sheetService = createSheetService(http);
+export const leftoverService = createLeftoverService(http);

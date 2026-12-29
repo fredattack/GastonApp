@@ -4,6 +4,7 @@ import { http } from "@/api/client";
 import { storage } from "@/auth/storage";
 
 jest.mock("@expo-google-fonts/nunito", () => ({ useFonts: () => [true, null] }));
+jest.mock("expo-sqlite/kv-store", () => ({ __esModule: true, default: { getItemSync: () => null, setItemSync: () => undefined, removeItemSync: () => true } }));
 jest.mock("expo-secure-store", () => {
     const values = new Map<string, string>();
     return {
@@ -29,6 +30,8 @@ const answer = (routes: Record<string, unknown>) =>
         return { data: found };
     });
 
+const openHousehold = async () => fireEvent.press(await screen.findByLabelText("Onglet Foyer"));
+
 const open = (initialUrl = "/") => renderRouter("./app", { initialUrl });
 
 beforeEach(async () => {
@@ -47,7 +50,7 @@ describe("session", () => {
         await fireEvent.changeText(screen.getByLabelText("Mot de passe"), "secret-secret");
         await fireEvent.press(screen.getByRole("button", { name: "Se connecter" }));
 
-        expect(await screen.findByText("Bonjour Jean")).toBeTruthy();
+        expect(await screen.findByTestId("meals-screen")).toBeTruthy();
         expect(post).toHaveBeenCalledWith("/auth/login", { email: "jean@example.com", password: "secret-secret" });
         expect(await storage.get("auth_token")).toBe("jeton");
         expect(http.defaults.headers.common.Authorization).toBe("Bearer jeton");
@@ -68,7 +71,7 @@ describe("session", () => {
         answer({ "/auth/user": new Error("Network Error"), "/family": new Error("Network Error") });
         await open();
 
-        expect(await screen.findByText("Bonjour Jean")).toBeTruthy();
+        expect(await screen.findByTestId("meals-screen")).toBeTruthy();
         expect(await storage.get("auth_token")).toBe("jeton");
     });
 
@@ -86,6 +89,7 @@ describe("session", () => {
         post.mockRejectedValue(new Error("Network Error"));
         await open();
 
+        await openHousehold();
         await fireEvent.press(await screen.findByRole("button", { name: "Se déconnecter" }));
 
         expect(await screen.findByTestId("login-screen")).toBeTruthy();
@@ -108,6 +112,7 @@ describe("compte", () => {
         remove.mockRejectedValueOnce({ response: { status: 422, data: { errors: { password: ["Le mot de passe est incorrect. Rien n'a été supprimé."] } } } });
         await open();
 
+        await openHousehold();
         await fireEvent.press(await screen.findByRole("button", { name: "Supprimer mon compte" }));
         await fireEvent.changeText(screen.getByLabelText("Votre mot de passe, pour confirmer"), "faux");
         await fireEvent.press(screen.getByRole("button", { name: "Supprimer pour de bon" }));
@@ -136,7 +141,7 @@ describe("rejoindre un foyer", () => {
         await fireEvent.press(screen.getByRole("button", { name: "Rejoindre le foyer" }));
 
         await waitFor(() => expect(post).toHaveBeenCalledWith("/auth/register", expect.objectContaining({ join_token: token })));
-        expect(await screen.findByText("Bonjour Jean")).toBeTruthy();
+        expect(await screen.findByTestId("meals-screen")).toBeTruthy();
     });
 
     it("connecté, rejoint puis relit la personne", async () => {
@@ -147,7 +152,7 @@ describe("rejoindre un foyer", () => {
         await fireEvent.press(await screen.findByRole("button", { name: "Rejoindre ce foyer" }));
 
         await waitFor(() => expect(post).toHaveBeenCalledWith("/family/join", { token }));
-        expect(await screen.findByText("Bonjour Jean")).toBeTruthy();
+        expect(await screen.findByTestId("meals-screen")).toBeTruthy();
     });
 
     it("après avoir collé un lien puis s'être inscrit, la déconnexion ramène à la connexion", async () => {
@@ -161,6 +166,7 @@ describe("rejoindre un foyer", () => {
         await fireEvent.changeText(screen.getByLabelText("Votre adresse e-mail"), "jean@example.com");
         await fireEvent.changeText(screen.getByLabelText("Un mot de passe (8 caractères au moins)"), "secret-secret");
         await fireEvent.press(screen.getByRole("button", { name: "Rejoindre le foyer" }));
+        await openHousehold();
         await fireEvent.press(await screen.findByRole("button", { name: "Se déconnecter" }));
 
         expect(await screen.findByTestId("login-screen")).toBeTruthy();

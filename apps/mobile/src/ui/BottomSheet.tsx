@@ -1,0 +1,51 @@
+import type { ReactNode } from "react";
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Icon } from "./Icon";
+import { colors, fonts } from "./theme";
+
+interface BottomSheetProps {
+    title: string;
+    onClose: () => void;
+    children: ReactNode;
+    testID?: string;
+}
+
+export const BottomSheet = ({ title, onClose, children, testID }: BottomSheetProps) => (
+    <Modal transparent animationType="slide" onRequestClose={onClose} supportedOrientations={["portrait", "landscape"]}>
+        <View style={styles.fill}>
+            <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Fermer" />
+            <SafeAreaView edges={["bottom"]} style={styles.panel} testID={testID}>
+                <View style={styles.header}>
+                    <Text accessibilityRole="header" style={styles.title}>
+                        {title}
+                    </Text>
+                    <Pressable accessibilityRole="button" accessibilityLabel="Fermer la fenêtre" onPress={onClose} style={styles.close}>
+                        <Icon name="X" />
+                    </Pressable>
+                </View>
+                <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+                    {children}
+                </ScrollView>
+            </SafeAreaView>
+        </View>
+    </Modal>
+);
+
+const styles = StyleSheet.create({
+    fill: { flex: 1, justifyContent: "flex-end" },
+    backdrop: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(43,42,39,0.45)" },
+    panel: {
+        maxHeight: "92%",
+        width: "100%",
+        maxWidth: 560,
+        alignSelf: "center",
+        backgroundColor: colors.surface,
+        borderTopLeftRadius: 24,
+        borderTopRightRadius: 24,
+    },
+    header: { flexDirection: "row", alignItems: "center", paddingLeft: 20, paddingRight: 8, paddingTop: 8 },
+    title: { flex: 1, fontFamily: fonts.bold, fontSize: 22, lineHeight: 28, color: colors.ink },
+    close: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
+    content: { paddingHorizontal: 20, paddingBottom: 20, gap: 12 },
+});
