@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { MenuPayload, Sheet } from "@gastonapp/shared/types/sheet";
 import { computeTotals } from "@gastonapp/shared/utils/sheet";
@@ -475,6 +475,19 @@ describe("cocher les repas", () => {
         expect(result.current.pendingCount).toBe(0);
         expect(result.current.offline).toBe(false);
         expect(loadQueue()).toEqual([]);
+    });
+
+    it("pendant un redémarrage du serveur, une coche attend au lieu d'être perdue", async () => {
+        serve();
+        api.check.mockRejectedValueOnce(Object.assign(new Error("503"), { response: { status: 503 } })).mockResolvedValue(undefined);
+        const { result } = await ready();
+        act(() => result.current.toggleCheck(IDS.marley, "morning"));
+        await waitFor(() => expect(result.current.offline).toBe(true));
+        expect(loadQueue()).toHaveLength(1);
+
+        await act(() => result.current.reload());
+        expect(api.check).toHaveBeenCalledTimes(2);
+        expect(loadQueue()).toHaveLength(0);
     });
 
     it("garde la première personne qui a coché quand deux personnes cochent le même repas", async () => {
@@ -988,5 +1001,65 @@ describe("ordre des lignes et réglages de la personne", () => {
         });
 
         expect(result.current.notice).toMatchObject({ tone: "error", message: "Ce réglage n'existe pas." });
+    });
+});
+
+describe("changement de jour", () => {
+    beforeEach(() => {
+        localStorage.clear();
+        Object.values(api).forEach((mock) => mock.mockReset());
+        vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-28T20:00:00+01:00") });
+    });
+    afterEach(() => vi.useRealTimers());
+
+    const fed = (): Sheet => {
+        const sheet = makeSheet();
+        return {
+            ...sheet,
+            lines: sheet.lines.map((line) => ({
+                ...line,
+                meals: line.meals.map((meal) => ({ ...meal, done: meal.total, check: { by: "Camille", at: "2026-11-28T07:40:00+01:00" } })),
+            })),
+        };
+    };
+    const checks = (sheet: Sheet | null) => sheet?.lines.flatMap((line) => line.meals).filter((meal) => meal.check).length;
+
+    it("ouverte sans réseau le lendemain, la feuille gardée ne montre pas les coches d'hier et coche pour aujourd'hui", async () => {
+        saveCachedSheet(fed());
+        vi.setSystemTime(new Date("2026-11-29T07:00:00+01:00"));
+        api.getSheet.mockRejectedValue(networkDown());
+        api.check.mockRejectedValue(networkDown());
+        const { result } = await ready();
+
+        expect(checks(result.current.sheet)).toBe(0);
+        expect(result.current.sheet?.date).toBe("2026-11-29");
+        expect(result.current.sheet?.current_slot).toBe("morning");
+        expect(result.current.shownSince).toContain("2026-11-28");
+
+        act(() => result.current.toggleCheck(IDS.marley, "morning"));
+        expect(loadQueue()).toEqual([expect.objectContaining({ kind: "check", date: "2026-11-29" })]);
+    });
+
+    it("le même jour, la feuille gardée montre ce qui est déjà donné", async () => {
+        saveCachedSheet(fed());
+        api.getSheet.mockRejectedValue(networkDown());
+        const { result } = await ready();
+
+        expect(checks(result.current.sheet)).toBeGreaterThan(0);
+    });
+
+    it("restée ouverte toute la nuit, la feuille repart à zéro et la coche faite hier sans réseau garde sa date", async () => {
+        serve();
+        api.check.mockRejectedValue(networkDown());
+        const { result } = await ready();
+        act(() => result.current.toggleCheck(IDS.marley, "evening"));
+        await waitFor(() => expect(result.current.offline).toBe(true));
+        const yesterday = result.current.sheet?.date;
+
+        vi.setSystemTime(new Date("2026-11-29T07:00:00+01:00"));
+        await act(() => result.current.reload());
+
+        expect(checks(result.current.sheet)).toBe(0);
+        expect(loadQueue()).toEqual([expect.objectContaining({ kind: "check", slot: "evening", date: yesterday })]);
     });
 });

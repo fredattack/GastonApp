@@ -1,4 +1,5 @@
 import type {
+    Sheet,
     Food,
     FoodKind,
     FoodTotal,
@@ -309,7 +310,8 @@ export const formatTime = (iso: string): string => {
     return `${Number(hour)}\u00a0h\u00a0${minute}`;
 };
 
-const dayKey = (date: Date): string =>
+/** « 2026-12-29 » à l'heure de la maison. */
+export const dayKey = (date: Date): string =>
     new Intl.DateTimeFormat("fr-CA", { timeZone: HOUSE_TIMEZONE }).format(date);
 
 /** « aujourd'hui », « hier », sinon « mardi 24 novembre ». */
@@ -567,4 +569,50 @@ export const yesterdayOf = (today: string): string => {
     const date = new Date(`${today}T12:00:00Z`);
     date.setUTCDate(date.getUTCDate() - 1);
     return date.toISOString().slice(0, 10);
+};
+
+/** Le repas en cours, avec les mêmes heures que l'API. */
+export const slotAt = (now: Date): MealSlot => {
+    const hour = houseHour(now);
+    if (hour < 11) return "morning";
+    return hour < 16 ? "noon" : "evening";
+};
+
+/**
+ * La feuille d'un jour passé, remise à zéro pour aujourd'hui : mêmes menus, rien de donné.
+ * Sans réseau, les coches d'hier ne doivent jamais passer pour celles du jour.
+ */
+export const sheetForNewDay = (sheet: Sheet, now: Date): Sheet => {
+    const date = dayKey(now);
+    const care = sheet.care && {
+        morning: sheet.care.morning,
+        noon: sheet.care.noon,
+        evening: sheet.care.evening,
+    };
+    if (care) {
+        MEAL_SLOTS.forEach((slot) => {
+            care[slot] = (care[slot] ?? [])
+                .filter((item) => !item.ends_on || item.ends_on.slice(0, 10) >= date)
+                .map((item) => ({ ...item, done: false, not_taken: false, dose_id: null, given_by: null, given_at: null }));
+        });
+    }
+    return {
+        ...sheet,
+        date,
+        current_slot: slotAt(now),
+        lines: sheet.lines.map((line) => ({
+            ...line,
+            meals: line.meals.map((meal) => ({
+                ...meal,
+                check: null,
+                done: 0,
+                ...(meal.pets && {
+                    pets: meal.pets.map((pet) => ({ ...pet, done: false, unfinished: false, log_id: null, reminder_id: null })),
+                }),
+            })),
+        })),
+        leftover_reminders: [],
+        leftover_proposals: [],
+        ...(care && { care }),
+    };
 };
