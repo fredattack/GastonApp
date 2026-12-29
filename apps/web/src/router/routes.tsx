@@ -18,6 +18,8 @@ const PlusPage = lazy(() => import("../pages/Plus/PlusPage"));
 const HealthPage = lazy(() => import("../pages/Health/HealthPage"));
 const LoginPage = lazy(() => import("../pages/Auth/LoginPage"));
 const RegisterPage = lazy(() => import("../pages/Auth/RegisterPage"));
+const ForgotPasswordPage = lazy(() => import("../pages/Auth/ForgotPasswordPage"));
+const ResetPasswordPage = lazy(() => import("../pages/Auth/ResetPasswordPage"));
 // @ts-ignore
 const Pets = lazy(() => import("../pages/content/Pet/Pets"));
 const PetForm = lazy(() => import("../pages/content/Pet/ThePetFormPage"));
@@ -46,6 +48,24 @@ const routes = [
         element: (
             <ErrorBoundary>
                 <RegisterPage />
+            </ErrorBoundary>
+        ),
+        layout: "blank",
+    },
+    {
+        path: "/mot-de-passe-oublie",
+        element: (
+            <ErrorBoundary>
+                <ForgotPasswordPage />
+            </ErrorBoundary>
+        ),
+        layout: "blank",
+    },
+    {
+        path: "/nouveau-mot-de-passe",
+        element: (
+            <ErrorBoundary>
+                <ResetPasswordPage />
             </ErrorBoundary>
         ),
         layout: "blank",

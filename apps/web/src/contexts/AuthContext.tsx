@@ -1,30 +1,9 @@
 import React, { createContext, useState, useEffect } from "react";
+import type { LoginCredentials, RegisterCredentials, User } from "@gastonapp/shared/api/auth";
 import axiosClient from "../providers/apiClientProvider/axiosClient";
 import { logger } from "@/utils/logger";
 
-export interface User {
-    id: number;
-    name: string;
-    email: string;
-    family_id?: number;
-    family_role?: "master" | "member";
-    created_at: string;
-    updated_at: string;
-}
-
-export interface LoginCredentials {
-    email: string;
-    password: string;
-}
-
-export interface RegisterCredentials {
-    name: string;
-    email: string;
-    password: string;
-    password_confirmation: string;
-    /** Jeton du lien reçu pour rejoindre un foyer existant. */
-    join_token?: string;
-}
+export type { LoginCredentials, RegisterCredentials, User };
 
 interface AuthContextType {
     user: User | null;
