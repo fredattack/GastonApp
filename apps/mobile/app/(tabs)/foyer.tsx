@@ -8,6 +8,7 @@ import { householdService, subscriptionService } from "@/api/client";
 import { errorText } from "@/api/errorText";
 import { DeleteAccount } from "@/auth/DeleteAccount";
 import { useAuth } from "@/auth/AuthContext";
+import { Invite } from "@/household/Invite";
 import { Icon, type IconName } from "@/ui/Icon";
 import { colors, fonts } from "@/ui/theme";
 import { Body, Brand, Button, Card, Notice, Screen, Title } from "@/ui/kit";
@@ -52,7 +53,7 @@ const HouseholdScreen = () => {
         : PLACES;
 
     return (
-        <Screen testID="household-screen">
+        <Screen aboveTabs testID="household-screen">
             <Brand />
             <Card>
                 <Title>Bonjour {user?.name}</Title>
@@ -83,6 +84,7 @@ const HouseholdScreen = () => {
                         {member.role === "master" ? ", responsable" : ""}
                     </Body>
                 ))}
+                <Invite />
                 <Button kind="outline" label="Rejoindre un autre foyer" onPress={() => router.push("/rejoindre")} />
             </Card>
             <Card>

@@ -7,6 +7,7 @@ import {
     ShareNetwork,
     UserCircle,
 } from "@phosphor-icons/react";
+import { INVITATION_TEXT } from "@gastonapp/shared/utils/household";
 import { formatLongDate } from "@gastonapp/shared/utils/sheet";
 import SubscriptionCard from "./SubscriptionCard";
 import {
@@ -65,7 +66,7 @@ const HouseholdPage: React.FC = () => {
             if (!link) return;
             await navigator.share({
                 title: "Gaston",
-                text: "Rejoins notre foyer sur Gaston pour suivre nos animaux : repas, soins et rendez-vous.",
+                text: INVITATION_TEXT,
                 url: joinUrl(link.token),
             });
         });

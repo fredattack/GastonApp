@@ -24,19 +24,21 @@ const atClock = (day: Date, clock: string): Date => {
     return at;
 };
 
+const sentence = (text: string): string => (text.endsWith("…") ? text : `${text}.`);
+
 const mealReminder = (sheet: Sheet, slot: MealSlot, at: Date): PhoneReminder | null => {
     const meals = uncheckedLines(sheet.lines, slot).map((line) => line.label);
     const care = (sheet.care?.[slot] ?? []).filter((item) => !item.done).map((item) => `${item.pet_name} (${item.medication})`);
     if (meals.length === 0 && care.length === 0) return null;
     const body = [
-        meals.length > 0 ? `Pas encore coché : ${namesPreview(meals)}` : null,
-        care.length > 0 ? `Soins à donner : ${namesPreview(care)}` : null,
+        meals.length > 0 ? sentence(`Pas encore coché : ${namesPreview(meals)}`) : null,
+        care.length > 0 ? sentence(`Soins à donner : ${namesPreview(care)}`) : null,
     ].filter(Boolean);
     return {
         id: `repas:${sheet.date}:${slot}`,
         at,
         title: `${meals.length > 0 ? "Repas" : "Soins"} ${OF_SLOT[slot]}`,
-        body: body.join(". "),
+        body: body.join(" "),
         url: meals.length > 0 ? "/repas" : "/sante",
     };
 };

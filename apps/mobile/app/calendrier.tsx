@@ -18,7 +18,7 @@ import { Icon } from "@/ui/Icon";
 import { Button, Notice } from "@/ui/kit";
 import { Page } from "@/ui/Page";
 import { colors } from "@/ui/theme";
-import { useGoHome } from "@/ui/useGoHome";
+import { useGoBack } from "@/ui/useGoHome";
 
 const isDay = (value: unknown): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
 
@@ -29,7 +29,7 @@ const clockText = (entry: CalendarEntry, day: string): string => {
 
 /** Rendez-vous, vaccins, toilettage, rappels : ce qui est prévu, jour par jour. */
 const CalendarScreen = () => {
-    const goBack = useGoHome();
+    const goBack = useGoBack();
     const { jour } = useLocalSearchParams<{ jour?: string }>();
     const today = houseToday();
     const [day, setDay] = useState(() => (isDay(jour) ? jour : today));

@@ -8,7 +8,7 @@ import { http } from "@/api/client";
 import { storage } from "@/auth/storage";
 import { localStore } from "@/device/localStore";
 import { sheetStore } from "@/sheet/store";
-import { makeSheet, user } from "../test/fixtures";
+import { line, makeSheet, user } from "../test/fixtures";
 import { loadApp } from "../test/loadApp";
 
 loadApp();
@@ -76,7 +76,7 @@ describe("ce que le téléphone programme lui-même", () => {
     it("les repas à venir pas cochés, aujourd'hui et demain", () => {
         const plan = planPhoneReminders(makeSheet({ meal_times: { ...times, morning: "10:00" } }), all, at("09:00"));
         expect(plan).toHaveLength(4);
-        expect(plan[0]).toMatchObject({ title: "Repas du matin", body: "Pas encore coché : Rex, Mina", url: "/repas" });
+        expect(plan[0]).toMatchObject({ title: "Repas du matin", body: "Pas encore coché : Rex, Mina.", url: "/repas" });
         expect(plan[0].at).toEqual(at("10:00"));
         expect(plan[2].at.getDate()).not.toBe(plan[0].at.getDate());
     });
@@ -96,7 +96,7 @@ describe("ce que le téléphone programme lui-même", () => {
         const sheet = makeSheet({ lines: [], care: { morning: [], noon: [], evening: [care] }, leftover_reminders: [reminder, { ...reminder, id: 8, is_done: true }] });
         expect(days(sheet, at("09:00"))).toEqual([
             ["rappel:7", "Donner le reste"],
-            ["repas:jour:evening", "Soins à donner : Rex (Sirop)"],
+            ["repas:jour:evening", "Soins à donner : Rex (Sirop)."],
         ]);
         expect(planPhoneReminders(sheet, { meals: true, reminders: false }, at("09:00"))[0].url).toBe("/sante");
         expect(days(sheet, at("09:00"), { meals: false, reminders: false })).toEqual([]);
@@ -124,6 +124,24 @@ describe("dans Expo Go, sans envoi par le serveur", () => {
         expect(put).not.toHaveBeenCalled();
     });
 
+    it("un refus du téléphone n'est pas une panne de réseau", async () => {
+        localStore().setItem(KEY, ALL_ON);
+        jest.mocked(Notifications.getPermissionsAsync).mockResolvedValue(permission(true));
+        schedule.mockRejectedValue(new Error("refus"));
+        await open("/notifications", "notifications-screen");
+        expect(await screen.findByText(/Le téléphone a refusé de préparer les rappels/)).toBeTruthy();
+        await press("button", "Recevoir un essai");
+        expect(await screen.findByText(/Le téléphone a refusé l'essai/)).toBeTruthy();
+        expect(screen.queryByText(/Pas de réseau/)).toBeNull();
+        schedule.mockResolvedValue("id");
+    });
+
+    it("trop de noms : une seule ponctuation à la fin", () => {
+        const sheet = makeSheet({ lines: ["Rex", "Mina", "Pablo", "Zorro"].map((name, index) => line(index + 1, name, "Croquettes", 100)) });
+        const [first] = planPhoneReminders(sheet, { meals: true, reminders: true }, new Date(`${sheet.date}T06:00:00`));
+        expect(first.body).toBe("Pas encore coché : Rex, Mina, Pablo…");
+    });
+
     it("« non merci » ne redemande plus", async () => {
         const app = await open("/", "today-screen");
         await press("button", "Non merci");
@@ -140,12 +158,12 @@ describe("dans Expo Go, sans envoi par le serveur", () => {
         server.sheet = makeSheet({ meal_times: { morning: "23:57", noon: "23:58", evening: "23:59" } });
         await open("/repas", "meals-screen");
         await waitFor(() => expect(schedule).toHaveBeenCalledTimes(4));
-        expect(schedule.mock.calls[0][0].content.body).toBe("Pas encore coché : Rex, Mina");
+        expect(schedule.mock.calls[0][0].content.body).toBe("Pas encore coché : Rex, Mina.");
 
         server.online = false;
         schedule.mockClear();
         await press("checkbox", /Rex, matin : pas encore donné/);
-        await waitFor(() => expect(schedule.mock.calls[0]?.[0].content.body).toBe("Pas encore coché : Mina"));
+        await waitFor(() => expect(schedule.mock.calls[0]?.[0].content.body).toBe("Pas encore coché : Mina."));
     });
 
     it("« tout est donné » retire le rappel tout de suite, et reste connu sans réseau", async () => {

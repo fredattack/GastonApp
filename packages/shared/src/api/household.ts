@@ -1,4 +1,5 @@
 import type { AxiosInstance } from "axios";
+import type { Leaving } from "../utils/household";
 
 export interface HouseholdMember {
     id: number;
@@ -23,6 +24,8 @@ export interface JoinPreview {
     family_name: string | null;
     invited_by: string | null;
     expires_at: string;
+    /** La personne connectée vit déjà dans ce foyer. */
+    already_in?: boolean;
 }
 
 /** Le foyer : ses membres et le lien à envoyer pour le rejoindre. */
@@ -41,6 +44,11 @@ export const createHouseholdService = (http: AxiosInstance) => ({
     },
     async preview(token: string): Promise<JoinPreview> {
         return (await http.get<JoinPreview>(`/join/${token}`)).data;
+    },
+    /** Le foyer et les animaux de la personne connectée, à lui rappeler avant qu'elle en change. */
+    async leaving(): Promise<Leaving> {
+        const [household, pets] = await Promise.all([http.get<Household>("/family"), http.get<{ data: { name: string }[] }>("/pets")]);
+        return { household: household.data, petNames: pets.data.data.map((pet) => pet.name) };
     },
     async join(token: string): Promise<void> {
         await http.post("/family/join", { token });

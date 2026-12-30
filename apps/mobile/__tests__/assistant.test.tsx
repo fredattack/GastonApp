@@ -216,6 +216,27 @@ describe("parler à l'assistant", () => {
         expect(mic.start).not.toHaveBeenCalled();
     });
 
+    it("complète la phrase déjà écrite au lieu de l'effacer", async () => {
+        await open("/assistant", "assistant-screen");
+        await fireEvent.changeText(screen.getByLabelText("Votre phrase"), "ce matin");
+        await press("button", "Parler");
+        await waitFor(() => expect(mic.start).toHaveBeenCalled());
+        await hear("Rex a tout mangé", true);
+        expect(screen.getByLabelText("Votre phrase").props.value).toBe("ce matin Rex a tout mangé");
+        await press("button", "Arrêter et envoyer");
+        await emit("end");
+        await waitFor(() => expect(asked().map((body) => body.prompt)).toEqual(["ce matin Rex a tout mangé"]));
+    });
+
+    it("garde la phrase écrite si le micro est refusé", async () => {
+        mic.requestPermissionsAsync.mockResolvedValueOnce({ granted: false } as never);
+        await open("/assistant", "assistant-screen");
+        await fireEvent.changeText(screen.getByLabelText("Votre phrase"), "ce matin");
+        await press("button", "Parler");
+        expect(await screen.findByText(/Le micro est refusé/)).toBeTruthy();
+        expect(screen.getByLabelText("Votre phrase").props.value).toBe("ce matin");
+    });
+
     it("dit qu'il n'a rien entendu, et peut recommencer", async () => {
         await open("/assistant", "assistant-screen");
         await press("button", "Parler");

@@ -4,7 +4,7 @@ import { foodTone, formatDay, formatShortDate, formatTime, SLOT_LABELS } from "@
 import { FOR_SLOT, namesPreview, nextSlotText, OF_SLOT, pendingCareText, takeOutText, todayView } from "@gastonapp/shared/utils/today";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { TalkButton } from "@/assistant/TalkButton";
 import { usePush } from "@/push/PushProvider";
 import { useSheet } from "@/sheet/SheetProvider";
@@ -16,14 +16,14 @@ import { Body, Button, Card, Title } from "@/ui/kit";
 import { Offline, Page } from "@/ui/Page";
 import { colors, fonts, tones } from "@/ui/theme";
 
-const Counter = ({ value, label, done, onPress }: { value: string; label: string; done?: boolean; onPress?: () => void }) => (
+const Counter = ({ value, label, done, onPress, stacked }: { value: string; label: string; done?: boolean; onPress?: () => void; stacked: boolean }) => (
     <Pressable
         accessibilityRole={onPress ? "button" : undefined}
         accessible
         accessibilityLabel={`${value.replace("/", " sur ")} ${label}`}
         disabled={!onPress}
         onPress={onPress}
-        style={({ pressed }) => [styles.counter, done && styles.counterDone, pressed && styles.pressed]}
+        style={({ pressed }) => [styles.counter, !stacked && styles.column, done && styles.counterDone, pressed && styles.pressed]}
     >
         <Text style={styles.counterValue}>{value}</Text>
         <Text style={styles.counterLabel}>{label}</Text>
@@ -42,6 +42,8 @@ const TodayScreen = () => {
     const toHealth = () => router.navigate("/sante");
     const toDay = (date: string) => router.push({ pathname: "/calendrier", params: { jour: date.slice(0, 10) } });
     const [calculating, setCalculating] = useState(false);
+    // En très grands caractères, trois colonnes couperaient les mots.
+    const stacked = useWindowDimensions().fontScale > 1.3;
 
     const body = () => {
         if (status === "error") {
@@ -67,18 +69,19 @@ const TodayScreen = () => {
         return (
             <>
                 {view.hasMeals && (
-                    <View style={styles.counters}>
-                        <Counter value={`${meals.done}/${meals.total}`} label={`repas ${OF_SLOT[slot]}`} done={meals.total > 0 && meals.done === meals.total} onPress={toMeals} />
+                    <View style={[styles.counters, stacked && styles.stacked]}>
+                        <Counter stacked={stacked} value={`${meals.done}/${meals.total}`} label={`repas ${OF_SLOT[slot]}`} done={meals.total > 0 && meals.done === meals.total} onPress={toMeals} />
                         <Counter
+                            stacked={stacked}
                             value={care.total > 0 ? `${care.done}/${care.total}` : "0"}
-                            label={`${care.total > 0 ? "soins" : "soin"} ${OF_SLOT[slot]}`}
+                            label={`${care.total > 1 ? "soins" : "soin"} ${OF_SLOT[slot]}`}
                             done={care.total > 0 && care.done === care.total}
                             onPress={toHealth}
                         />
                         {next && nextMeals ? (
-                            <Counter value={`${nextMeals.done}/${nextMeals.total}`} label={`repas ${OF_SLOT[next.slot]}`} onPress={toMeals} />
+                            <Counter stacked={stacked} value={`${nextMeals.done}/${nextMeals.total}`} label={`repas ${OF_SLOT[next.slot]}`} onPress={toMeals} />
                         ) : (
-                            <Counter value="✓" label="dernier repas du jour" />
+                            <Counter stacked={stacked} value="✓" label="dernier repas du jour" />
                         )}
                     </View>
                 )}
@@ -205,7 +208,9 @@ const styles = StyleSheet.create({
     loading: { marginTop: 48 },
     pressed: { opacity: 0.6 },
     counters: { flexDirection: "row", gap: 8 },
-    counter: { flex: 1, minHeight: 92, alignItems: "center", justifyContent: "center", borderRadius: 18, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, padding: 8 },
+    stacked: { flexDirection: "column" },
+    column: { flex: 1 },
+    counter: { minHeight: 92, alignItems: "center", justifyContent: "center", borderRadius: 18, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, padding: 8 },
     counterDone: { borderColor: colors.sauge, backgroundColor: colors.saugeSoft },
     counterValue: { fontFamily: fonts.bold, fontSize: 26, lineHeight: 32, color: colors.ink, fontVariant: ["tabular-nums"] },
     counterLabel: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 20, color: colors.ink, textAlign: "center" },

@@ -21,6 +21,9 @@ interface PageProps {
     testID?: string;
 }
 
+/** Au-delà, « Aujourd'hui » ne tient plus sur une ligne d'iPhone et se coupe au milieu du mot. */
+const TITLE_GROWTH = 1.5;
+
 /** Une page de l'application : titre, contenu qui défile, tirer pour relire. */
 export const Page = ({ title, subtitle, action, onBack, onRefresh, footer, chat, children, testID }: PageProps) => {
     const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -37,7 +40,7 @@ export const Page = ({ title, subtitle, action, onBack, onRefresh, footer, chat,
                 <View style={styles.header}>
                     {onBack && <IconButton icon="CaretLeft" label="Retour" onPress={onBack} />}
                     <View style={styles.fill}>
-                        <Text accessibilityRole="header" style={styles.title}>
+                        <Text accessibilityRole="header" maxFontSizeMultiplier={TITLE_GROWTH} style={styles.title}>
                             {title}
                         </Text>
                         {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}

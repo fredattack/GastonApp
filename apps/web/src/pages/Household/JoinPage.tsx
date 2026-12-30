@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { leavingWarning } from "@gastonapp/shared/utils/household";
 import { useAuthContext } from "../../contexts/AuthContext";
 import { householdService, JoinPreview } from "../../services/HouseholdService";
 import { apiErrorMessage, isNetworkError } from "../../services/SheetService";
@@ -24,6 +25,9 @@ const JoinPage: React.FC = () => {
     const [form, setForm] = useState({ name: "", email: "", password: "" });
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
+    /** Ce que la personne perdrait en changeant de foyer ; undefined tant qu'on ne le sait pas. */
+    const [warning, setWarning] = useState<string | null | undefined>(undefined);
+    const userId = user?.id;
 
     useEffect(() => {
         let alive = true;
@@ -39,6 +43,18 @@ const JoinPage: React.FC = () => {
             alive = false;
         };
     }, [token]);
+
+    useEffect(() => {
+        if (userId === undefined) return undefined;
+        let alive = true;
+        householdService
+            .leaving()
+            .catch(() => null)
+            .then((leaving) => alive && setWarning(leavingWarning(leaving)));
+        return () => {
+            alive = false;
+        };
+    }, [userId]);
 
     const enter = () => {
         clearSheetStore();
@@ -126,9 +142,36 @@ const JoinPage: React.FC = () => {
                                 <p className="mb-3 text-lg">
                                     Vous êtes connecté en tant que <strong>{user.name}</strong>.
                                 </p>
-                                <button type="button" className={primary} disabled={busy} onClick={joinWithAccount} data-testid="join-confirm">
-                                    Rejoindre ce foyer
-                                </button>
+                                {preview?.already_in ? (
+                                    <>
+                                        <p className="mb-3 text-lg font-semibold" data-testid="join-already-in">
+                                            Vous faites déjà partie de ce foyer.
+                                        </p>
+                                        <Link to="/" className={`${primary} flex items-center justify-center`}>
+                                            Ouvrir Gaston
+                                        </Link>
+                                    </>
+                                ) : (
+                                    <>
+                                        {warning && (
+                                            <p role="alert" data-testid="join-warning" className="mb-3 rounded-xl border-2 border-feuille-danger bg-feuille-danger-soft p-3 text-lg font-semibold text-feuille-danger">
+                                                {warning}
+                                            </p>
+                                        )}
+                                        <Link to="/" data-testid="join-refuse" className={`mb-2 flex items-center justify-center ${warning ? primary : "min-h-[48px] text-lg font-semibold text-feuille-sauge underline"}`}>
+                                            {warning ? "Garder mon foyer" : "Non merci"}
+                                        </Link>
+                                        <button
+                                            type="button"
+                                            className={warning ? "min-h-[56px] w-full rounded-full border-2 border-feuille-danger px-5 text-lg font-bold text-feuille-danger focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-danger focus-visible:ring-offset-2 disabled:opacity-60" : primary}
+                                            disabled={busy || warning === undefined}
+                                            onClick={joinWithAccount}
+                                            data-testid="join-confirm"
+                                        >
+                                            {warning ? "Quitter mon foyer et rejoindre celui-ci" : "Rejoindre ce foyer"}
+                                        </button>
+                                    </>
+                                )}
                             </div>
                         ) : (
                             <form onSubmit={joinWithoutAccount} className="mt-4 space-y-3" noValidate>

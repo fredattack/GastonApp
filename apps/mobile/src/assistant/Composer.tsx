@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Linking, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SmallButton } from "@/ui/form";
 import { Icon } from "@/ui/Icon";
@@ -19,14 +19,17 @@ interface ComposerProps {
 /** Parler ou écrire. */
 export const Composer = ({ text, onText, onSend, thinking, names }: ComposerProps) => {
     const [dictated, setDictated] = useState(false);
+    /** Ce qui était écrit à la main avant de parler : la dictée le complète. */
+    const written = useRef("");
+    const complete = (heard: string) => [written.current, heard].filter(Boolean).join(" ");
     const { supported, listening, problem, start, stop } = useDictation({
         onText: (heard) => {
             setDictated(true);
-            onText(heard);
+            onText(complete(heard));
         },
         onDone: (heard) => {
             setDictated(false);
-            onSend(heard);
+            onSend(complete(heard));
         },
     });
     const empty = text.trim() === "";
@@ -64,8 +67,7 @@ export const Composer = ({ text, onText, onSend, thinking, names }: ComposerProp
                         disabled={thinking}
                         onPress={() => {
                             if (listening) return stop();
-                            onText("");
-                            setDictated(false);
+                            written.current = dictated ? "" : text.trim();
                             start(names);
                         }}
                         style={({ pressed }) => [styles.round, listening && styles.stop, (pressed || thinking) && styles.dimmed]}
@@ -76,7 +78,10 @@ export const Composer = ({ text, onText, onSend, thinking, names }: ComposerProp
                 <TextInput
                     accessibilityLabel="Votre phrase"
                     value={text}
-                    onChangeText={onText}
+                    onChangeText={(next) => {
+                        setDictated(false);
+                        onText(next);
+                    }}
                     editable={!listening}
                     multiline
                     maxLength={MAX_LENGTH}

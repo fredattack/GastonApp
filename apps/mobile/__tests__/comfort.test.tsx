@@ -1,3 +1,4 @@
+import { historyLabel } from "@gastonapp/shared/utils/comfort";
 import type { StockEstimate } from "@gastonapp/shared/api/comfort";
 import type { Sheet } from "@gastonapp/shared/types/sheet";
 import type { OpeningRow } from "@gastonapp/shared/utils/boxes";
@@ -60,6 +61,25 @@ it("l'onglet Plus mène à chaque écran", async () => {
     }
     await press("button", "Historique");
     expect(await screen.findByTestId("history-screen")).toBeTruthy();
+});
+
+it.each([
+    ["Calendrier", "calendar-screen"],
+    ["Réserves", "stock-screen"],
+    ["Historique", "history-screen"],
+    ["Affichage de la feuille", "display-screen"],
+])("« Retour » depuis %s ramène à Plus, d'où l'on vient", async (name, id) => {
+    await open("/foyer", "household-screen");
+    await press("button", name);
+    await screen.findByTestId(id);
+    await press("button", "Retour");
+    expect(await screen.findByTestId("household-screen")).toBeTruthy();
+    expect(screen.queryByTestId("today-screen")).toBeNull();
+});
+
+it("un jour sans menu ne se dit pas « rien de coché »", () => {
+    expect(historyLabel({ date: "2026-01-02", expected: 0, done: 0, status: "none", by: [] })).toBe("Aucun menu ce jour-là");
+    expect(historyLabel({ date: "2026-01-02", expected: 2, done: 0, status: "none", by: [] })).toBe("Rien de coché");
 });
 
 describe("les réserves", () => {

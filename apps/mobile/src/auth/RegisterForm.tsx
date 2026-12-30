@@ -6,7 +6,7 @@ import { useAuth } from "./AuthContext";
 interface Props {
     submitLabel: string;
     joinToken?: string;
-    onDone: () => void;
+    onDone?: () => void;
 }
 
 /** Trois champs, pour créer un foyer ou en rejoindre un. */
@@ -39,7 +39,7 @@ export const RegisterForm = ({ submitLabel, joinToken, onDone }: Props) => {
                 password_confirmation: password,
                 ...(joinToken ? { join_token: joinToken } : {}),
             });
-            onDone();
+            onDone?.();
         } catch (err) {
             setError(errorText(err, "L'inscription n'a pas abouti. Vérifiez les champs."));
             setBusy(false);

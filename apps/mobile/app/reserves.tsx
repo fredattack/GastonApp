@@ -11,7 +11,7 @@ import { Problem } from "@/ui/form";
 import { Body, Button, Card, Field, Title } from "@/ui/kit";
 import { Loaded } from "@/ui/Loaded";
 import { Page } from "@/ui/Page";
-import { useGoHome } from "@/ui/useGoHome";
+import { useGoBack } from "@/ui/useGoHome";
 
 const readStock = () => comfortService.stock();
 
@@ -57,7 +57,7 @@ const Food = ({ item, onSaved }: { item: StockEstimate; onSaved: (stock: StockEs
 
 /** Combien de jours tiennent les réserves, d'après les menus. */
 const StockScreen = () => {
-    const goBack = useGoHome();
+    const goBack = useGoBack();
     const { data: stock, error, reload, replace } = useLoaded(readStock, "L'état des réserves n'a pas pu être chargé. Réessayez.");
     const [calculating, setCalculating] = useState(false);
 

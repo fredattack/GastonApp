@@ -164,8 +164,8 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/icon.png",
-          "imageWidth": 160,
+          "image": "./assets/icon-android.png",
+          "imageWidth": 220,
           "backgroundColor": "#F4F1E8"
         }
       ]

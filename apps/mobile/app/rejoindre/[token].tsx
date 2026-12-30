@@ -1,5 +1,6 @@
-import type { JoinPreview } from "@gastonapp/shared/api/household";
 import { isNetworkError } from "@gastonapp/shared/api/errors";
+import type { JoinPreview } from "@gastonapp/shared/api/household";
+import { leavingWarning } from "@gastonapp/shared/utils/household";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { householdService } from "@/api/client";
@@ -21,6 +22,9 @@ const JoinScreen = () => {
     const [preview, setPreview] = useState<JoinPreview | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
+    /** Ce que la personne perdrait en changeant de foyer ; undefined tant qu'on ne le sait pas. */
+    const [warning, setWarning] = useState<string | null | undefined>(undefined);
+    const userId = user?.id;
 
     useEffect(() => {
         let alive = true;
@@ -36,6 +40,18 @@ const JoinScreen = () => {
             alive = false;
         };
     }, [token]);
+
+    useEffect(() => {
+        if (userId === undefined) return undefined;
+        let alive = true;
+        householdService
+            .leaving()
+            .catch(() => null)
+            .then((leaving) => alive && setWarning(leavingWarning(leaving)));
+        return () => {
+            alive = false;
+        };
+    }, [userId]);
 
     const join = async () => {
         setBusy(true);
@@ -76,15 +92,30 @@ const JoinScreen = () => {
                         <Title>{preview?.invited_by ? `${preview.invited_by} vous invite à rejoindre « ${family} »` : `Rejoindre « ${family} »`}</Title>
                         <Body muted>Vous verrez les repas, les soins et le calendrier des animaux, et pourrez dire quand c&apos;est fait.</Body>
                         {error && <Notice tone="danger">{error}</Notice>}
-                        {user ? (
+                        {user && preview?.already_in && (
+                            <>
+                                <Notice>Vous faites déjà partie de ce foyer.</Notice>
+                                <Button label="Ouvrir Gaston" onPress={enter} />
+                            </>
+                        )}
+                        {user && !preview?.already_in && (
                             <>
                                 <Body>Vous êtes connecté en tant que {user.name}.</Body>
-                                <Button label="Rejoindre ce foyer" onPress={join} disabled={busy} />
+                                {warning && <Notice tone="danger">{warning}</Notice>}
+                                {warning && <Button label="Garder mon foyer" onPress={enter} disabled={busy} />}
+                                <Button
+                                    kind={warning ? "dangerOutline" : "primary"}
+                                    label={warning ? "Quitter mon foyer et rejoindre celui-ci" : "Rejoindre ce foyer"}
+                                    onPress={join}
+                                    disabled={busy || warning === undefined}
+                                />
+                                {!warning && <Button kind="link" label="Non merci" onPress={enter} disabled={busy} />}
                             </>
-                        ) : (
+                        )}
+                        {!user && (
                             <>
                                 <RegisterForm submitLabel="Rejoindre le foyer" joinToken={token} onDone={enter} />
-                                <Button kind="link" label="J'ai déjà un compte" onPress={() => router.push({ pathname: "/connexion", params: { rejoindre: token } })} />
+                                <Button kind="link" label="J'ai déjà un compte" onPress={() => router.push("/connexion")} />
                             </>
                         )}
                     </>

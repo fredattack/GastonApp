@@ -56,6 +56,8 @@ interface PushValue extends Saved {
     alone: boolean;
     /** Le serveur ne connaît pas encore ce téléphone, ou pas ses derniers choix. */
     unsent: boolean;
+    /** Les derniers rappels n'ont pas pu être programmés sur ce téléphone. */
+    refused: boolean;
     turnOn: () => Promise<Permission>;
     turnOff: () => Promise<void>;
     choose: (choices: Partial<PushChoices>) => void;
@@ -81,6 +83,7 @@ export const PushProvider = ({ children }: { children: ReactNode }) => {
     const [saved, setSaved] = useState<Saved>(readSaved);
     const [permission, setPermission] = useState<Permission | null>(null);
     const [unsent, setUnsent] = useState(false);
+    const [refused, setRefused] = useState(false);
     /** Relectures du calendrier gardé ici, et modifications faites dans l'application. */
     const [calendarVersion, setCalendarVersion] = useState(0);
     const [calendarEdits, setCalendarEdits] = useState(0);
@@ -103,8 +106,11 @@ export const PushProvider = ({ children }: { children: ReactNode }) => {
         lastPlan.current = signature;
         work.current = work.current
             .then(() => (reminders.length > 0 ? scheduleReminders(reminders) : cancelReminders()))
+            .then(() => setRefused(false))
+            // La signature oubliée, la prochaine lecture de la feuille réessaie.
             .catch(() => {
                 lastPlan.current = null;
+                setRefused(true);
             });
     }, []);
 
@@ -197,6 +203,7 @@ export const PushProvider = ({ children }: { children: ReactNode }) => {
             permission,
             alone,
             unsent,
+            refused,
             turnOn: async () => {
                 const answer = await askPermission();
                 setPermission(answer);
@@ -211,7 +218,7 @@ export const PushProvider = ({ children }: { children: ReactNode }) => {
             decline: () => keep({ ...saved, on: false }),
             calendarChanged,
         }),
-        [saved, permission, alone, unsent, keep, calendarChanged],
+        [saved, permission, alone, unsent, refused, keep, calendarChanged],
     );
 
     return <PushContext.Provider value={value}>{children}</PushContext.Provider>;

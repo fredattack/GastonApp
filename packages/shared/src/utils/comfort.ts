@@ -22,7 +22,9 @@ export const stockLeft = (item: StockEstimate): { days: string; details: string 
 
 export const stockUnknown = (item: StockEstimate): string => (item.measured === null ? "Réserve pas encore notée." : "Aucun menu en service pour cet aliment.");
 
-export const HISTORY_LABELS: Record<HistoryDay["status"], string> = { all: "Tout a été donné", partial: "Donné en partie", none: "Rien de coché" };
+const HISTORY_LABELS: Record<HistoryDay["status"], string> = { all: "Tout a été donné", partial: "Donné en partie", none: "Rien de coché" };
+
+export const historyLabel = (day: HistoryDay): string => (day.expected === 0 && day.done === 0 ? "Aucun menu ce jour-là" : HISTORY_LABELS[day.status]);
 
 export const historyTitle = (date: string): string => {
     const title = formatDay(date);

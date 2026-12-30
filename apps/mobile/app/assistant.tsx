@@ -1,5 +1,5 @@
 import { AI_COMPANY, EXAMPLES, petExamples } from "@gastonapp/shared/utils/assistant";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { AskConsent } from "@/assistant/AskConsent";
@@ -15,12 +15,10 @@ import { IconButton } from "@/ui/form";
 import { Body, Button, Title } from "@/ui/kit";
 import { Page } from "@/ui/Page";
 import { colors, fonts } from "@/ui/theme";
-import { useGoHome } from "@/ui/useGoHome";
+import { useGoBack } from "@/ui/useGoHome";
 
 /** Dire ou écrire ce qui a été donné, ce qui change, ou poser une question. */
 const AssistantScreen = () => {
-    const router = useRouter();
-    const goHome = useGoHome();
     const { animal } = useLocalSearchParams<{ animal?: string }>();
     const { state, engine } = useSheet();
     const push = usePush();
@@ -32,7 +30,7 @@ const AssistantScreen = () => {
     };
     const { turns, thinking, conversationId, send, confirm, refuse, open } = useAssistant(reread);
     const consent = useAssistantConsent();
-    const back = () => (router.canGoBack() ? router.back() : goHome());
+    const back = useGoBack();
     const names = useMemo(() => [...new Set([...(state.sheet?.pets ?? []).map((pet) => pet.name), ...(state.sheet?.lines ?? []).map((line) => line.food_type)])], [state.sheet]);
 
     const submit = async (phrase: string) => {

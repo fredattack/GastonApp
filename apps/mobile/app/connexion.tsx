@@ -1,15 +1,12 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { useState } from "react";
 import { errorText } from "@/api/errorText";
 import { useAuth } from "@/auth/AuthContext";
 import { Brand, Button, Card, Field, Notice, Screen, Title } from "@/ui/kit";
-import { useGoHome } from "@/ui/useGoHome";
 
 const LoginScreen = () => {
     const router = useRouter();
-    const goHome = useGoHome();
     const { login } = useAuth();
-    const { rejoindre } = useLocalSearchParams<{ rejoindre?: string }>();
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [error, setError] = useState<string | null>(null);
@@ -19,9 +16,9 @@ const LoginScreen = () => {
         setError(null);
         setBusy(true);
         try {
+            // Une fois connecté, `Stack.Protected` ferme cet écran : l'invitation restée dessous, sinon l'accueil, prend sa place.
+            // Naviguer en plus ouvrirait l'accueil deux fois, et iOS garderait à l'écran celui qui vient d'être fermé.
             await login({ email: email.trim(), password });
-            if (rejoindre) router.replace({ pathname: "/rejoindre/[token]", params: { token: rejoindre } });
-            else goHome();
         } catch (err) {
             setError(errorText(err, "La connexion n'a pas abouti."));
             setBusy(false);

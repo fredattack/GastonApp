@@ -1,5 +1,5 @@
 import type { HistoryDay } from "@gastonapp/shared/api/comfort";
-import { HISTORY_LABELS, historyDetails, historyTitle } from "@gastonapp/shared/utils/comfort";
+import { historyDetails, historyLabel, historyTitle } from "@gastonapp/shared/utils/comfort";
 import { StyleSheet, Text, View } from "react-native";
 import { comfortService } from "@/api/client";
 import { useLoaded } from "@/api/useLoaded";
@@ -9,7 +9,7 @@ import { Body } from "@/ui/kit";
 import { Loaded } from "@/ui/Loaded";
 import { Page } from "@/ui/Page";
 import { colors, fonts } from "@/ui/theme";
-import { useGoHome } from "@/ui/useGoHome";
+import { useGoBack } from "@/ui/useGoHome";
 
 const MARKS = {
     all: { icon: "CheckCircle", color: colors.sauge },
@@ -29,7 +29,7 @@ const Day = ({ day }: { day: HistoryDay }) => {
                 <View style={styles.fill}>
                     <Text style={styles.title}>{title.charAt(0).toUpperCase() + title.slice(1)}</Text>
                     <Text style={styles.details}>
-                        <Text style={[styles.status, { color: mark.color }]}>{HISTORY_LABELS[day.status]}</Text>
+                        <Text style={[styles.status, { color: mark.color }]}>{historyLabel(day)}</Text>
                         {historyDetails(day)}
                     </Text>
                 </View>
@@ -40,7 +40,7 @@ const Day = ({ day }: { day: HistoryDay }) => {
 
 /** Les 30 derniers jours : nourri ou non, et par qui. */
 const HistoryScreen = () => {
-    const goBack = useGoHome();
+    const goBack = useGoBack();
     const { data: days, error, reload } = useLoaded(readHistory, "L'historique n'a pas pu être chargé. Réessayez.");
 
     return (

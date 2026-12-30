@@ -217,7 +217,7 @@ const TodayPage: React.FC = () => {
                                 testId="today-care-current"
                                 to="/sante"
                                 value={`${view.care.done}/${view.care.total}`}
-                                label={`soins ${OF_SLOT[slot]}`}
+                                label={`${view.care.total > 1 ? "soins" : "soin"} ${OF_SLOT[slot]}`}
                                 done={view.care.done === view.care.total}
                             />
                         ) : (

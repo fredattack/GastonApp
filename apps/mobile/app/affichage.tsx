@@ -9,7 +9,7 @@ import { Loaded } from "@/ui/Loaded";
 import { NoticeBar } from "@/ui/NoticeBar";
 import { Page } from "@/ui/Page";
 import { SwitchRow } from "@/ui/SwitchRow";
-import { useGoHome } from "@/ui/useGoHome";
+import { useGoBack } from "@/ui/useGoHome";
 
 type ChoiceKey = "group_by" | "sort" | "text_size";
 type SwitchKey = "merge_same_menu" | "show_totals" | "show_checks" | "show_suspended";
@@ -29,7 +29,7 @@ const SWITCHES: [SwitchKey, string][] = [
 
 /** Comment la feuille s'affiche, pour cette personne seulement. */
 const DisplayScreen = () => {
-    const goBack = useGoHome();
+    const goBack = useGoBack();
     const { state, engine } = useSheet();
     const { sheet } = state;
     const [ordering, setOrdering] = useState(false);

@@ -68,8 +68,8 @@ test.describe('Phase 3 : confort', () => {
     await page.getByTestId('plus-historique').click();
     await expect(page.getByTestId('history-days').locator('li')).toHaveCount(30);
     await expect(page.getByTestId(`history-${day(0)}`)).toHaveAttribute('data-status', 'partial');
-    await expect(page.getByTestId(`history-${day(0)}`)).toContainText('Donné en partie : 2 repas sur 22, par Camille');
-    await expect(page.getByTestId(`history-${day(1)}`)).toContainText('Tout a été donné : 22 repas sur 22, par Alex');
+    await expect(page.getByTestId(`history-${day(0)}`)).toContainText('Donné en partie : 1 repas sur 11, par Camille');
+    await expect(page.getByTestId(`history-${day(1)}`)).toContainText('Tout a été donné : 11 repas sur 11, par Alex');
     await expect(page.getByTestId(`history-${day(2)}`)).toContainText('Rien de coché');
     expect(await legibilityProblems(page)).toEqual([]);
 

@@ -57,7 +57,7 @@ export const CareBlock = ({ slot, items, readOnly = false, onChanged, onEdit }: 
         <View style={styles.block} testID={`care-${slot}`}>
             <View style={styles.title}>
                 <Icon name="FirstAidKit" size={24} color={colors.dur} />
-                <Text accessibilityRole="header" style={styles.titleText}>
+                <Text accessibilityRole="header" maxFontSizeMultiplier={1.8} style={styles.titleText}>
                     Soins du {moment}
                 </Text>
             </View>

@@ -21,7 +21,7 @@ const ThisPhone = () => {
     const [message, setMessage] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
 
-    const run = async (work: () => Promise<unknown>, done: string | null, fallback: string) => {
+    const run = async (work: () => Promise<unknown>, done: string | null, fallback: string, onPhone = false) => {
         setBusy(true);
         setError(null);
         setMessage(null);
@@ -29,7 +29,8 @@ const ThisPhone = () => {
             await work();
             setMessage(done);
         } catch (failure) {
-            setError(errorText(failure, fallback));
+            // Un refus du téléphone n'a pas de réponse du serveur non plus : ce n'est pas une panne de réseau.
+            setError(onPhone ? fallback : errorText(failure, fallback));
         } finally {
             setBusy(false);
         }
@@ -51,7 +52,7 @@ const ThisPhone = () => {
                 <Title>Sur ce téléphone</Title>
                 <Body>Gaston vous prévient quand un repas ou un soin n&apos;est pas encore coché, et à l&apos;heure des rappels.</Body>
                 <Problem>{error}</Problem>
-                <Button label="Activer les notifications" disabled={busy} onPress={() => run(push.turnOn, null, "Les notifications n'ont pas pu être activées. Réessayez.")} />
+                <Button label="Activer les notifications" disabled={busy} onPress={() => run(push.turnOn, null, "Les notifications n'ont pas pu être activées. Réessayez.", true)} />
             </Card>
         );
     }
@@ -68,9 +69,10 @@ const ThisPhone = () => {
                 </Body>
             )}
             {push.unsent && <Notice tone="danger">Pas encore enregistré : Gaston réessaiera à la prochaine ouverture.</Notice>}
+            {push.refused && <Notice tone="danger">Le téléphone a refusé de préparer les rappels. Vérifiez les notifications de Gaston dans ses réglages.</Notice>}
             {message && <Notice>{message}</Notice>}
             <Problem>{error}</Problem>
-            <Button kind="outline" label="Recevoir un essai" disabled={busy} onPress={() => run(showTrial, "Il arrive dans 5 secondes. Vous pouvez verrouiller le téléphone.", "L'essai n'a pas pu partir.")} />
+            <Button kind="outline" label="Recevoir un essai" disabled={busy} onPress={() => run(showTrial, "Il arrive dans 5 secondes. Vous pouvez verrouiller le téléphone.", "Le téléphone a refusé l'essai. Vérifiez les notifications de Gaston dans ses réglages, puis réessayez.", true)} />
             <Button kind="link" label="Ne plus en recevoir ici" disabled={busy} onPress={() => run(push.turnOff, null, "Le changement n'a pas pu être enregistré. Réessayez.")} />
         </Card>
     );

@@ -1,11 +1,23 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { renderRouter } from "expo-router/testing-library";
+import { Share } from "react-native";
 import { http } from "@/api/client";
 import { storage } from "@/auth/storage";
 import { loadApp } from "../test/loadApp";
 
 loadApp();
 
+const mockOpened = jest.fn();
+jest.mock("@/today/useDayExtras", () => {
+    const { useEffect } = jest.requireActual("react");
+    const actual = jest.requireActual("@/today/useDayExtras");
+    return {
+        useDayExtras: (...args: unknown[]) => {
+            useEffect(() => mockOpened(), []);
+            return actual.useDayExtras(...args);
+        },
+    };
+});
 jest.mock("@expo-google-fonts/nunito", () => ({ useFonts: () => [true, null] }));
 jest.mock("expo-sqlite/kv-store", () => ({ __esModule: true, default: { getItemSync: () => null, setItemSync: () => undefined, removeItemSync: () => true } }));
 jest.mock("expo-secure-store", () => {
@@ -57,6 +69,8 @@ describe("session", () => {
         expect(post).toHaveBeenCalledWith("/auth/login", { email: "jean@example.com", password: "secret-secret" });
         expect(await storage.get("auth_token")).toBe("jeton");
         expect(http.defaults.headers.common.Authorization).toBe("Bearer jeton");
+        // Le garde de session ouvre l'accueil ; l'ouvrir une seconde fois laissait iOS sur un écran fermé.
+        expect(mockOpened).toHaveBeenCalledTimes(1);
     });
 
     it("affiche le refus de l'API", async () => {
@@ -128,6 +142,28 @@ describe("compte", () => {
     });
 });
 
+describe("inviter", () => {
+    const link = { token, url: `https://gaston.pet/rejoindre/${token}`, expires_at: "2027-01-06T10:00:00+01:00" };
+
+    it("crée le lien, ouvre le partage, puis le coupe", async () => {
+        await storage.set("auth_token", "jeton");
+        answer({ "/auth/user": user, "/family": household, "/family/join-link": link });
+        const share = jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction", activityType: undefined });
+        remove.mockResolvedValue({ data: {} });
+        await open();
+        await openHousehold();
+
+        await fireEvent.press(await screen.findByRole("button", { name: "Inviter quelqu'un" }));
+
+        expect(await screen.findByTestId("invite-link")).toHaveTextContent(link.url);
+        expect(share).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringContaining(link.url) }));
+        await fireEvent.press(await screen.findByRole("button", { name: "Couper ce lien" }));
+        expect(await screen.findByText("Le lien est coupé. Il ne permet plus de rejoindre le foyer.")).toBeTruthy();
+        expect(remove).toHaveBeenCalledWith("/family/join-link");
+        expect(screen.queryByTestId("invite-link")).toBeNull();
+    });
+});
+
 describe("rejoindre un foyer", () => {
     beforeEach(() => {
         answer({ "/auth/user": user, "/family": household, [`/join/${token}`]: { family_name: "Chez nous", invited_by: "Marie", expires_at: "" } });
@@ -147,8 +183,50 @@ describe("rejoindre un foyer", () => {
         expect(await screen.findByTestId("today-screen")).toBeTruthy();
     });
 
+    it("avec un compte, se connecte puis retrouve l'invitation", async () => {
+        post.mockResolvedValue({ data: { data: { user, token: "jeton" } } });
+        await open(`/rejoindre/${token}`);
+
+        await fireEvent.press(await screen.findByRole("button", { name: "J'ai déjà un compte" }));
+        await fireEvent.changeText(await screen.findByLabelText("Adresse e-mail"), "jean@example.com");
+        await fireEvent.changeText(screen.getByLabelText("Mot de passe"), "secret-secret");
+        await fireEvent.press(screen.getByRole("button", { name: "Se connecter" }));
+
+        expect(await screen.findByText("Vous êtes connecté en tant que Jean.")).toBeTruthy();
+    });
+
+    it("prévient de ce qu'on laisse, et laisse refuser", async () => {
+        await storage.set("auth_token", "jeton");
+        answer({ "/auth/user": user, "/family": household, "/pets": { data: [{ name: "Rex" }, { name: "Mina" }] }, [`/join/${token}`]: { family_name: "Chez nous", invited_by: "Marie", expires_at: "" } });
+        await open(`/rejoindre/${token}`);
+
+        expect(await screen.findByText(/Vos animaux y restent \(Rex, Mina\)/)).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Quitter mon foyer et rejoindre celui-ci" })).toBeTruthy();
+        await fireEvent.press(screen.getByRole("button", { name: "Garder mon foyer" }));
+
+        expect(await screen.findByTestId("today-screen")).toBeTruthy();
+        expect(post).not.toHaveBeenCalledWith("/family/join", expect.anything());
+    });
+
+    it("prévient aussi quand le foyer actuel n'a pas pu être lu", async () => {
+        await storage.set("auth_token", "jeton");
+        await open(`/rejoindre/${token}`);
+
+        expect(await screen.findByText(/Vous quitterez votre foyer actuel/)).toBeTruthy();
+    });
+
+    it("déjà dans ce foyer, n'annonce aucun départ", async () => {
+        await storage.set("auth_token", "jeton");
+        answer({ "/auth/user": user, "/family": household, "/pets": { data: [{ name: "Rex" }] }, [`/join/${token}`]: { family_name: "Chez nous", invited_by: "Marie", expires_at: "", already_in: true } });
+        await open(`/rejoindre/${token}`);
+
+        await fireEvent.press(await screen.findByRole("button", { name: "Ouvrir Gaston" }));
+        expect(await screen.findByTestId("today-screen")).toBeTruthy();
+    });
+
     it("connecté, rejoint puis relit la personne", async () => {
         await storage.set("auth_token", "jeton");
+        answer({ "/auth/user": user, "/family": household, "/pets": { data: [] }, [`/join/${token}`]: { family_name: "Chez nous", invited_by: "Marie", expires_at: "" } });
         post.mockResolvedValue({ data: {} });
         await open(`/rejoindre/${token}`);
 

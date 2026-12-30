@@ -104,7 +104,7 @@ describe("la page Aujourd'hui", () => {
         await open("/", "today-screen");
 
         expect(await screen.findByLabelText("0 sur 2 repas du matin")).toBeTruthy();
-        expect(screen.getByLabelText("0 sur 1 soins du matin")).toBeTruthy();
+        expect(screen.getByLabelText("0 sur 1 soin du matin")).toBeTruthy();
         expect(screen.getByTestId("today-unchecked")).toHaveTextContent(/2 repas du matin pas encore cochés · Rex, Mina/);
     });
 

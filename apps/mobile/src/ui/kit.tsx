@@ -1,15 +1,20 @@
 import type { ReactNode } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, type TextInputProps, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, type TextInputProps, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { colors, fonts } from "./theme";
 
-export const Screen = ({ children, testID }: { children: ReactNode; testID?: string }) => (
-    <SafeAreaView style={styles.screen} testID={testID}>
-        <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-            <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-                <View style={styles.column}>{children}</View>
-            </ScrollView>
-        </KeyboardAvoidingView>
+interface ScreenProps {
+    children: ReactNode;
+    /** Au-dessus de la barre d'onglets, qui garde déjà la place du bas de l'écran. */
+    aboveTabs?: boolean;
+    testID?: string;
+}
+
+export const Screen = ({ children, aboveTabs, testID }: ScreenProps) => (
+    <SafeAreaView edges={aboveTabs ? ["top", "left", "right"] : ["top", "left", "right", "bottom"]} style={styles.screen} testID={testID}>
+        <ScrollView style={styles.fill} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+            <View style={styles.column}>{children}</View>
+        </ScrollView>
     </SafeAreaView>
 );
 
@@ -36,7 +41,7 @@ export const Notice = ({ children, tone = "info" }: { children: ReactNode; tone?
 export const Field = ({ label, ...input }: { label: string } & TextInputProps) => (
     <View style={styles.field}>
         <Text style={styles.label}>{label}</Text>
-        <TextInput accessibilityLabel={label} style={styles.input} {...input} />
+        <TextInput accessibilityLabel={label} style={styles.input} placeholderTextColor={colors.muted} {...input} />
     </View>
 );
 

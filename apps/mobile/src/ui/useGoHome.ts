@@ -9,3 +9,10 @@ export const useGoHome = (): (() => void) => {
         router.replace("/");
     }, [router]);
 };
+
+/** Revient à l'écran d'où l'on vient ; ouvert par un lien ou une notification, il n'y en a pas : c'est l'accueil. */
+export const useGoBack = (): (() => void) => {
+    const router = useRouter();
+    const goHome = useGoHome();
+    return useCallback(() => (router.canGoBack() ? router.back() : goHome()), [router, goHome]);
+};

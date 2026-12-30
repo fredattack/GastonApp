@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { CheckCircle, Circle, CircleHalf } from "@phosphor-icons/react";
-import { HISTORY_LABELS, historyDetails, historyTitle } from "@gastonapp/shared/utils/comfort";
+import { historyDetails, historyLabel, historyTitle } from "@gastonapp/shared/utils/comfort";
 import { comfortService, HistoryDay } from "../../services/ComfortService";
 import PageFrame, { card, LoadError } from "./PageFrame";
 
@@ -45,7 +45,7 @@ const HistoryPage: React.FC = () => {
                                         {historyTitle(day.date)}
                                     </p>
                                     <p className="text-base leading-tight text-feuille-muted">
-                                        <span className={`font-semibold ${status.style}`}>{HISTORY_LABELS[day.status]}</span>
+                                        <span className={`font-semibold ${status.style}`}>{historyLabel(day)}</span>
                                         {historyDetails(day)}
                                     </p>
                                 </div>

@@ -91,11 +91,11 @@ export const useSheet = (view: SheetView = {}): { state: SheetState; engine: She
     const { date, petId } = view;
     const key = [user?.id, user?.family_id, date ?? "", petId ?? ""].join("/");
     const state = useSyncExternalStore(engine.subscribe, engine.getState);
+    const mine = useSyncExternalStore(engine.subscribe, shown) === key;
     const [held, setHeld] = useState<{ key: string; state: SheetState } | null>(null);
 
     useFocusEffect(useCallback(() => show(key, { date, petId }), [show, key, date, petId]));
 
-    const mine = shown() === key;
     const settled = mine && state.status !== "loading";
     if (settled && held?.state !== state) setHeld({ key, state });
 
