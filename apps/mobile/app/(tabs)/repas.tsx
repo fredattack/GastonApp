@@ -33,6 +33,7 @@ import { BoxCalculator } from "@/stock/BoxCalculator";
 import { Icon } from "@/ui/Icon";
 import { Body, Button, Card, Title } from "@/ui/kit";
 import { NoticeBar } from "@/ui/NoticeBar";
+import { BAR_GROWTH, useStacked } from "@/ui/textSize";
 import { colors, fonts, tones } from "@/ui/theme";
 
 const SCALES = { normal: 1, large: 1.15, xlarge: 1.3 };
@@ -47,6 +48,7 @@ const MealsScreen = () => {
     const [chosenSlot, setChosenSlot] = useState<MealSlot | null>(null);
     const [dialog, setDialog] = useState<Dialog>(null);
     const [pulling, setPulling] = useState(false);
+    const stacked = useStacked();
 
     const pull = async () => {
         setPulling(true);
@@ -89,12 +91,12 @@ const MealsScreen = () => {
     return (
         <SafeAreaView edges={["top", "left", "right"]} style={styles.screen} testID="meals-screen">
             <View style={styles.column}>
-                <View style={styles.header}>
-                    <View style={styles.fill}>
-                        <Text accessibilityRole="header" style={styles.title}>
+                <View style={[styles.header, stacked && styles.wrap]}>
+                    <View style={stacked ? styles.wholeLine : styles.fill}>
+                        <Text accessibilityRole="header" maxFontSizeMultiplier={BAR_GROWTH} style={styles.title}>
                             Les repas
                         </Text>
-                        <Text style={styles.date}>{sheet ? `${readOnly ? "Hier, " : ""}${formatShortDate(sheet.date)}` : " "}</Text>
+                        <Text maxFontSizeMultiplier={BAR_GROWTH} style={styles.date}>{sheet ? `${readOnly ? "Hier, " : ""}${formatShortDate(sheet.date)}` : " "}</Text>
                     </View>
                     {sheet && !readOnly && <TalkButton />}
                     {(sheet || readOnly) && (
@@ -104,7 +106,7 @@ const MealsScreen = () => {
                             style={({ pressed }) => [styles.day, pressed && styles.pressed]}
                         >
                             <Icon name="CalendarBlank" />
-                            <Text style={styles.dayText}>{readOnly ? "Aujourd'hui" : "Hier"}</Text>
+                            <Text maxFontSizeMultiplier={BAR_GROWTH} style={styles.dayText}>{readOnly ? "Aujourd'hui" : "Hier"}</Text>
                         </Pressable>
                     )}
                 </View>
@@ -112,7 +114,7 @@ const MealsScreen = () => {
                 {sheet && offline && (
                     <View accessibilityRole="alert" style={styles.offline} testID="offline">
                         <Icon name="CloudSlash" size={24} color={colors.dur} />
-                        <Text style={styles.offlineText}>
+                        <Text maxFontSizeMultiplier={BAR_GROWTH} style={styles.offlineText}>
                             Pas de réseau. Feuille enregistrée {formatDay(shownSince ?? sheet.generated_at)} à {formatTime(shownSince ?? sheet.generated_at)}.
                             {pendingCount > 0 && ` ${pendingCount} changement${pendingCount > 1 ? "s" : ""} en attente d'envoi.`}
                         </Text>
@@ -122,11 +124,11 @@ const MealsScreen = () => {
                 {reminders.map((reminder) => (
                     <View key={reminder.id} style={styles.reminder}>
                         <Icon name="BellRinging" size={24} color={colors.mou} />
-                        <Text style={styles.reminderText}>
+                        <Text maxFontSizeMultiplier={BAR_GROWTH} style={styles.reminderText}>
                             {clockOf(reminder.at)} · {reminder.title}
                         </Text>
                         <Pressable accessibilityRole="button" accessibilityLabel={`${reminder.title} : c'est donné`} onPress={() => given(reminder.id)} style={styles.given}>
-                            <Text style={styles.givenText}>Donné</Text>
+                            <Text maxFontSizeMultiplier={BAR_GROWTH} style={styles.givenText}>Donné</Text>
                         </Pressable>
                     </View>
                 ))}
@@ -143,18 +145,18 @@ const MealsScreen = () => {
                                         onPress={() => setChosenSlot(item)}
                                         style={[styles.tab, item === slot && styles.tabOn]}
                                     >
-                                        <Text style={[styles.tabText, item === slot && styles.tabTextOn]}>{SLOT_LABELS[item]}</Text>
+                                        <Text maxFontSizeMultiplier={BAR_GROWTH} style={[styles.tabText, item === slot && styles.tabTextOn]}>{SLOT_LABELS[item]}</Text>
                                     </Pressable>
                                 ))}
                             </View>
                         )}
-                        <Text accessibilityLabel={`${progress.done} repas donnés sur ${progress.total}`} style={styles.progress} testID="progress">
+                        <Text accessibilityLabel={`${progress.done} repas donnés sur ${progress.total}`} maxFontSizeMultiplier={BAR_GROWTH} style={styles.progress} testID="progress">
                             {progress.done}/{progress.total}
                         </Text>
                         {!readOnly && progress.done < progress.total && (
                             <Pressable accessibilityRole="button" onPress={() => engine.checkSlot(slot)} style={({ pressed }) => [styles.all, pressed && styles.pressed]}>
                                 <Icon name="Checks" color={colors.white} />
-                                <Text style={styles.allText}>Tout est donné</Text>
+                                <Text maxFontSizeMultiplier={BAR_GROWTH} style={styles.allText}>Tout est donné</Text>
                             </Pressable>
                         )}
                     </View>
@@ -260,7 +262,7 @@ const MealsScreen = () => {
                                 </Pressable>
                                 {!readOnly && (
                                     <Pressable accessibilityRole="button" accessibilityLabel={`Reprendre ${line.label}`} onPress={() => setLineActive(engine, line, true)} style={styles.day}>
-                                        <Text style={styles.dayText}>Reprendre</Text>
+                                        <Text maxFontSizeMultiplier={BAR_GROWTH} style={styles.dayText}>Reprendre</Text>
                                     </Pressable>
                                 )}
                             </View>
@@ -277,9 +279,9 @@ const MealsScreen = () => {
 
                 {sheet && settings.show_totals && active.length > 0 && (
                     <View style={styles.totals} testID="totals">
-                        <Text style={styles.totalsLabel}>Total par jour</Text>
+                        <Text maxFontSizeMultiplier={BAR_GROWTH} style={styles.totalsLabel}>Total par jour</Text>
                         {sheet.totals.by_food.map((total) => (
-                            <Text key={total.key} style={[styles.total, tones[foodTone(total.key)]]}>
+                            <Text key={total.key} maxFontSizeMultiplier={BAR_GROWTH} style={[styles.total, tones[foodTone(total.key)]]}>
                                 {total.food_type.toLowerCase()} {total.unit === "g" ? formatGrams(total.quantity) : `${total.quantity} ${total.unit}`}
                             </Text>
                         ))}
@@ -309,6 +311,8 @@ const styles = StyleSheet.create({
     column: { flex: 1, width: "100%", maxWidth: 760, alignSelf: "center" },
     fill: { flex: 1 },
     pressed: { opacity: 0.6 },
+    wrap: { flexWrap: "wrap" },
+    wholeLine: { flexBasis: "100%" },
     header: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingTop: 8 },
     title: { fontFamily: fonts.bold, fontSize: 26, lineHeight: 32, color: colors.ink },
     date: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 21, color: colors.muted },

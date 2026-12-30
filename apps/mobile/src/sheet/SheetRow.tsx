@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { PetAvatar } from "@/pets/PetAvatar";
 import { Icon } from "@/ui/Icon";
+import { ROW_GROWTH, useStacked } from "@/ui/textSize";
 import { colors, fonts, tones } from "@/ui/theme";
 import { ReminderProposal } from "./ReminderProposal";
 
@@ -35,6 +36,8 @@ interface SheetRowProps {
 /** Une ligne de la feuille : qui mange, combien, quoi, et si c'est fait. */
 export const SheetRow = ({ line, slot, perMeal, showChecks, readOnly, pending, scale, leftover, photos = [], onOpen, onQuantity, onToggle, onLeftoverSaved }: SheetRowProps) => {
     const [asking, setAsking] = useState(false);
+    const stacked = useStacked(scale);
+    const growth = ROW_GROWTH / scale;
     const meal = mealForSlot(line, slot);
     const check = (showChecks && meal?.check) || null;
     const ration = perMeal ? formatGrams(meal?.quantity ?? 0) : formatRation(line, slot);
@@ -57,7 +60,7 @@ export const SheetRow = ({ line, slot, perMeal, showChecks, readOnly, pending, s
 
     return (
         <View style={[styles.row, marked && styles.rowMarked]} testID={`line-${line.id}`}>
-            <View style={styles.main}>
+            <View style={[styles.main, stacked && styles.mainStacked]}>
                 {photos.length > 0 && (
                     <View style={styles.photos}>
                         {photos.map((pet, index) => (
@@ -72,21 +75,21 @@ export const SheetRow = ({ line, slot, perMeal, showChecks, readOnly, pending, s
                     accessibilityHint={readOnly ? undefined : "Modifier, dupliquer, suspendre ou supprimer ce menu"}
                     disabled={readOnly}
                     onPress={onOpen}
-                    style={({ pressed }) => [styles.who, pressed && styles.pressed]}
+                    style={({ pressed }) => [styles.who, stacked && styles.whoStacked, pressed && styles.pressed]}
                     testID={`open-${line.id}`}
                 >
                     <View style={styles.labelLine}>
-                        <Text style={[styles.label, { fontSize: 18.5 * scale, lineHeight: 24 * scale }]}>{line.label}</Text>
+                        <Text maxFontSizeMultiplier={growth} style={[styles.label, { fontSize: 18.5 * scale, lineHeight: 24 * scale }]}>{line.label}</Text>
                         {!readOnly && <Icon name="DotsThreeVertical" size={18} color={colors.muted} />}
                     </View>
                     <View style={styles.details}>
-                        <Text style={[styles.food, text, tone]}>{line.food_type.toLowerCase()}</Text>
-                        {shown && <Text style={[styles.status, text, { color: shown.color }]}>{shown.text}</Text>}
+                        <Text maxFontSizeMultiplier={growth} style={[styles.food, text, tone]}>{line.food_type.toLowerCase()}</Text>
+                        {shown && <Text maxFontSizeMultiplier={growth} style={[styles.status, text, { color: shown.color }]}>{shown.text}</Text>}
                     </View>
                     {marked && (
                         <View style={styles.unfinished}>
                             <Icon name="HourglassMedium" size={16} color={colors.white} />
-                            <Text style={[styles.unfinishedText, text]}>{line.pet_ids.length > 1 ? `${unfinished.join(", ")} : pas fini` : "pas fini"}</Text>
+                            <Text maxFontSizeMultiplier={growth} style={[styles.unfinishedText, text]}>{line.pet_ids.length > 1 ? `${unfinished.join(", ")} : pas fini` : "pas fini"}</Text>
                         </View>
                     )}
                 </Pressable>
@@ -95,10 +98,10 @@ export const SheetRow = ({ line, slot, perMeal, showChecks, readOnly, pending, s
                     accessibilityLabel={`${line.label} : ${ration}${perMeal ? " pour ce repas" : " par jour"}${waitingLine ? ", en attente d'envoi" : ""}. Changer la quantité`}
                     disabled={readOnly}
                     onPress={onQuantity}
-                    style={({ pressed }) => [styles.quantity, waitingLine && styles.quantityWaiting, pressed && styles.pressed]}
+                    style={({ pressed }) => [styles.quantity, stacked && styles.quantityStacked, waitingLine && styles.quantityWaiting, pressed && styles.pressed]}
                 >
-                    <Text style={[styles.quantityText, { fontSize: 18 * scale, lineHeight: 24 * scale }]}>{ration}</Text>
-                    {waitingLine && <Text style={[styles.waiting, { fontSize: 14 * scale }]}>en attente</Text>}
+                    <Text maxFontSizeMultiplier={growth} style={[styles.quantityText, { fontSize: 18 * scale, lineHeight: 24 * scale }]}>{ration}</Text>
+                    {waitingLine && <Text maxFontSizeMultiplier={growth} style={[styles.waiting, { fontSize: 14 * scale }]}>en attente</Text>}
                 </Pressable>
                 {showChecks && !meal && <View style={styles.checkSpace} />}
                 {showChecks && meal && meal.check_with && (
@@ -136,13 +139,13 @@ export const SheetRow = ({ line, slot, perMeal, showChecks, readOnly, pending, s
                 )}
             </View>
             {marked && leftover?.reminder && (
-                <Text style={[styles.reminder, text]}>
+                <Text maxFontSizeMultiplier={growth} style={[styles.reminder, text]}>
                     {leftover.reminder.is_done ? "Reste donné" : `Rappel à ${clockOf(leftover.reminder.at)} pour le reste`}
                 </Text>
             )}
             {marked && !readOnly && !leftover?.reminder && leftover?.proposal && !asking && (
                 <Pressable accessibilityRole="button" onPress={() => setAsking(true)} style={styles.propose}>
-                    <Text style={[styles.reminder, text]}>Créer un rappel pour le reste</Text>
+                    <Text maxFontSizeMultiplier={growth} style={[styles.reminder, text]}>Créer un rappel pour le reste</Text>
                 </Pressable>
             )}
             {marked && !leftover?.reminder && leftover?.proposal && asking && (
@@ -156,11 +159,14 @@ const styles = StyleSheet.create({
     row: { borderRadius: 18, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, paddingVertical: 8, paddingLeft: 12, paddingRight: 8, gap: 8 },
     rowMarked: { borderWidth: 2, borderColor: colors.mou, backgroundColor: colors.mouSoft },
     main: { flexDirection: "row", alignItems: "center", gap: 8 },
+    mainStacked: { flexWrap: "wrap" },
+    whoStacked: { flexGrow: 1, flexShrink: 0, flexBasis: "100%" },
+    quantityStacked: { flexGrow: 1 },
     who: { flex: 1, minHeight: 52, justifyContent: "center", gap: 2 },
     photos: { flexDirection: "row" },
     nextPhoto: { marginLeft: -16 },
     labelLine: { flexDirection: "row", alignItems: "center", gap: 2 },
-    label: { flexShrink: 1,  fontFamily: fonts.bold, color: colors.ink },
+    label: { flexShrink: 1, fontFamily: fonts.bold, color: colors.ink },
     details: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 6, rowGap: 2 },
     food: { fontFamily: fonts.bold, borderRadius: 6, paddingHorizontal: 6, overflow: "hidden" },
     status: { fontFamily: fonts.semibold, flexShrink: 1 },

@@ -8,11 +8,12 @@ export const SwitchRow = ({ label, value, onChange }: { label: string; value: bo
         <View style={styles.fill}>
             <Body>{label}</Body>
         </View>
-        <Switch accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ true: colors.sauge, false: colors.line }} />
+        <Switch accessibilityLabel={label} value={value} onValueChange={onChange} style={styles.switch} trackColor={{ true: colors.sauge, false: colors.line }} />
     </View>
 );
 
 const styles = StyleSheet.create({
     row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 44 },
     fill: { flex: 1 },
+    switch: { alignSelf: "center" },
 });

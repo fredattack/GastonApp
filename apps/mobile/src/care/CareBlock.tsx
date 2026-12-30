@@ -9,6 +9,7 @@ import { ReminderProposal } from "@/sheet/ReminderProposal";
 import { IconButton, Problem } from "@/ui/form";
 import { Icon } from "@/ui/Icon";
 import { colors, fonts } from "@/ui/theme";
+import { BAR_GROWTH, ROW_GROWTH, useStacked } from "@/ui/textSize";
 
 interface CareBlockProps {
     slot: MealSlot;
@@ -27,6 +28,7 @@ const stateText = (item: CareItem): { text: string; color: string } | null => {
 /** Les soins d'un repas : donné, pas pris, ou encore à faire. Un soin ne se coche qu'avec du réseau. */
 export const CareBlock = ({ slot, items, readOnly = false, onChanged, onEdit }: CareBlockProps) => {
     const [busy, setBusy] = useState<number | null>(null);
+    const stacked = useStacked();
     const [error, setError] = useState<string | null>(null);
     const [proposal, setProposal] = useState<LeftoverProposal | null>(null);
     const moment = (SLOT_LABELS[slot] ?? slot).toLowerCase();
@@ -57,7 +59,7 @@ export const CareBlock = ({ slot, items, readOnly = false, onChanged, onEdit }: 
         <View style={styles.block} testID={`care-${slot}`}>
             <View style={styles.title}>
                 <Icon name="FirstAidKit" size={24} color={colors.dur} />
-                <Text accessibilityRole="header" maxFontSizeMultiplier={1.8} style={styles.titleText}>
+                <Text accessibilityRole="header" maxFontSizeMultiplier={BAR_GROWTH} style={styles.titleText}>
                     Soins du {moment}
                 </Text>
             </View>
@@ -67,17 +69,17 @@ export const CareBlock = ({ slot, items, readOnly = false, onChanged, onEdit }: 
                 const waiting = busy === item.treatment_id;
                 return (
                     <View key={item.treatment_id} style={styles.item}>
-                        <View style={styles.line}>
-                            <View style={styles.fill}>
-                                <Text style={styles.name}>
+                        <View style={[styles.line, stacked && styles.lineStacked]}>
+                            <View style={stacked ? styles.wholeLine : styles.fill}>
+                                <Text maxFontSizeMultiplier={ROW_GROWTH} style={styles.name}>
                                     {item.pet_name} · {item.medication}
                                 </Text>
-                                <Text style={styles.text}>
-                                    <Text style={styles.dose}>{item.dose || "une dose"}</Text>
+                                <Text maxFontSizeMultiplier={ROW_GROWTH} style={styles.text}>
+                                    <Text maxFontSizeMultiplier={ROW_GROWTH} style={styles.dose}>{item.dose || "une dose"}</Text>
                                     {item.instructions ? ` · ${item.instructions}` : ""}
                                 </Text>
-                                {state && <Text style={[styles.dose, { color: state.color }]}>{state.text}</Text>}
-                                {readOnly && !item.done && !item.not_taken && <Text style={styles.text}>pas coché</Text>}
+                                {state && <Text maxFontSizeMultiplier={ROW_GROWTH} style={[styles.dose, { color: state.color }]}>{state.text}</Text>}
+                                {readOnly && !item.done && !item.not_taken && <Text maxFontSizeMultiplier={ROW_GROWTH} style={styles.text}>pas coché</Text>}
                             </View>
                             {!readOnly && onEdit && <IconButton icon="PencilSimple" label={`Modifier le traitement : ${label}`} color={colors.muted} onPress={() => onEdit(item.treatment_id)} />}
                             {!readOnly && (
@@ -116,6 +118,8 @@ export const CareBlock = ({ slot, items, readOnly = false, onChanged, onEdit }: 
 
 const styles = StyleSheet.create({
     fill: { flex: 1 },
+    lineStacked: { flexWrap: "wrap", justifyContent: "flex-end" },
+    wholeLine: { flexBasis: "100%" },
     block: { gap: 6, borderRadius: 18, borderWidth: 2, borderColor: colors.dur, backgroundColor: colors.durSoft, padding: 8 },
     title: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 4 },
     titleText: { fontFamily: fonts.bold, fontSize: 18, lineHeight: 24, color: colors.dur },

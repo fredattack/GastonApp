@@ -4,6 +4,7 @@ import type { Sheet } from "@gastonapp/shared/types/sheet";
 import type { OpeningRow } from "@gastonapp/shared/utils/boxes";
 import { DEFAULT_SETTINGS } from "@gastonapp/shared/utils/sheet";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react-native";
+import { Keyboard } from "react-native";
 import { useKeepAwake } from "expo-keep-awake";
 import { http } from "@/api/client";
 import { open, press, signIn, type } from "../test/app";
@@ -84,6 +85,7 @@ it("un jour sans menu ne se dit pas « rien de coché »", () => {
 
 describe("les réserves", () => {
     it("notent les kilos et disent combien de jours il reste", async () => {
+        const dismiss = jest.spyOn(Keyboard, "dismiss");
         await open("/reserves", "stock-screen");
         expect(await screen.findByText("Réserve pas encore notée.")).toBeTruthy();
         await press("button", "Enregistrer");
@@ -92,6 +94,7 @@ describe("les réserves", () => {
         await press("button", "Enregistrer");
         await waitFor(() => expect(put).toHaveBeenCalledWith("/feeding/stock", { food_type: "Croquettes", quantity: 12500 }));
         expect(await screen.findByText("Il reste environ 31 jours")).toBeTruthy();
+        expect(dismiss).toHaveBeenCalled();
     });
 
     it("permettent de réessayer sans réseau", async () => {
@@ -163,7 +166,14 @@ describe("le mode mur", () => {
         expect(screen.queryByRole("checkbox", { name: /^Mina/ })).toBeNull();
     });
 
-    it("se quitte vers l'accueil", async () => {
+    it("ramène à Plus quand on en vient", async () => {
+        await open("/foyer", "household-screen");
+        await press("button", "Mode mur, sur une tablette");
+        await press("button", "Quitter le mode mur");
+        expect(await screen.findByTestId("household-screen")).toBeTruthy();
+    });
+
+    it("ouvert directement, se quitte vers l'accueil", async () => {
         await open("/mur", "wall-screen");
         await press("button", "Quitter le mode mur");
         expect(await screen.findByTestId("today-screen")).toBeTruthy();

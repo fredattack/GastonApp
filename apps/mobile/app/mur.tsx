@@ -9,7 +9,7 @@ import { useSheet } from "@/sheet/SheetProvider";
 import { IconButton } from "@/ui/form";
 import { Icon } from "@/ui/Icon";
 import { colors, fonts, tones } from "@/ui/theme";
-import { useGoHome } from "@/ui/useGoHome";
+import { useGoBack } from "@/ui/useGoHome";
 
 const CLOCK_MS = 20_000;
 /** Titre, totaux et marges, hors des lignes. */
@@ -82,7 +82,7 @@ const WallLine = ({ line, meal, ration, size, height, wide, onToggle }: WallLine
 /** Mode mur : la feuille en plein écran sur une tablette, lisible de loin, qui reste allumée et à jour. */
 const WallScreen = () => {
     useKeepAwake();
-    const leave = useGoHome();
+    const leave = useGoBack();
     const { state, engine } = useSheet();
     const { sheet, status, offline, shownSince } = state;
     const [now, setNow] = useState(() => new Date());

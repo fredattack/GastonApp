@@ -3,6 +3,7 @@ import { gramsFromKilos, KILOS_ERROR, stockLeft, stockUnknown } from "@gastonapp
 import { digitsOnly } from "@gastonapp/shared/utils/menuForm";
 import { formatGrams } from "@gastonapp/shared/utils/sheet";
 import { useState } from "react";
+import { Keyboard } from "react-native";
 import { comfortService } from "@/api/client";
 import { errorText } from "@/api/errorText";
 import { useLoaded } from "@/api/useLoaded";
@@ -25,6 +26,8 @@ const Food = ({ item, onSaved }: { item: StockEstimate; onSaved: (stock: StockEs
         const grams = gramsFromKilos(typed);
         setError(grams === null ? KILOS_ERROR : null);
         if (grams === null) return;
+        // Le clavier numérique n'a pas de touche pour se fermer.
+        Keyboard.dismiss();
         setBusy(true);
         try {
             onSaved(await comfortService.setStock(item.food_type, grams));
