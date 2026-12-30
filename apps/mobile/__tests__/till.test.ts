@@ -64,3 +64,8 @@ it("distingue un renoncement, une attente et un échec", async () => {
     expect(await till.buy("camille", "annuel")).toBe("pending");
     await expect(till.buy("camille", "annuel")).rejects.toEqual({ code: "2" });
 });
+
+it("reste sur la version du module d'achat que CocoaPods sait installer", () => {
+    const { dependencies } = jest.requireActual<{ dependencies: Record<string, string> }>("../package.json");
+    expect(dependencies["react-native-purchases"]).toMatch(/^11\./);
+});
