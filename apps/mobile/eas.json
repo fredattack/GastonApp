@@ -21,6 +21,9 @@
     }
   },
   "submit": {
-    "production": { "android": { "track": "internal", "releaseStatus": "draft" } }
+    "production": {
+      "ios": { "appName": "Gaston : chiens et chats", "language": "fr-FR", "sku": "gaston-mobile" },
+      "android": { "track": "internal", "releaseStatus": "draft" }
+    }
   }
 }

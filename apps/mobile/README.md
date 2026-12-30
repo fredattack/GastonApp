@@ -66,7 +66,7 @@ Pour vendre, il faut un abonnement créé dans chaque magasin, un projet Revenue
 - `production` : TestFlight, test interne de Google Play, puis les magasins. C'est la même version du test à la vente, contre `https://api.gaston.pet`.
 - `android-direct` : la même, en fichier à installer sans passer par Google Play.
 
-Il manque, avant la première construction : le projet Expo (`npx eas-cli init` écrit `extra.eas.projectId` dans `app.json`), un compte Apple Developer et un compte Google Play. L'identifiant `com.gastonapp.mobile` ne se change plus après la première publication.
+Le projet Expo est relié (`extra.eas.projectId` dans `app.json`). Pour TestFlight, il faut un compte Apple Developer actif : le premier envoi crée la fiche dans App Store Connect avec le nom, la langue et la référence écrits dans `submit.production.ios`. L'identifiant `com.gastonapp.mobile` ne se change plus après la première publication.
 
 Aucun secret dans `eas.json` : ce dossier est publié. Les clés de RevenueCat vont dans les variables d'environnement `production` du projet Expo.
 
