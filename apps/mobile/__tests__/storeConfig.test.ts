@@ -20,3 +20,10 @@ it("garde les modules d'animation aux versions attendues par Expo, sinon iOS ne 
     const expected = jest.requireActual<Record<string, string>>("expo/bundledNativeModules.json");
     ["react-native-reanimated", "react-native-worklets"].forEach((name) => expect(dependencies[name]).toBe(expected[name]));
 });
+
+it("ne demande sur Android que ce qui sert, et garde de quoi prendre une photo sur les anciens téléphones", () => {
+    const blocked = expo.android.blockedPermissions;
+    ["READ_EXTERNAL_STORAGE", "USE_BIOMETRIC", "USE_FINGERPRINT"].forEach((name) => expect(blocked).toContain(`android.permission.${name}`));
+    // Avant Android 10, l'appareil photo ne s'ouvre pas sans cette autorisation.
+    expect(blocked).not.toContain("android.permission.WRITE_EXTERNAL_STORAGE");
+});
