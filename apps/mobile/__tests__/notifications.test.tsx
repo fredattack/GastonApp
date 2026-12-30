@@ -8,7 +8,8 @@ import { http } from "@/api/client";
 import { storage } from "@/auth/storage";
 import { localStore } from "@/device/localStore";
 import { sheetStore } from "@/sheet/store";
-import { line, makeSheet, user } from "../test/fixtures";
+import { stopClock } from "../test/clock";
+import { line, makeSheet, today, user } from "../test/fixtures";
 import { loadApp } from "../test/loadApp";
 
 loadApp();
@@ -38,7 +39,10 @@ const linkToExpo = () => {
     Object.assign(Constants, { executionEnvironment: "standalone", expoConfig: { extra: { eas: { projectId: "projet" }, serverPush: true } } });
 };
 
+afterEach(() => jest.useRealTimers());
+
 beforeEach(async () => {
+    stopClock(`${today}T08:00:00`);
     jest.clearAllMocks();
     sheetStore.clear();
     localStore().removeItem(KEY);
@@ -155,7 +159,6 @@ describe("dans Expo Go, sans envoi par le serveur", () => {
     it("cocher sans réseau retire le rappel de ce repas", async () => {
         localStore().setItem(KEY, ALL_ON);
         jest.mocked(Notifications.getPermissionsAsync).mockResolvedValue(permission(true));
-        server.sheet = makeSheet({ meal_times: { morning: "23:57", noon: "23:58", evening: "23:59" } });
         await open("/repas", "meals-screen");
         await waitFor(() => expect(schedule).toHaveBeenCalledTimes(4));
         expect(schedule.mock.calls[0][0].content.body).toBe("Pas encore coché : Rex, Mina.");
@@ -169,7 +172,6 @@ describe("dans Expo Go, sans envoi par le serveur", () => {
     it("« tout est donné » retire le rappel tout de suite, et reste connu sans réseau", async () => {
         localStore().setItem(KEY, ALL_ON);
         jest.mocked(Notifications.getPermissionsAsync).mockResolvedValue(permission(true));
-        server.sheet = makeSheet({ meal_times: { morning: "23:57", noon: "23:58", evening: "23:59" } });
         await open("/repas", "meals-screen");
         await waitFor(() => expect(schedule).toHaveBeenCalledTimes(4));
         post.mockImplementation(async () => {
