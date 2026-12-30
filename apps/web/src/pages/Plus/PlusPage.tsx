@@ -8,6 +8,7 @@ import {
     User,
     CaretRight,
     PawPrint,
+    SuitcaseRolling,
 } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 
@@ -36,6 +37,13 @@ export const PLUS_ENTRIES: PlusEntry[] = [
         hint: "Inviter quelqu'un à voir la feuille",
         icon: UsersThree,
         testId: "plus-foyer",
+    },
+    {
+        to: "/absence",
+        label: "En votre absence",
+        hint: "Un lien sans compte pour la personne qui vous remplace",
+        icon: SuitcaseRolling,
+        testId: "plus-absence",
     },
     {
         to: "/mur",

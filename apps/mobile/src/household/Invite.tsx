@@ -2,12 +2,12 @@ import type { JoinLink } from "@gastonapp/shared/api/household";
 import { INVITATION_TEXT } from "@gastonapp/shared/utils/household";
 import { formatLongDate } from "@gastonapp/shared/utils/sheet";
 import { useState } from "react";
-import { Share, StyleSheet, Text } from "react-native";
+import { Share } from "react-native";
 import { householdService } from "@/api/client";
 import { errorText } from "@/api/errorText";
+import { LinkText } from "@/household/LinkText";
 import { Problem } from "@/ui/form";
 import { Body, Button, Notice } from "@/ui/kit";
-import { colors, fonts } from "@/ui/theme";
 
 /** Le lien à envoyer pour que quelqu'un d'autre voie les mêmes animaux. */
 export const Invite = () => {
@@ -52,9 +52,7 @@ export const Invite = () => {
             <Body muted>La personne invitée verra les mêmes animaux, repas, soins et rendez-vous que vous.</Body>
             {link ? (
                 <>
-                    <Text selectable testID="invite-link" style={styles.link}>
-                        {link.url}
-                    </Text>
+                    <LinkText testID="invite-link">{link.url}</LinkText>
                     <Body muted>Valable jusqu&apos;au {formatLongDate(link.expires_at)}.</Body>
                     <Button label="Envoyer le lien" onPress={() => send(link.url)} disabled={busy} />
                     <Button kind="dangerOutline" label="Couper ce lien" onPress={revoke} disabled={busy} />
@@ -67,17 +65,3 @@ export const Invite = () => {
         </>
     );
 };
-
-const styles = StyleSheet.create({
-    link: {
-        borderRadius: 12,
-        borderWidth: 2,
-        borderColor: colors.line,
-        backgroundColor: colors.white,
-        padding: 12,
-        fontFamily: fonts.semibold,
-        fontSize: 16,
-        lineHeight: 22,
-        color: colors.ink,
-    },
-});

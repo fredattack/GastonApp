@@ -33,6 +33,7 @@ const Navigation = () => {
                 <Stack.Screen name="reserves" />
                 <Stack.Screen name="historique" />
                 <Stack.Screen name="affichage" />
+                <Stack.Screen name="absence" />
                 {/* Sur iPad, seul l'écran natif peut cacher la barre d'état : <StatusBar hidden /> n'y suffit pas. */}
                 <Stack.Screen name="mur" options={{ statusBarHidden: true }} />
                 <Stack.Screen name="abonnement" />

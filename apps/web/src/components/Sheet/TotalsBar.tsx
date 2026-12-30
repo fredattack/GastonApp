@@ -14,7 +14,7 @@ export const TONE_STYLES = {
     autre: "bg-feuille-sauge-soft text-feuille-sauge",
 } as const;
 
-const amount = (quantity: number, unit: string): string =>
+export const amount = (quantity: number, unit: string): string =>
     unit === "g" ? formatGrams(quantity) : `${quantity}\u00a0${unit}`;
 
 /** Totaux du jour par aliment, calculés à partir des menus et toujours visibles. */

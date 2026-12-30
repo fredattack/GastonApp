@@ -10,6 +10,8 @@ const FeedingHome = lazy(() => import("../pages/Feeding/FeedingHome"));
 const SheetPage = lazy(() => import("../pages/Sheet/SheetPage"));
 const HouseholdPage = lazy(() => import("../pages/Household/HouseholdPage"));
 const JoinPage = lazy(() => import("../pages/Household/JoinPage"));
+const SitterLinksPage = lazy(() => import("../pages/Sitter/SitterLinksPage"));
+const SitterPage = lazy(() => import("../pages/Sitter/SitterPage"));
 const WallPage = lazy(() => import("../pages/Sheet/WallPage"));
 const HistoryPage = lazy(() => import("../pages/Comfort/HistoryPage"));
 const StockPage = lazy(() => import("../pages/Comfort/StockPage"));
@@ -226,6 +228,27 @@ const routes = [
     {
         path: "/aujourdhui",
         element: <Navigate to="/" replace />,
+        layout: "blank",
+    },
+    // la feuille pour la personne qui remplace le foyer, sans compte
+    {
+        path: "/absence",
+        element: (
+            <ProtectedRoute>
+                <ErrorBoundary>
+                    <SitterLinksPage />
+                </ErrorBoundary>
+            </ProtectedRoute>
+        ),
+        layout: "shell",
+    },
+    {
+        path: "/remplacant/:token",
+        element: (
+            <ErrorBoundary>
+                <SitterPage />
+            </ErrorBoundary>
+        ),
         layout: "blank",
     },
     // AI Assistant

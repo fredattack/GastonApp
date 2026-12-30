@@ -256,6 +256,7 @@ describe("page Plus", () => {
             expect.arrayContaining([
                 "/content/pets",
                 "/foyer",
+                "/absence",
                 "/mur",
                 "/historique",
                 "/reserves",

@@ -19,6 +19,7 @@ const PLACES: { path: string; label: string; icon: IconName }[] = [
     { path: "/calendrier", label: "Calendrier", icon: "CalendarBlank" },
     { path: "/reserves", label: "Réserves", icon: "Package" },
     { path: "/historique", label: "Historique", icon: "ClockCounterClockwise" },
+    { path: "/absence", label: "En votre absence", icon: "SuitcaseRolling" },
     { path: "/mur", label: "Mode mur, sur une tablette", icon: "Monitor" },
     { path: "/affichage", label: "Affichage de la feuille", icon: "TextAa" },
     { path: "/notifications", label: "Notifications", icon: "BellRinging" },

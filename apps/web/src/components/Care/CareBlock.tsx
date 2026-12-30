@@ -2,11 +2,14 @@ import React from "react";
 import { Check, FirstAidKit, PencilSimple, Prohibit } from "@phosphor-icons/react";
 import type { CareItem } from "@gastonapp/shared/types/care";
 import { formatTime } from "@gastonapp/shared/utils/sheet";
+import LockedCheck from "../Sheet/LockedCheck";
 
 interface CareBlockProps {
     slotLabel: string;
     items: CareItem[];
     canCheck: boolean;
+    /** Une coche que cette personne ne peut pas enlever : montrée, sans bouton. */
+    isLocked?: (item: CareItem) => boolean;
     busy?: string | null;
     onToggle: (item: CareItem) => void;
     onNotTaken?: (item: CareItem) => void;
@@ -20,6 +23,7 @@ const CareBlock: React.FC<CareBlockProps> = ({
     slotLabel,
     items,
     canCheck,
+    isLocked,
     busy,
     onToggle,
     onNotTaken,
@@ -94,7 +98,9 @@ const CareBlock: React.FC<CareBlockProps> = ({
                                     Pas pris
                                 </button>
                             )}
-                            {canCheck ? (
+                            {isLocked?.(item) ? (
+                                <LockedCheck />
+                            ) : canCheck ? (
                                 <button
                                     type="button"
                                     data-testid="care-check"

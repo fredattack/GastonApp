@@ -75,8 +75,9 @@ Source : `src/router/routes.tsx`. Cadres : `shell` (design « Les repas », la c
 | `/feuille` | La feuille (`SheetPage`) | shell | oui |
 | `/sante` | Santé : soins, traitements, poids, rendez-vous | shell | oui |
 | `/ai-assistant` | Assistant vocal | shell | oui |
-| `/plus` | Plus : Animaux, Mon foyer, Mode mur, Historique, Réserves, Mon compte | shell | oui |
+| `/plus` | Plus : Animaux, Mon foyer, En votre absence, Mode mur, Historique, Réserves, Mon compte | shell | oui |
 | `/foyer` | Mon foyer, lien d'invitation | shell | oui |
+| `/absence` | En votre absence : liens sans compte pour un remplaçant | shell | oui |
 | `/historique`, `/reserves` | Historique 30 jours, réserves | shell | oui |
 | `/compte` | Mon compte : identité, déconnexion, CGU, confidentialité, suppression | shell | oui |
 | `/mur` | Mode mur (tablette) | blank | oui |
@@ -84,6 +85,7 @@ Source : `src/router/routes.tsx`. Cadres : `shell` (design « Les repas », la c
 | `/login`, `/register` | Connexion, inscription | blank | non |
 | `/cgu`, `/privacy` | Pages légales | blank | non |
 | `/rejoindre/:token` | Rejoindre un foyer | blank | non |
+| `/remplacant/:token` | La feuille du jour pour un remplaçant (`SitterPage`) | blank | non |
 | `/calendar` | Agenda | default | oui |
 | `/content/pets`, `/content/pets/create`, `/content/pets/:id` | Animaux | default | oui |
 | `/aujourdhui` | redirige vers `/` | | |
