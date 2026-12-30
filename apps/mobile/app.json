@@ -2,6 +2,7 @@
   "expo": {
     "name": "Gaston",
     "slug": "gastonapp-mobile",
+    "owner": "fredattack",
     "scheme": "gastonapp",
     "version": "1.0.0",
     "orientation": "default",
@@ -170,6 +171,12 @@
         }
       ]
     ],
+    "extra": {
+      "serverPush": false,
+      "eas": {
+        "projectId": "c065777e-7098-4a3d-910a-7ebd0a373539"
+      }
+    },
     "experiments": {
       "typedRoutes": false
     }

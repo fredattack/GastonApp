@@ -35,7 +35,7 @@ const open = async (url: string, id: string) => {
 };
 const press = async (role: "button" | "checkbox", name: string | RegExp) => fireEvent.press(await screen.findByRole(role, { name }));
 const linkToExpo = () => {
-    Object.assign(Constants, { executionEnvironment: "standalone", easConfig: { projectId: "projet" } });
+    Object.assign(Constants, { executionEnvironment: "standalone", expoConfig: { extra: { eas: { projectId: "projet" }, serverPush: true } } });
 };
 
 beforeEach(async () => {
@@ -43,7 +43,7 @@ beforeEach(async () => {
     sheetStore.clear();
     localStore().removeItem(KEY);
     Object.assign(server, { sheet: makeSheet({ meal_times: times }), online: true });
-    Object.assign(Constants, { executionEnvironment: "storeClient", easConfig: null });
+    Object.assign(Constants, { executionEnvironment: "storeClient", expoConfig: { extra: {} } });
     jest.mocked(Notifications.getPermissionsAsync).mockResolvedValue(permission(false));
     jest.mocked(Notifications.requestPermissionsAsync).mockImplementation(async () => {
         jest.mocked(Notifications.getPermissionsAsync).mockResolvedValue(permission(true));

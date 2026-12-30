@@ -34,8 +34,12 @@ export const askPermission = async (): Promise<Permission> => {
 
 const projectId = (): string | undefined => Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
 
-/** Dans Expo Go, ou tant que le projet n'est pas relié à un compte Expo, le serveur ne peut pas écrire au téléphone. */
-export const canReceivePush = (): boolean => Constants.executionEnvironment !== "storeClient" && !!projectId();
+/**
+ * Le serveur n'écrit au téléphone qu'une fois les clés d'Apple et de Google déposées chez Expo (`serverPush` dans app.json).
+ * D'ici là, et toujours dans Expo Go, le téléphone programme lui-même ses rappels : sinon plus aucun n'arriverait.
+ */
+export const canReceivePush = (): boolean =>
+    Constants.executionEnvironment !== "storeClient" && !!projectId() && Constants.expoConfig?.extra?.serverPush === true;
 
 export const pushAddress = async (): Promise<{ token: string; platform: "ios" | "android" }> => ({
     token: (await Notifications.getExpoPushTokenAsync({ projectId: projectId() })).data,
