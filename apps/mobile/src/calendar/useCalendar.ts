@@ -1,9 +1,9 @@
 import type { CalendarEntry } from "@gastonapp/shared/types/calendar";
 import { addDays, monthWeeks } from "@gastonapp/shared/utils/calendar";
-import { useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { calendarService } from "@/api/client";
 import { errorText } from "@/api/errorText";
+import { useWhileFocused } from "@/ui/useWhileFocused";
 
 /** Un séjour commencé avant le mois affiché s'y voit encore. */
 const DAYS_BEFORE = 31;
@@ -27,7 +27,7 @@ export const useCalendar = (month: string) => {
         }
     }, [month]);
 
-    useFocusEffect(
+    useWhileFocused(
         useCallback(() => {
             reload();
         }, [reload]),

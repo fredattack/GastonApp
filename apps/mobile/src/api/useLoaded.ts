@@ -1,6 +1,6 @@
-import { useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { errorText } from "./errorText";
+import { useWhileFocused } from "@/ui/useWhileFocused";
 
 /** Une lecture refaite à chaque retour sur l'écran. `read` doit rester la même fonction d'un rendu à l'autre. */
 export const useLoaded = <T>(read: () => Promise<T>, fallback: string) => {
@@ -27,7 +27,7 @@ export const useLoaded = <T>(read: () => Promise<T>, fallback: string) => {
         setError(null);
     }, []);
 
-    useFocusEffect(
+    useWhileFocused(
         useCallback(() => {
             reload();
         }, [reload]),

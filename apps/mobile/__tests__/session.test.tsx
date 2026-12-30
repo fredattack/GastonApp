@@ -7,6 +7,11 @@ import { loadApp } from "../test/loadApp";
 
 loadApp();
 
+// Comme sur iOS juste après la connexion : l'événement d'affichage n'arrive jamais.
+jest.mock("expo-router", () => {
+    const actual = jest.requireActual("expo-router");
+    return Object.create(actual, { useFocusEffect: { value: () => undefined, enumerable: true } });
+});
 const mockOpened = jest.fn();
 jest.mock("@/today/useDayExtras", () => {
     const { useEffect } = jest.requireActual("react");
@@ -71,6 +76,20 @@ describe("session", () => {
         expect(http.defaults.headers.common.Authorization).toBe("Bearer jeton");
         // Le garde de session ouvre l'accueil ; l'ouvrir une seconde fois laissait iOS sur un écran fermé.
         expect(mockOpened).toHaveBeenCalledTimes(1);
+        await waitFor(() => expect(get).toHaveBeenCalledWith("/feeding/sheet", expect.anything()));
+    });
+
+    it("l'inscription ouvre l'accueil et lit la feuille", async () => {
+        post.mockResolvedValue({ data: { data: { user, token: "jeton" } } });
+        await open("/inscription");
+
+        await fireEvent.changeText(await screen.findByLabelText("Votre prénom"), "Jean");
+        await fireEvent.changeText(screen.getByLabelText("Votre adresse e-mail"), "jean@example.com");
+        await fireEvent.changeText(screen.getByLabelText("Un mot de passe (8 caractères au moins)"), "secret-secret");
+        await fireEvent.press(screen.getByRole("button", { name: "Créer mon foyer" }));
+
+        expect(await screen.findByTestId("today-screen")).toBeTruthy();
+        await waitFor(() => expect(get).toHaveBeenCalledWith("/feeding/sheet", expect.anything()));
     });
 
     it("affiche le refus de l'API", async () => {

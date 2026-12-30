@@ -22,3 +22,4 @@ Expo SDK 58, Expo Router, TypeScript strict. Voir `README.md` pour lancer et vé
 - Accord avant l'assistant : `src/assistant/consent.ts`. Aucune phrase ne part avant. La société est `AI_COMPANY` (`@gastonapp/shared/utils/assistant`), à changer en même temps que `AI_PROVIDER` sur le serveur.
 - `react-native-reanimated` et `react-native-worklets` ne servent qu'à Expo Router. Ils sont déclarés pour rester aux versions d'Expo (`expo/bundledNativeModules.json`) : à changer avec le SDK, jamais seuls.
 - Connexion et inscription : `Stack.Protected` change d'écran tout seul quand la personne change. Ne pas naviguer en plus : l'accueil s'ouvrirait deux fois et iOS resterait sur celui qui est fermé. « Retour » passe par `useGoBack`.
+- Relire à chaque affichage d'un écran : `useWhileFocused` (`src/ui`), jamais `useFocusEffect` d'Expo Router, dont l'événement se perd sur iOS quand la connexion ouvre les onglets.

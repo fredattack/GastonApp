@@ -1,10 +1,10 @@
 import { SheetEngine, type SheetState, type SheetView } from "@gastonapp/shared/utils/sheetEngine";
-import { useFocusEffect } from "expo-router";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { AppState } from "react-native";
 import { sheetService } from "@/api/client";
 import { useAuth } from "@/auth/AuthContext";
 import { keepFoods, recallFoods, sheetStore } from "./store";
+import { useWhileFocused } from "@/ui/useWhileFocused";
 
 const REFRESH_MS = 15_000;
 
@@ -94,7 +94,7 @@ export const useSheet = (view: SheetView = {}): { state: SheetState; engine: She
     const mine = useSyncExternalStore(engine.subscribe, shown) === key;
     const [held, setHeld] = useState<{ key: string; state: SheetState } | null>(null);
 
-    useFocusEffect(useCallback(() => show(key, { date, petId }), [show, key, date, petId]));
+    useWhileFocused(useCallback(() => show(key, { date, petId }), [show, key, date, petId]));
 
     const settled = mine && state.status !== "loading";
     if (settled && held?.state !== state) setHeld({ key, state });

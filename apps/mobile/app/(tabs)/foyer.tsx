@@ -1,7 +1,7 @@
 import type { Household } from "@gastonapp/shared/api/household";
 import type { Subscription } from "@gastonapp/shared/types/subscription";
 import { subscriptionLabel } from "@gastonapp/shared/utils/subscription";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { householdService, subscriptionService } from "@/api/client";
@@ -12,6 +12,7 @@ import { Invite } from "@/household/Invite";
 import { Icon, type IconName } from "@/ui/Icon";
 import { colors, fonts } from "@/ui/theme";
 import { Body, Brand, Button, Card, Notice, Screen, Title } from "@/ui/kit";
+import { useWhileFocused } from "@/ui/useWhileFocused";
 
 const PLACES: { path: string; label: string; icon: IconName }[] = [
     { path: "/assistant", label: "Assistant", icon: "ChatCircleDots" },
@@ -38,7 +39,7 @@ const HouseholdScreen = () => {
             .catch((err) => setError(errorText(err, "Impossible de lire le foyer pour l'instant.")));
     }, [user?.family_id]);
 
-    useFocusEffect(
+    useWhileFocused(
         useCallback(() => {
             subscriptionService
                 .get()

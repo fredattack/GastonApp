@@ -3,7 +3,7 @@ import type { HealthSummary } from "@gastonapp/shared/types/health";
 import { endText, groupTreatments, houseToday, mealsText } from "@gastonapp/shared/utils/care";
 import { careSlots, missedCare, missedCareText } from "@gastonapp/shared/utils/health";
 import { formatShortDate } from "@gastonapp/shared/utils/sheet";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { healthService } from "@/api/client";
@@ -17,6 +17,7 @@ import { SmallButton } from "@/ui/form";
 import { Button, Card, Notice, Title } from "@/ui/kit";
 import { Offline, Page } from "@/ui/Page";
 import { colors } from "@/ui/theme";
+import { useWhileFocused } from "@/ui/useWhileFocused";
 
 /** Les soins du jour à cocher, puis les traitements en cours, les rendez-vous et les poids. */
 const HealthScreen = () => {
@@ -38,7 +39,7 @@ const HealthScreen = () => {
                 .catch(() => undefined),
         [],
     );
-    useFocusEffect(
+    useWhileFocused(
         useCallback(() => {
             loadHealth();
         }, [loadHealth]),

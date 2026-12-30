@@ -5,9 +5,9 @@ import type { Sheet } from "@gastonapp/shared/types/sheet";
 import type { OpeningRow } from "@gastonapp/shared/utils/boxes";
 import { yesterdayOf } from "@gastonapp/shared/utils/sheet";
 import { nextSlotOf } from "@gastonapp/shared/utils/today";
-import { useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { careService, comfortService, healthService, sheetService } from "@/api/client";
+import { useWhileFocused } from "@/ui/useWhileFocused";
 
 export interface DayExtras {
     yesterday: Sheet | null;
@@ -48,7 +48,7 @@ export const useDayExtras = (sheet: Sheet | null) => {
         }));
     }, [date, nextSlot]);
 
-    useFocusEffect(
+    useWhileFocused(
         useCallback(() => {
             reload();
         }, [reload]),

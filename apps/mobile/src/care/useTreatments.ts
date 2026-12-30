@@ -1,7 +1,7 @@
 import type { Treatment } from "@gastonapp/shared/types/care";
-import { useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { careService } from "@/api/client";
+import { useWhileFocused } from "@/ui/useWhileFocused";
 
 /** Les traitements du foyer, relus à chaque retour sur l'écran. */
 export const useTreatments = () => {
@@ -24,7 +24,7 @@ export const useTreatments = () => {
         }
     }, []);
 
-    useFocusEffect(
+    useWhileFocused(
         useCallback(() => {
             reload();
         }, [reload]),

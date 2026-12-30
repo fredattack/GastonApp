@@ -1,8 +1,8 @@
 import type { HouseholdPet } from "@gastonapp/shared/types/pet";
-import { useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { petService } from "@/api/client";
 import { errorText } from "@/api/errorText";
+import { useWhileFocused } from "@/ui/useWhileFocused";
 
 /** Les animaux du foyer, relus à chaque retour sur l'écran. */
 export const usePets = () => {
@@ -27,7 +27,7 @@ export const usePets = () => {
         setPets((current) => current?.map((item) => (item.id === pet.id ? pet : item)) ?? null);
     }, []);
 
-    useFocusEffect(
+    useWhileFocused(
         useCallback(() => {
             reload();
         }, [reload]),
