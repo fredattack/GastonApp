@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleShee
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "./Icon";
 import { colors, fonts } from "./theme";
+import { useFieldInView } from "./useFieldInView";
 
 interface BottomSheetProps {
     title: string;
@@ -13,6 +14,7 @@ interface BottomSheetProps {
 
 export const BottomSheet = ({ title, onClose, children, testID }: BottomSheetProps) => {
     const { top } = useSafeAreaInsets();
+    const { content, scrollProps } = useFieldInView();
     return (
         <Modal transparent animationType="slide" onRequestClose={onClose} supportedOrientations={["portrait", "landscape"]}>
             <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === "ios" ? "padding" : undefined}>
@@ -27,8 +29,10 @@ export const BottomSheet = ({ title, onClose, children, testID }: BottomSheetPro
                                 <Icon name="X" />
                             </Pressable>
                         </View>
-                        <ScrollView key={title} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-                            {children}
+                        <ScrollView key={title} {...scrollProps} keyboardShouldPersistTaps="handled">
+                            <View ref={content} collapsable={false} style={styles.content}>
+                                {children}
+                            </View>
                         </ScrollView>
                     </SafeAreaView>
                 </View>
