@@ -14,3 +14,9 @@ it("n'accepte que des échanges chiffrés, sauf sur le réseau local", () => {
 it("déclare ne suivre personne", () => {
     expect(expo.ios.privacyManifests.NSPrivacyTracking).toBe(false);
 });
+
+it("garde les modules d'animation aux versions attendues par Expo, sinon iOS ne se construit pas", () => {
+    const { dependencies } = jest.requireActual<{ dependencies: Record<string, string> }>("../package.json");
+    const expected = jest.requireActual<Record<string, string>>("expo/bundledNativeModules.json");
+    ["react-native-reanimated", "react-native-worklets"].forEach((name) => expect(dependencies[name]).toBe(expected[name]));
+});

@@ -20,3 +20,4 @@ Expo SDK 58, Expo Router, TypeScript strict. Voir `README.md` pour lancer et vé
 - Abonnement : le serveur seul dit si le foyer a payé (`/subscription`), jamais le téléphone. Un refus 402 porte un message prêt à afficher (`errorText`).
 - Caisse : `src/billing/till.ts` vaut `null` sans clé ou sans le module natif ; ne jamais importer `react-native-purchases` ailleurs. Rester en version 11 de ce module : la 12 ne s'installe plus par CocoaPods, et l'app iOS ne se construit pas. Aucun prix dans le code.
 - Accord avant l'assistant : `src/assistant/consent.ts`. Aucune phrase ne part avant. La société est `AI_COMPANY` (`@gastonapp/shared/utils/assistant`), à changer en même temps que `AI_PROVIDER` sur le serveur.
+- `react-native-reanimated` et `react-native-worklets` ne servent qu'à Expo Router. Ils sont déclarés pour rester aux versions d'Expo (`expo/bundledNativeModules.json`) : à changer avec le SDK, jamais seuls.
