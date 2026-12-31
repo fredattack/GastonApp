@@ -1,6 +1,7 @@
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { PetAvatar } from "@/pets/PetAvatar";
-import { Body, Button, Title } from "@/ui/kit";
+import { Button } from "@/ui/kit";
+import { colors, fonts } from "@/ui/theme";
 import { Row, Rows, WithIcon } from "./bits";
 
 /** Le premier écran d'une personne qui n'a encore aucun animal. */
@@ -10,8 +11,12 @@ export const Welcome = ({ name, onStart, onManual }: { name: string; onStart: ()
             <PetAvatar name="" species="dog" size={88} />
             <PetAvatar name="" species="cat" size={88} />
         </View>
-        <Title>Bonjour{name && ` ${name}`}, je suis Gaston</Title>
-        <Body>Parlez-moi de vos animaux, comme à quelqu&apos;un qui viendrait vous aider. Je remplis les fiches à votre place.</Body>
+        <Text accessibilityRole="header" style={styles.title}>
+            Bonjour{name && ` ${name}`}, je suis Gaston
+        </Text>
+        <Text style={styles.intro}>
+            Parlez-moi de vos animaux, comme à quelqu&apos;un qui viendrait vous aider. Je remplis les fiches à votre place.
+        </Text>
         <Rows>
             <Row>
                 <WithIcon icon="Microphone">Vous parlez ou vous écrivez</WithIcon>
@@ -28,4 +33,9 @@ export const Welcome = ({ name, onStart, onManual }: { name: string; onStart: ()
     </View>
 );
 
-const styles = StyleSheet.create({ page: { flexGrow: 1, justifyContent: "center", gap: 16, paddingVertical: 12 }, pair: { flexDirection: "row", justifyContent: "center", gap: 8 } });
+const styles = StyleSheet.create({
+    page: { gap: 16, paddingVertical: 12 },
+    pair: { flexDirection: "row", justifyContent: "center", gap: 8 },
+    title: { textAlign: "center", fontFamily: fonts.bold, fontSize: 28, lineHeight: 34, color: colors.ink },
+    intro: { textAlign: "center", fontFamily: fonts.regular, fontSize: 18, lineHeight: 25, color: colors.ink },
+});

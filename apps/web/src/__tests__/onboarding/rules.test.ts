@@ -49,7 +49,7 @@ describe("les règles de la première connexion", () => {
             ["Sacré de Birmanie", ["Neige", null]],
         ]);
         expect(settledStep("cat-breeds", pets)).toBe("cat-names");
-        expect(stepText("cat-names", pets).question).toBe("Il manque un nom. Comment s'appelle l'autre chat (Sacré de Birmanie) ?");
+        expect(stepText("cat-names", pets).question).toBe("Il manque un nom. Comment s'appelle l'autre chat (Sacré de Birmanie)\u00a0?");
         const full = applyReading(pets, reading({ pets: [said("cat", "Saphir")] }));
         expect(shape(full, "cat")[1]).toEqual(["Sacré de Birmanie", ["Neige", "Saphir"]]);
         expect(full).toHaveLength(11);
@@ -95,7 +95,7 @@ describe("les règles de la première connexion", () => {
         expect(stepAfter("dog-names", dogs())).toBe("dog-details");
         expect(stepAfter("dog-details", setCount(dogs(), "cat", 1))).toBe("cat-breeds");
         expect(stepAfter("counts", setCount([], "cat", 1))).toBe("cat-breeds");
-        expect(stepText("cat-breeds", setCount([], "cat", 1)).question).toBe("Commençons par votre chat. De quelle race ?");
+        expect(stepText("cat-breeds", setCount([], "cat", 1)).question).toBe("Commençons par votre chat. De quelle race\u00a0?");
     });
 
     it("dit ce qui reste à compléter en une phrase", () => {

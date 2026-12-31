@@ -63,18 +63,8 @@ test.describe('Scenario 1 — Premier Lancement & Onboarding', () => {
 
     // Verify onboarding page loaded
     await expect(page.locator('[data-testid="onboarding-page"]')).toBeVisible();
-    await expect(page.getByText('Bienvenue sur Gaston !')).toBeVisible();
-    await expect(
-      page.getByText('Commencez par ajouter votre premier compagnon'),
-    ).toBeVisible();
-
-    // Form fields should be visible via data-testid
-    await expect(page.locator('[data-testid="pet-form"]')).toBeVisible();
-    await expect(page.locator('[data-testid="pet-form-name"]')).toBeVisible();
-    await expect(page.locator('[data-testid="pet-form-species"]')).toBeVisible();
-
-    // Submit button should be disabled (no name entered)
-    await expect(page.locator('[data-testid="onboarding-submit"]')).toBeDisabled();
+    await expect(page.getByText(/je suis Gaston/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Remplir moi-même' })).toBeVisible();
   });
 
   test('S1.2 Flux complet — creation premier animal via onboarding → redirection dashboard', async ({
@@ -94,16 +84,13 @@ test.describe('Scenario 1 — Premier Lancement & Onboarding', () => {
     await page.goto('/onboarding');
     await page.waitForLoadState('networkidle');
 
-    // Fill the pet form with all fields from Scenario 1
-    await page.locator('[data-testid="pet-form-name"]').fill('Moustache');
-    await page.locator('[data-testid="pet-form-species"]').selectOption('cat');
-    await page.locator('[data-testid="pet-form-breed"]').fill('Persan');
-    await page.locator('[data-testid="pet-form-birthdate"]').fill('2022-06-15');
-
-    // Submit button should be enabled
-    const submitButton = page.locator('[data-testid="onboarding-submit"]');
-    await expect(submitButton).toBeEnabled();
-    await submitButton.click();
+    await page.getByRole('button', { name: 'Remplir moi-même' }).click();
+    await page.getByRole('button', { name: 'Un chat de plus' }).click();
+    await page.getByLabel('Nom, chat 1').fill('Moustache');
+    await page.getByLabel('Race (facultatif), chat 1').fill('Persan');
+    await page.getByRole('button', { name: 'Tout vérifier' }).click();
+    await page.getByRole('button', { name: /^Créer / }).click();
+    await page.getByRole('button', { name: 'Terminer' }).click();
 
     // Should redirect to dashboard after creation
     await page.waitForURL((url) => !url.pathname.includes('/onboarding'), {

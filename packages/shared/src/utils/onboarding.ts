@@ -319,7 +319,7 @@ const speciesTextOf = (step: SpeciesStep, pets: DraftPet[]): StepText => {
     };
 };
 
-export const stepText = (step: OnboardingStep, pets: DraftPet[]): StepText => {
+const textOf = (step: OnboardingStep, pets: DraftPet[]): StepText => {
     if (isSpeciesStep(step)) return speciesTextOf(step, pets);
     if ((AFTER_STEPS as string[]).includes(step)) return AFTER_TEXTS[step as AfterStep];
     if (step === "review") return { title: "On vérifie", progress: 4, question: `${pets.length > 1 ? `Voici vos ${petsText(pets.length)}` : "Voici votre animal"}. Je crée ${pets.length > 1 ? "leurs fiches" : "sa fiche"} ?` };
@@ -332,6 +332,14 @@ export const stepText = (step: OnboardingStep, pets: DraftPet[]): StepText => {
         hint: pets.length > 2 ? `${capital(NUMBERS[pets.length] ?? String(pets.length))} fiches, mais pas ${NUMBERS[pets.length] ?? pets.length} formulaires : on va les faire par groupe.` : undefined,
         examples: pets.length > 0 ? undefined : ["Deux chiens et un chat", "J'ai un élevage, une dizaine de chiens"],
     };
+};
+
+/** Un signe de ponctuation ne part jamais seul à la ligne. */
+const tied = (text: string): string => text.replace(/ (?=[?!:;])/g, "\u00a0");
+
+export const stepText = (step: OnboardingStep, pets: DraftPet[]): StepText => {
+    const text = textOf(step, pets);
+    return { ...text, question: tied(text.question) };
 };
 
 /** « Passer aux chats », « Tout vérifier » */

@@ -64,7 +64,7 @@ export const NameGroups = ({ pets, species, onPet }: { pets: DraftPet[]; species
                 </View>
                 <View style={styles.names}>
                     {group.pets.map((pet) => (
-                        <SmallButton key={pet.key} label={pet.name ?? "Un nom manque"} accessibilityLabel={pet.name ? `Corriger ${pet.name}` : "Écrire le nom qui manque"} onPress={() => onPet(pet)} />
+                        <SmallButton key={pet.key} vacant={!pet.name} label={pet.name ?? "Un nom manque"} accessibilityLabel={pet.name ? `Corriger ${pet.name}` : "Écrire le nom qui manque"} onPress={() => onPet(pet)} />
                     ))}
                 </View>
             </View>

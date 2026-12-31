@@ -63,21 +63,23 @@ interface SmallButtonProps {
     onPress: () => void;
     disabled?: boolean;
     danger?: boolean;
+    /** Une place encore vide, à remplir. */
+    vacant?: boolean;
     accessibilityLabel?: string;
 }
 
 /** Une action secondaire, posée à côté d'autres sur une même ligne. */
-export const SmallButton = ({ label, icon, onPress, disabled, danger, accessibilityLabel }: SmallButtonProps) => (
+export const SmallButton = ({ label, icon, onPress, disabled, danger, vacant, accessibilityLabel }: SmallButtonProps) => (
     <Pressable
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel ?? label}
         accessibilityState={{ disabled: !!disabled }}
         disabled={disabled}
         onPress={onPress}
-        style={({ pressed }) => [styles.chip, danger && styles.chipDanger, (pressed || disabled) && styles.pressed]}
+        style={({ pressed }) => [styles.chip, danger && styles.chipDanger, vacant && styles.chipVacant, (pressed || disabled) && styles.pressed]}
     >
         {icon && <Icon name={icon} size={18} color={danger ? colors.danger : colors.ink} />}
-        <Text style={[styles.chipText, danger && styles.chipTextDanger]}>{label}</Text>
+        <Text style={[styles.chipText, danger && styles.chipTextDanger, vacant && styles.chipTextVacant]}>{label}</Text>
     </Pressable>
 );
 
@@ -115,6 +117,8 @@ const styles = StyleSheet.create({
     chipText: { flexShrink: 1, fontFamily: fonts.bold, fontSize: 16, lineHeight: 21, color: colors.ink },
     chipTextOn: { color: colors.white },
     chipDanger: { borderColor: colors.danger },
+    chipVacant: { borderStyle: "dashed", borderColor: colors.dur },
+    chipTextVacant: { color: colors.dur },
     chipTextDanger: { color: colors.danger },
     question: { gap: 6 },
     label: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 21, color: colors.ink },

@@ -50,8 +50,10 @@ export const Row = ({ children, onPress, accessibilityLabel }: { children: React
 
 export const WithIcon = ({ icon, color = colors.sauge, children }: { icon: IconName; color?: string; children: ReactNode }) => (
     <View style={styles.withIcon}>
-        <Icon name={icon} size={24} color={color} />
-        <Text style={[styles.text, styles.fill]}>{children}</Text>
+        <View style={styles.fixed}>
+            <Icon name={icon} size={24} color={color} />
+        </View>
+        <Text style={[styles.text, styles.shrink]}>{children}</Text>
     </View>
 );
 
@@ -64,7 +66,8 @@ export const Progress = ({ value }: { value: number }) => (
 );
 
 const styles = StyleSheet.create({
-    fill: { flex: 1 },
+    shrink: { flexShrink: 1 },
+    fixed: { flexShrink: 0 },
     text: { fontFamily: fonts.semibold, fontSize: 18, lineHeight: 25, color: colors.ink },
     bubble: { maxWidth: "88%", borderRadius: 20, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 10 },
     said: { alignSelf: "flex-end", borderColor: colors.sauge, backgroundColor: colors.sauge, borderBottomRightRadius: 6 },
@@ -79,7 +82,7 @@ const styles = StyleSheet.create({
     divided: { borderTopWidth: 1, borderTopColor: colors.line },
     row: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingHorizontal: 12, paddingVertical: 8 },
     pressed: { opacity: 0.6 },
-    withIcon: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
+    withIcon: { flexShrink: 1, flexDirection: "row", alignItems: "flex-start", gap: 8 },
     progress: { flexDirection: "row", gap: 6, paddingHorizontal: 12, paddingVertical: 8 },
     segment: { flex: 1, height: 5, borderRadius: 3, backgroundColor: colors.line },
     segmentOn: { backgroundColor: colors.sauge },

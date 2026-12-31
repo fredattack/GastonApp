@@ -20,6 +20,8 @@ test.describe('Phase 4 : captures', () => {
     await page.getByTestId('register-email').fill(`maud-${Date.now()}-${page.viewportSize()!.width}@essai.gaston.test`);
     await page.getByTestId('register-password').fill('croquettes-2026');
     await page.getByTestId('register-submit').click();
+    await page.getByRole('button', { name: 'Plus tard' }).click();
+    await page.getByTestId('nav-repas').click();
     await expect(page.getByTestId('sheet-empty')).toBeVisible();
     await capture(page, testInfo, 'phase-4/inscription', '4-feuille-vide');
 
