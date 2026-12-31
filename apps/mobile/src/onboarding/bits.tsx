@@ -67,7 +67,7 @@ export const Progress = ({ value }: { value: number }) => (
 
 const styles = StyleSheet.create({
     shrink: { flexShrink: 1 },
-    fixed: { flexShrink: 0 },
+    fixed: { width: 24, flexShrink: 0 },
     text: { fontFamily: fonts.semibold, fontSize: 18, lineHeight: 25, color: colors.ink },
     bubble: { maxWidth: "88%", borderRadius: 20, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 10 },
     said: { alignSelf: "flex-end", borderColor: colors.sauge, backgroundColor: colors.sauge, borderBottomRightRadius: 6 },
