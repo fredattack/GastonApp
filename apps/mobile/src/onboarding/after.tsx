@@ -46,8 +46,8 @@ export const ReviewRows = ({ step, state, engine }: { step: "meals" | "care"; st
                     {state.review.rows.map((row) => (
                         <Row key={`${row.who}-${row.lines.join()}`}>
                             <View style={styles.fill}>
-                                <Strong>{row.who}</Strong>
-                                {row.lines.map((line) => (
+                                <Strong>{row.who ?? row.lines[0]}</Strong>
+                                {(row.who ? row.lines : row.lines.slice(1)).map((line) => (
                                     <Line key={line}>{line}</Line>
                                 ))}
                             </View>

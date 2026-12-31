@@ -1,5 +1,5 @@
 import type { DraftPet } from "@gastonapp/shared/types/onboarding";
-import { AFTER_STEPS, isSpeciesStep, stepText } from "@gastonapp/shared/utils/onboarding";
+import { AFTER_STEPS, idleText, isSpeciesStep, keptText, stepText } from "@gastonapp/shared/utils/onboarding";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
@@ -11,7 +11,7 @@ import { Portraits } from "@/onboarding/animals";
 import { AfterRows, People, Reminders, ReviewRows, Stock } from "@/onboarding/after";
 import { Asks, Panel, Progress, Said, WithIcon } from "@/onboarding/bits";
 import { PetSheet } from "@/onboarding/PetSheet";
-import { keptText, Questions } from "@/onboarding/Questions";
+import { Questions } from "@/onboarding/Questions";
 import { useOnboarding } from "@/onboarding/useOnboarding";
 import { Welcome } from "@/onboarding/Welcome";
 import { BottomSheet } from "@/ui/BottomSheet";
@@ -32,6 +32,8 @@ const OnboardingScreen = () => {
     const leave = useGoBack();
     const [asking, setAsking] = useState(false);
     const [text, setText] = useState("");
+    /** Là où on arrive en sortant, sinon l'écran d'avant. */
+    const [place, setPlace] = useState<"/repas" | "/sante" | null>(null);
     const [editing, setEditing] = useState<string | null>(null);
     const [group, setGroup] = useState<string[] | null>(null);
     const { draft, status, busy, note, said, unsent, review } = state;
@@ -40,8 +42,10 @@ const OnboardingScreen = () => {
     const names = useMemo(() => [...new Set(pets.flatMap((pet) => [pet.name, pet.breed]).filter((name): name is string => !!name))], [pets]);
 
     useEffect(() => {
-        if (isOver) leave();
-    }, [isOver, leave]);
+        if (!isOver) return;
+        if (place) router.dismissTo(place);
+        else leave();
+    }, [isOver, leave, place, router]);
 
     if (status !== "ready" || isOver) {
         return (
@@ -97,7 +101,7 @@ const OnboardingScreen = () => {
         );
     }
 
-    const { title, progress, question, hint, examples } = stepText(step, pets);
+    const { title, progress, question, examples } = stepText(step, pets);
     const filling = mode === "manual" && (step === "counts" || isSpeciesStep(step));
     const byHand = () => (isAfter ? engine.next() : engine.setMode("manual"));
 
@@ -106,14 +110,6 @@ const OnboardingScreen = () => {
         if (isAfter || (step.endsWith("details") && !filling)) return <Button kind="link" label="Passer" disabled={busy !== null} onPress={engine.next} />;
         if (filling) return <Button kind="link" label="Avec Gaston" onPress={() => (consent.accepted ? engine.setMode("assistant") : setAsking(true))} />;
         return <Button kind="link" label="Plus tard" onPress={leave} />;
-    };
-
-    const idle = () => {
-        if (step === "stock" || review) return "Ou dites ce qui change.";
-        if (step === "review") return "Ou dites ce qui ne va pas.";
-        if (step === "counts" && pets.length > 0) return "Ou dites-moi ce qui change.";
-        if (step.endsWith("names") && pets.some((pet) => step.startsWith(pet.species) && pet.name)) return "Ou dites la correction.";
-        return hint;
     };
 
     const body = () => {
@@ -129,8 +125,9 @@ const OnboardingScreen = () => {
                         done={draft.done}
                         onOpen={(next) => {
                             if (mode === "assistant" || next === "stock" || next === "people") return engine.goTo(next);
-                            engine.finish();
-                            return router.navigate(next === "meals" ? "/repas" : "/sante");
+                            // Les menus et les soins se dictent ; à la main, ils ont déjà leurs écrans.
+                            setPlace(next === "meals" ? "/repas" : "/sante");
+                            return engine.finish();
                         }}
                     />
                 </>
@@ -175,7 +172,7 @@ const OnboardingScreen = () => {
                         onText={setText}
                         thinking={busy !== null}
                         names={names}
-                        idle={idle()}
+                        idle={idleText(step, pets, !!review)}
                         onSend={(phrase) => {
                             setText("");
                             engine.send(phrase);

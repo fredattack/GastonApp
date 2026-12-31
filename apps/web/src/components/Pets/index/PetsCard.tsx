@@ -55,6 +55,7 @@ const PetCard = ({ pet, actions, onEdit }: { pet: Pet; actions: any; onEdit?: ()
                         <span className="text-feuille-muted">
                             {" "}
                             &middot; {age > 1 ? t("pets.years_old_plural", { age }) : t("pets.years_old", { age })}
+                            {pet.birthDateIsApproximate && " environ"}
                         </span>
                     )}
                 </p>

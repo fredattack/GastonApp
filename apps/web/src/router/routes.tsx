@@ -29,7 +29,7 @@ const AIAssistant = lazy(() => import("../pages/AIAssistant/AIAssistantPage"));
 const EventCalendar = lazy(
     () => import("../components/Event/list/EventCalendar"),
 );
-const Onboarding = lazy(() => import("../pages/Onboarding"));
+const Onboarding = lazy(() => import("../pages/Onboarding/OnboardingPage"));
 const NotFoundPage = lazy(() => import("../pages/NotFound/NotFoundPage"));
 const TermsOfService = lazy(() => import("../pages/TermsOfService"));
 const PrivacyPolicy = lazy(() => import("../pages/PrivacyPolicy"));

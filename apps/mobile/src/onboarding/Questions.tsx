@@ -1,5 +1,5 @@
 import type { DraftPet, OnboardingSpecies } from "@gastonapp/shared/types/onboarding";
-import { breedsText, missingText, nextLabel, petsOf, petsText, presentSpecies, sheetsText, speciesOfStep, speciesText, stepText } from "@gastonapp/shared/utils/onboarding";
+import { breedsText, missingText, nextLabel, petsOf, presentSpecies, sheetsText, speciesOfStep, speciesText, stepText } from "@gastonapp/shared/utils/onboarding";
 import type { OnboardingEngine, OnboardingState } from "@gastonapp/shared/utils/onboardingEngine";
 import { useState } from "react";
 import { Line } from "@/ui/cards";
@@ -149,5 +149,3 @@ export const Questions = (props: QuestionProps & { onGroup: (group: DraftPet[]) 
         </>
     );
 };
-
-export const keptText = (pets: DraftPet[]): string => (pets.length > 0 ? `Vos ${petsText(pets.length)} sont gardés.` : "Vos réponses sont gardées.");

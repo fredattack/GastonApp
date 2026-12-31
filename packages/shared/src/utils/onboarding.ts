@@ -383,3 +383,16 @@ export const resumeLines = (draft: OnboardingDraft): { label: string; detail: st
 export const draftPetOf = (pet: IncompletePet): DraftPet => ({ ...pet, key: `${pet.species}${pet.id}` });
 
 export const incompleteTitle = (count: number): string => `${petsText(count)} à compléter avec Gaston`;
+
+/** Sous une panne : ce qui a déjà été dit n'est pas perdu. */
+export const keptText = (pets: DraftPet[]): string => (pets.length > 1 ? `Vos ${petsText(pets.length)} sont gardés.` : "Vos réponses sont gardées.");
+
+/** Ce qui peut encore se dire, au-dessus du micro. */
+export const idleText = (step: OnboardingStep, pets: DraftPet[], reviewing: boolean): string | undefined => {
+    if (step === "stock" || reviewing) return "Ou dites ce qui change.";
+    if (step === "review") return "Ou dites ce qui ne va pas.";
+    if (step === "counts") return pets.length > 0 ? "Ou dites-moi ce qui change." : undefined;
+    const species = speciesOfStep(step);
+    if (species && step.endsWith("names") && petsOf(pets, species).some((pet) => pet.name)) return "Ou dites la correction.";
+    return stepText(step, pets).hint;
+};

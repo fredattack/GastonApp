@@ -55,6 +55,7 @@ const ThePetFormPage = ({ pet }: { pet?: Pet }) => {
         ownerId: pet?.ownerId ?? "",
         species: pet?.species ?? "dog",
         breed: "",
+        gender: pet?.gender ?? "",
     });
 
     const openTreatmentEditor = searchParams.get("ajout") === "traitement";
@@ -78,6 +79,7 @@ const ThePetFormPage = ({ pet }: { pet?: Pet }) => {
                     ownerId: found.ownerId || "",
                     species: found.species || "dog",
                     breed: found.breed || "",
+                    gender: found.gender ?? "",
                 });
             }
         }

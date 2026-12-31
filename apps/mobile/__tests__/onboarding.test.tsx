@@ -117,6 +117,8 @@ describe("la première connexion", () => {
         expect(await screen.findByText("2 fiches créées.")).toBeTruthy();
         expect(screen.queryByLabelText("Votre phrase")).toBeNull();
         expect(calls("/onboarding/understand")).toHaveLength(0);
+        await press("button", /^Les repas/);
+        expect(await screen.findByTestId("meals-screen")).toBeTruthy();
     });
 
     it("garde la phrase sans réseau", async () => {

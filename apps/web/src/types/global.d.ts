@@ -7,6 +7,8 @@ declare global {
 
     interface PetFormData {
         birthDate: string; // YYYY-MM-DD
+        birthDateIsApproximate?: boolean;
+        gender?: string | null;
         breed: string;
         created_at: string; // YYYY-MM-DD hh:ii
         id: string | null; // null if new pet
@@ -19,6 +21,8 @@ declare global {
 
     interface Pet {
         birthDate: string;
+        birthDateIsApproximate?: boolean;
+        gender?: string | null;
         breed: string;
         created_at: string;
         id: string;

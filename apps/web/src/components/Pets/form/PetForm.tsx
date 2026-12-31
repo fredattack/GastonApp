@@ -3,6 +3,7 @@ import React, {
     useImperativeHandle,
 } from "react";
 import { useTranslation } from "react-i18next";
+import { GENDERS } from "@gastonapp/shared/utils/pets";
 import { modelService } from "../../../services";
 import { useToast } from "../../../providers/ToastProvider";
 import {
@@ -127,6 +128,28 @@ const PetForm = forwardRef<{ handleSubmit: () => Promise<void> }, PetFormProps>(
                             {speciesOptions.map((opt) => (
                                 <option key={opt.value} value={opt.value}>
                                     {opt.label}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+
+                    {/* Sexe */}
+                    <div className="space-y-2">
+                        <label htmlFor="gender" className="block text-sm font-semibold text-feuille-muted">
+                            Sexe
+                        </label>
+                        <select
+                            id="gender"
+                            name="gender"
+                            data-testid="pet-form-gender"
+                            value={petFormData?.gender ?? ""}
+                            onChange={onChange}
+                            className="w-full px-4 py-3 text-base bg-lin-1 border-2 border-lin-5 rounded-xl text-dark focus:outline-none focus:border-primary-400 focus:shadow-[0_0_0_3px_rgba(143,169,152,0.1)] transition-all min-h-[48px] appearance-none"
+                        >
+                            <option value="">Je ne sais pas</option>
+                            {GENDERS.map((item) => (
+                                <option key={item.value} value={item.value}>
+                                    {item.label}
                                 </option>
                             ))}
                         </select>

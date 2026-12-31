@@ -328,6 +328,13 @@ const Pets = () => {
                         {t("pets.no_pets_description")}
                     </p>
                     <button
+                        type="button"
+                        onClick={() => navigate("/onboarding")}
+                        className="mb-3 inline-flex min-h-[48px] items-center rounded-full bg-feuille-sauge px-6 py-3 text-base font-semibold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-sauge focus-visible:ring-offset-2"
+                    >
+                        Commencer avec Gaston
+                    </button>
+                    <button
                         onClick={handleCreate}
                         className="inline-flex items-center gap-2 bg-dark text-white px-6 py-3 rounded-full font-semibold text-sm hover:bg-[#1A1A1A] transition-all"
                     >

@@ -31,6 +31,7 @@ vi.mock("../../services/SheetService", () => ({
 }));
 vi.mock("../../services/ComfortService", () => ({ comfortService: { stock: api.stock, openingPlan: api.openingPlan } }));
 vi.mock("../../services/CareService", () => ({ careService: { list: api.list } }));
+vi.mock("../../hooks/useOnboardingRecord", () => ({ useOnboardingRecord: () => ({ record: null, resuming: false, later: () => undefined }) }));
 vi.mock("../../services/HealthService", () => ({ healthService: { get: api.events } }));
 
 const checked = (lines: SheetLine[], id: string, slot: MealSlot): SheetLine[] =>
@@ -177,7 +178,7 @@ describe("page Aujourd'hui", () => {
         expect(screen.getByTestId("today-meals-current-value")).toHaveTextContent("1/7");
         expect(screen.getByTestId("today-care-current-value")).toHaveTextContent("0/1");
         expect(screen.getByTestId("today-meals-next-value")).toHaveTextContent("0/4");
-        expect(screen.getByTestId("today-unchecked")).toHaveTextContent("6 repas du matin pas encore cochés");
+        expect(screen.getByTestId("today-unchecked")).toHaveTextContent("6 repas du matin à donner");
         expect(screen.getByTestId("today-unchecked")).toHaveAttribute("href", "/repas");
         expect(screen.getByTestId("today-not-taken")).toHaveTextContent("Pablo n'a pas pris Cortivet au repas du matin");
         expect(screen.getByTestId("today-not-taken")).toHaveAttribute("href", "/sante");

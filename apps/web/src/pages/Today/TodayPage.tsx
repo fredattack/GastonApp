@@ -6,7 +6,7 @@ import type { OpeningRow } from "@gastonapp/shared/utils/boxes";
 import { foodTone, formatShortDate, yesterdayOf } from "@gastonapp/shared/utils/sheet";
 import {
     FOR_SLOT,
-    namesPreview,
+    mealsToGiveText,
     nextSlotOf,
     nextSlotText,
     OF_SLOT,
@@ -22,6 +22,8 @@ import {
 import { sheetService } from "../../services/SheetService";
 import { TONE_STYLES } from "../../components/Sheet/TotalsBar";
 import { MissedCareAlert } from "../../components/Care/TodayCare";
+import { CompleteCard, ResumeCard } from "../../components/Onboarding/TodayCards";
+import { useOnboardingRecord } from "../../hooks/useOnboardingRecord";
 import UnfinishedMeals from "../../components/Care/UnfinishedMeals";
 
 const card =
@@ -70,6 +72,7 @@ const Counter: React.FC<{
 const TodayPage: React.FC = () => {
     const today = useHealthToday();
     const { reload } = today;
+    const onboarding = useOnboardingRecord();
     const [extras, setExtras] = useState<Extras | null>(null);
 
     useEffect(() => {
@@ -171,6 +174,8 @@ const TodayPage: React.FC = () => {
                 </button>
             </div>
         );
+    } else if (view.isEmpty && onboarding.resuming) {
+        body = null;
     } else if (view.isEmpty) {
         body = (
             <div
@@ -268,14 +273,9 @@ const TodayPage: React.FC = () => {
                                         data-testid="today-unchecked"
                                         className="block rounded-2xl border-2 border-feuille-danger bg-feuille-danger-soft px-3 py-2.5 font-bold text-feuille-danger focus:outline-none focus-visible:ring-2 focus-visible:ring-feuille-danger"
                                     >
-                                        {view.unchecked.length === 1
-                                            ? `1 repas ${OF_SLOT[slot]} pas encore coché`
-                                            : `${view.unchecked.length} repas ${OF_SLOT[slot]} pas encore cochés`}
-                                        {" · "}
-                                        {namesPreview(
-                                            view.unchecked.map(
-                                                (line) => line.label,
-                                            ),
+                                        {mealsToGiveText(
+                                            slot,
+                                            view.unchecked.map((line) => line.label),
                                         )}
                                     </Link>
                                 )}
@@ -458,7 +458,11 @@ const TodayPage: React.FC = () => {
                     Mode mur
                 </Link>
             </header>
-            <main className="min-h-0 flex-1 overflow-y-auto">{body}</main>
+            <main className="min-h-0 flex-1 overflow-y-auto">
+                {onboarding.record && onboarding.resuming && <ResumeCard record={onboarding.record} onLater={onboarding.later} />}
+                {body}
+                {onboarding.record && !onboarding.resuming && <CompleteCard record={onboarding.record} />}
+            </main>
         </div>
     );
 };
