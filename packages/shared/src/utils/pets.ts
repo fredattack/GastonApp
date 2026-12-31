@@ -1,4 +1,4 @@
-import type { HouseholdPet, PetPayload } from "../types/pet";
+import type { HouseholdPet, PetGender, PetPayload } from "../types/pet";
 
 export const SPECIES: { value: string; label: string }[] = [
     { value: "dog", label: "Chien" },
@@ -8,6 +8,13 @@ export const SPECIES: { value: string; label: string }[] = [
     { value: "other", label: "Autre" },
 ];
 
+export const GENDERS: { value: PetGender; label: string }[] = [
+    { value: "female", label: "Femelle" },
+    { value: "male", label: "Mâle" },
+];
+
+const genderOf = (value: string | null | undefined): PetGender | null => GENDERS.find((item) => item.value === value)?.value ?? null;
+
 export const speciesLabel = (species: string | null | undefined): string =>
     SPECIES.find((item) => item.value === species)?.label ?? "Autre";
 
@@ -16,6 +23,7 @@ export interface PetForm {
     species: string;
     breed: string;
     birthDate: string;
+    gender: PetGender | null;
     isActive: boolean;
 }
 
@@ -24,6 +32,7 @@ export const petFormOf = (pet?: HouseholdPet): PetForm => ({
     species: pet?.species ?? "dog",
     breed: pet?.breed ?? "",
     birthDate: pet?.birthDate?.slice(0, 10) ?? "",
+    gender: genderOf(pet?.gender),
     isActive: pet?.isActive ?? true,
 });
 
@@ -70,11 +79,13 @@ const emptyToNull = (value: unknown): string | null => {
     return trimmed === "" ? null : trimmed;
 };
 
-export const petPayloadOf = (form: { name?: string; species?: string; breed?: string | null; birthDate?: string | null; isActive?: boolean }): PetPayload => ({
+export const petPayloadOf = (form: { name?: string; species?: string; breed?: string | null; birthDate?: string | null; gender?: string | null; isActive?: boolean }): PetPayload => ({
     name: (form.name ?? "").trim(),
     species: form.species ?? "other",
     breed: emptyToNull(form.breed),
     birth_date: emptyToNull(form.birthDate)?.slice(0, 10) ?? null,
+    // Un formulaire qui ne demande pas le sexe ne doit pas l'effacer.
+    ...(form.gender === undefined ? {} : { gender: genderOf(form.gender) }),
     is_active: form.isActive ?? true,
 });
 
@@ -88,9 +99,9 @@ export const petAge = (birthDate: string | null | undefined, now: Date = new Dat
     return age >= 0 ? age : null;
 };
 
-export const petAgeText = (birthDate: string | null | undefined, now: Date = new Date()): string | null => {
+export const petAgeText = (birthDate: string | null | undefined, now: Date = new Date(), approximate = false): string | null => {
     const age = petAge(birthDate, now);
     if (age === null) return null;
     if (age === 0) return "moins d'un an";
-    return `${age} an${age > 1 ? "s" : ""}`;
+    return `${age} an${age > 1 ? "s" : ""}${approximate ? " environ" : ""}`;
 };

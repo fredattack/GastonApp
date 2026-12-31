@@ -8,9 +8,9 @@ const ANSWER_TIMEOUT_MS = 60_000;
 
 export const createAssistantService = (http: AxiosInstance) => ({
     /** Rend la réponse de l'assistant, refus compris ; ne lève une erreur que s'il n'y en a pas eu. */
-    async ask(prompt: string, options: { confirmed?: boolean; sessionId?: string } = {}): Promise<AssistantReply> {
+    async ask(prompt: string, options: { confirmed?: boolean; sessionId?: string; review?: boolean } = {}): Promise<AssistantReply> {
         try {
-            return (await http.post<AssistantReply>("/ai", { prompt, confirmed: options.confirmed ?? false, ...(options.sessionId ? { sessionId: options.sessionId } : {}) }, { timeout: ANSWER_TIMEOUT_MS })).data;
+            return (await http.post<AssistantReply>("/ai", { prompt, confirmed: options.confirmed ?? false, ...(options.review ? { review: true } : {}), ...(options.sessionId ? { sessionId: options.sessionId } : {}) }, { timeout: ANSWER_TIMEOUT_MS })).data;
         } catch (error) {
             const data = (error as { response?: { data?: Partial<AssistantReply> } })?.response?.data;
             if (data?.status && data.status !== "executed") return data as AssistantReply;

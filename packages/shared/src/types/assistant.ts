@@ -1,6 +1,12 @@
 import type { OpeningPlan } from "../utils/boxes";
 import type { FoodPackages } from "./sheet";
 
+/** Ce qu'une demande va écrire, pour un animal ou plusieurs qui ont la même chose. */
+export interface ReviewRow {
+    who: string | null;
+    lines: string[];
+}
+
 /** Ce que l'assistant répond. Seul « executed » veut dire que quelque chose a été fait. */
 export interface AssistantReply {
     status: "executed" | "needs_confirmation" | "needs_clarification" | "failed" | "low_confidence" | "error";
@@ -8,7 +14,7 @@ export interface AssistantReply {
     result?: unknown;
     message?: string;
     conversationResponse?: string;
-    confirmationNeeded?: { message?: string; question?: string } | null;
+    confirmationNeeded?: { message?: string; question?: string; rows?: ReviewRow[] } | null;
 }
 
 export interface AssistantOpeningFood {
