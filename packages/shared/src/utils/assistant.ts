@@ -7,7 +7,7 @@ export const AI_COMPANY = "OpenAI";
 
 /** L'accord demandé avant la première phrase. Le nom de la société est derrière « Qui reçoit vos phrases ? ». */
 export const CONSENT_TEXTS = [
-    "Gaston est un assistant qui utilise l'intelligence artificielle. Pour vous comprendre, il envoie vos phrases à un service externe, avec ce qu'il faut savoir de vos animaux : nom, espèce, race, âge et sexe.",
+    "Gaston est un assistant qui utilise l'intelligence artificielle. Pour vous comprendre, il envoie vos phrases à un service externe, avec ce qu'il faut savoir de vos animaux : nom, espèce, race, âge, sexe, poids, aliments et rendez-vous à venir.",
     "Votre nom et votre adresse e-mail ne sont pas envoyés. Évitez de les dire dans vos phrases.",
     "Vous pouvez aussi utiliser toute l'application sans l'assistant.",
 ];
