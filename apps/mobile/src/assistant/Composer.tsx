@@ -14,10 +14,12 @@ interface ComposerProps {
     thinking: boolean;
     /** Noms des animaux et des aliments : le téléphone les reconnaît mieux s'il les connaît. */
     names: string[];
+    /** Ce qui peut se dire ici, tant que rien d'autre n'est à signaler. */
+    idle?: string;
 }
 
 /** Parler ou écrire. */
-export const Composer = ({ text, onText, onSend, thinking, names }: ComposerProps) => {
+export const Composer = ({ text, onText, onSend, thinking, names, idle }: ComposerProps) => {
     const [dictated, setDictated] = useState(false);
     /** Ce qui était écrit à la main avant de parler : la dictée le complète. */
     const written = useRef("");
@@ -42,6 +44,7 @@ export const Composer = ({ text, onText, onSend, thinking, names }: ComposerProp
         if (listening) return "Je vous écoute. Touchez le carré pour envoyer.";
         if (problem) return problem.text;
         if (dictated && !empty) return "Vérifiez la phrase, puis envoyez-la.";
+        if (idle) return idle;
         return supported ? null : "Pour dicter, touchez le micro du clavier.";
     };
     const shown = hint();

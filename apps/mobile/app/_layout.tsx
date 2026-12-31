@@ -25,6 +25,7 @@ const Navigation = () => {
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
             <Stack.Protected guard={!!user}>
                 <Stack.Screen name="(tabs)" />
+                <Stack.Screen name="bienvenue" />
                 <Stack.Screen name="animal/nouveau" />
                 <Stack.Screen name="animal/[id]" />
                 <Stack.Screen name="notifications" />

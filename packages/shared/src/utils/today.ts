@@ -123,6 +123,9 @@ export const pendingCare = (sheet: Sheet, slot: MealSlot): CareItem[] =>
 export const pendingCareText = (items: CareItem[]): string =>
     `${items.length} soin${items.length > 1 ? "s" : ""} à donner · ${namesPreview(items.map((item) => `${item.pet_name} (${item.medication})`))}`;
 
+/** « 11 repas du matin à donner · Nala, Oscar, Praline… » */
+export const mealsToGiveText = (slot: MealSlot, labels: string[]): string => `${labels.length} repas ${OF_SLOT[slot]} à donner · ${namesPreview(labels)}`;
+
 export const takeOutFor = (
     rows: OpeningRow[],
     stock: StockEstimate[],

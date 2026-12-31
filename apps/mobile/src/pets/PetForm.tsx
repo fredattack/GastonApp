@@ -1,5 +1,5 @@
 import type { HouseholdPet } from "@gastonapp/shared/types/pet";
-import { petFormErrors, petFormOf, petPayloadOf, SPECIES } from "@gastonapp/shared/utils/pets";
+import { GENDERS, petFormErrors, petFormOf, petPayloadOf, SPECIES } from "@gastonapp/shared/utils/pets";
 import { useState } from "react";
 import { Switch, View } from "react-native";
 import { petService } from "@/api/client";
@@ -45,6 +45,11 @@ export const PetForm = ({ pet, onSaved }: PetFormProps) => {
             <Question label="Espèce" error={problem("species")}>
                 {SPECIES.map((item) => (
                     <Chip key={item.value} single label={item.label} on={form.species === item.value} onPress={() => setForm({ ...form, species: item.value })} />
+                ))}
+            </Question>
+            <Question label="Sexe (facultatif)">
+                {GENDERS.map((item) => (
+                    <Chip key={item.value} single label={item.label} on={form.gender === item.value} onPress={() => setForm({ ...form, gender: item.value })} />
                 ))}
             </Question>
             <Field label="Race (facultatif)" value={form.breed} maxLength={50} onChangeText={(breed) => setForm({ ...form, breed })} />

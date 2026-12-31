@@ -286,14 +286,15 @@ export const createOnboardingEngine = ({ onboarding, assistant, comfort, pets: p
             keep({ pets: editPet(state.draft.pets, key, change) });
         },
         removePet(key: string) {
-            keep({ pets: state.draft.pets.filter((pet) => pet.key !== key) });
+            const pets = state.draft.pets.filter((pet) => pet.key !== key);
+            keep({ pets, step: settledStep(state.draft.step, pets) });
         },
 
         /** « C'est juste » ou « Passer » : la question suivante. */
         next() {
             const { step, mode, pets } = state.draft;
             if (isAfter(step)) leaveAfter();
-            else goTo(mode === "manual" ? manualStepAfter(step, pets) : stepAfter(step, pets));
+            else goTo(mode === "manual" ? manualStepAfter(step, pets) : settledStep(stepAfter(step, pets), pets));
         },
         goTo,
 

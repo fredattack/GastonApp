@@ -15,7 +15,7 @@ import { colors } from "@/ui/theme";
 const SEARCH_FROM = 8;
 
 const describe = (pet: HouseholdPet): string =>
-    [pet.breed || speciesLabel(pet.species), petAgeText(pet.birthDate), pet.isActive ? null : "inactif"].filter(Boolean).join(" · ");
+    [pet.breed || speciesLabel(pet.species), petAgeText(pet.birthDate, undefined, pet.birthDateIsApproximate), pet.isActive ? null : "inactif"].filter(Boolean).join(" · ");
 
 const PetsScreen = () => {
     const router = useRouter();
@@ -39,8 +39,9 @@ const PetsScreen = () => {
             {pets?.length === 0 && (
                 <Card>
                     <Title>Pas encore d&apos;animal</Title>
-                    <Body muted>Ajoutez votre premier animal, puis son menu.</Body>
-                    <Button label="Ajouter un animal" onPress={add} />
+                    <Body muted>Parlez-en à Gaston : il remplit les fiches à votre place. Vous pouvez aussi les écrire vous-même.</Body>
+                    <Button label="Commencer avec Gaston" onPress={() => router.push("/bienvenue")} />
+                    <Button kind="outline" label="Ajouter un animal" onPress={add} />
                 </Card>
             )}
             {pets && pets.length >= SEARCH_FROM && <Field label="Chercher un animal" value={search} onChangeText={setSearch} autoCorrect={false} />}

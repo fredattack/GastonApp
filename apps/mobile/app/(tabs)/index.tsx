@@ -1,11 +1,13 @@
 import { missedCareText, namesText } from "@gastonapp/shared/utils/health";
 import { clockOf } from "@gastonapp/shared/utils/reminders";
 import { foodTone, formatDay, formatShortDate, formatTime, SLOT_LABELS } from "@gastonapp/shared/utils/sheet";
-import { FOR_SLOT, namesPreview, nextSlotText, OF_SLOT, pendingCareText, takeOutText, todayView } from "@gastonapp/shared/utils/today";
+import { FOR_SLOT, mealsToGiveText, nextSlotText, OF_SLOT, pendingCareText, takeOutText, todayView } from "@gastonapp/shared/utils/today";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { TalkButton } from "@/assistant/TalkButton";
+import { CompleteCard, ResumeCard } from "@/onboarding/TodayCards";
+import { useOnboardingRecord } from "@/onboarding/useOnboardingRecord";
 import { usePush } from "@/push/PushProvider";
 import { useSheet } from "@/sheet/SheetProvider";
 import { BoxCalculator } from "@/stock/BoxCalculator";
@@ -38,6 +40,7 @@ const TodayScreen = () => {
     const { extras, reload } = useDayExtras(sheet);
     const view = useMemo(() => sheet && todayView({ sheet, ...extras }), [sheet, extras]);
     const push = usePush();
+    const onboarding = useOnboardingRecord();
     const toMeals = () => router.navigate("/repas");
     const toHealth = () => router.navigate("/sante");
     const toDay = (date: string) => router.push({ pathname: "/calendrier", params: { jour: date.slice(0, 10) } });
@@ -56,6 +59,7 @@ const TodayScreen = () => {
             );
         }
         if (!sheet || !view) return <ActivityIndicator accessibilityLabel="Chargement de la journée" size="large" color={colors.sauge} style={styles.loading} />;
+        if (view.isEmpty && onboarding.resuming) return null;
         if (view.isEmpty) {
             return (
                 <Card>
@@ -95,8 +99,10 @@ const TodayScreen = () => {
                 {unchecked.length > 0 && (
                     <InfoCard tone="danger" onPress={toMeals} testID="today-unchecked">
                         <Strong danger>
-                            {unchecked.length === 1 ? `1 repas ${OF_SLOT[slot]} pas encore coché` : `${unchecked.length} repas ${OF_SLOT[slot]} pas encore cochés`} ·{" "}
-                            {namesPreview(unchecked.map((line) => line.label))}
+                            {mealsToGiveText(
+                                slot,
+                                unchecked.map((line) => line.label),
+                            )}
                         </Strong>
                     </InfoCard>
                 )}
@@ -130,7 +136,7 @@ const TodayScreen = () => {
 
                 {push.on === null && (
                     <InfoCard testID="today-notifications">
-                        <Strong>Être prévenu si un repas ou un soin n&apos;est pas coché ?</Strong>
+                        <Strong>Être prévenu si un repas ou un soin n&apos;a pas été donné ?</Strong>
                         <View style={styles.offer}>
                             <SmallButton icon="BellRinging" label="Choisir" accessibilityLabel="Choisir les notifications" onPress={() => router.push("/notifications")} />
                             <SmallButton label="Non merci" onPress={push.decline} />
@@ -191,7 +197,7 @@ const TodayScreen = () => {
             title="Aujourd'hui"
             subtitle={sheet && view ? `${formatShortDate(sheet.date)} · ${FOR_SLOT[view.slot].replace(/^le /, "")}` : " "}
             action={sheet && <TalkButton />}
-            onRefresh={() => Promise.all([engine.load(), reload()])}
+            onRefresh={() => Promise.all([engine.load(), reload(), onboarding.reload()])}
             testID="today-screen"
         >
             {sheet && offline && (
@@ -199,7 +205,9 @@ const TodayScreen = () => {
                     Pas de réseau. Journée enregistrée {formatDay(shownSince ?? sheet.generated_at)} à {formatTime(shownSince ?? sheet.generated_at)}.
                 </Offline>
             )}
+            {onboarding.record && onboarding.resuming && <ResumeCard record={onboarding.record} onLater={onboarding.later} />}
             {body()}
+            {onboarding.record && !onboarding.resuming && <CompleteCard record={onboarding.record} />}
         </Page>
     );
 };

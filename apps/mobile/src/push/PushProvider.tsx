@@ -58,7 +58,7 @@ interface PushValue extends Saved {
     unsent: boolean;
     /** Les derniers rappels n'ont pas pu être programmés sur ce téléphone. */
     refused: boolean;
-    turnOn: () => Promise<Permission>;
+    turnOn: (choices?: Partial<PushChoices>) => Promise<Permission>;
     turnOff: () => Promise<void>;
     choose: (choices: Partial<PushChoices>) => void;
     decline: () => void;
@@ -204,10 +204,10 @@ export const PushProvider = ({ children }: { children: ReactNode }) => {
             alone,
             unsent,
             refused,
-            turnOn: async () => {
+            turnOn: async (choices = {}) => {
                 const answer = await askPermission();
                 setPermission(answer);
-                keep({ ...saved, on: answer === "granted" });
+                keep({ ...saved, ...choices, on: answer === "granted" });
                 return answer;
             },
             turnOff: async () => {

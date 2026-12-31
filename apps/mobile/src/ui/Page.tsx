@@ -15,6 +15,10 @@ interface PageProps {
     /** Page ouverte par-dessus une autre : une flèche ramène à la précédente. */
     onBack?: () => void;
     onRefresh?: () => Promise<unknown>;
+    /** Sans barre d'onglets ni flèche : la page garde elle-même la place du bas de l'écran. */
+    alone?: boolean;
+    /** Sous le titre, sans défiler. */
+    under?: ReactNode;
     footer?: ReactNode;
     /** Une conversation : le bas de page reste au-dessus du clavier, et la page suit le dernier message. */
     chat?: { follow: boolean };
@@ -23,7 +27,7 @@ interface PageProps {
 }
 
 /** Une page de l'application : titre, contenu qui défile, tirer pour relire. */
-export const Page = ({ title, subtitle, action, onBack, onRefresh, footer, chat, children, testID }: PageProps) => {
+export const Page = ({ title, subtitle, action, onBack, onRefresh, alone, under, footer, chat, children, testID }: PageProps) => {
     const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
     const [pulling, setPulling] = useState(false);
     const pull = async () => {
@@ -33,7 +37,7 @@ export const Page = ({ title, subtitle, action, onBack, onRefresh, footer, chat,
     };
 
     return (
-        <SafeAreaView edges={onBack ? ["top", "left", "right", "bottom"] : ["top", "left", "right"]} style={styles.screen} testID={testID}>
+        <SafeAreaView edges={onBack || alone ? ["top", "left", "right", "bottom"] : ["top", "left", "right"]} style={styles.screen} testID={testID}>
             <KeyboardAvoidingView enabled={!!chat} behavior="padding" style={styles.column}>
                 <View style={styles.header}>
                     {onBack && <IconButton icon="CaretLeft" label="Retour" onPress={onBack} />}
@@ -45,6 +49,7 @@ export const Page = ({ title, subtitle, action, onBack, onRefresh, footer, chat,
                     </View>
                     {action}
                 </View>
+                {under}
                 <ScrollView
                     style={styles.fill}
                     contentContainerStyle={styles.content}

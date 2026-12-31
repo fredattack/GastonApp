@@ -5,6 +5,19 @@ import { proposalIn } from "./reminders";
 /** La société qui reçoit les phrases. À changer avec AI_PROVIDER sur le serveur. */
 export const AI_COMPANY = "OpenAI";
 
+/** L'accord demandé avant la première phrase. Le nom de la société est derrière « Qui reçoit vos phrases ? ». */
+export const CONSENT_TEXTS = [
+    "Gaston est un assistant qui utilise l'intelligence artificielle. Pour vous comprendre, il envoie vos phrases à un service externe, avec ce qu'il faut savoir de vos animaux : nom, espèce, race, âge et sexe.",
+    "Votre nom et votre adresse e-mail ne sont pas envoyés. Évitez de les dire dans vos phrases.",
+    "Vous pouvez aussi utiliser toute l'application sans l'assistant.",
+];
+export const VET_NOTICE = "Les conseils de Gaston ne remplacent pas l'avis d'un vétérinaire.";
+export const RECEIVER_TITLE = "Qui reçoit vos phrases ?";
+export const RECEIVER_TEXTS = [
+    `Vos phrases sont lues par ${AI_COMPANY}, une société d'intelligence artificielle. Gaston lui envoie seulement ce qu'il faut pour vous comprendre.`,
+    "Si cette société change, Gaston vous redemande votre accord.",
+];
+
 export const NOTHING_NOTED = "Rien n'a été noté.";
 
 const CLAIMS_DONE =

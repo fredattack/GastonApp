@@ -238,9 +238,20 @@ export const aboutOf = (step: OnboardingStep): OnboardingAbout | null => {
 /** Là où une réponse mène d'elle-même : les races complètes appellent les noms, déjà dits ou non. */
 export const settledStep = (step: OnboardingStep, pets: DraftPet[]): OnboardingStep => {
     const species = speciesOfStep(step);
-    if (!species || !step.endsWith("breeds")) return step;
+    if (pets.length === 0 && (species || step === "review")) return "counts";
+    if (!species) return step;
     const own = petsOf(pets, species);
-    return own.length > 0 && (own.every((pet) => pet.breed) || own.some((pet) => pet.name)) ? `${species}-names` : step;
+    // Finalement, il n'y a pas d'animal de cette espèce.
+    if (own.length === 0) return settledStep(`${presentSpecies(pets)[0]}-breeds`, pets);
+    if (!step.endsWith("breeds")) return step;
+    return (own.every((pet) => pet.breed) || own.some((pet) => pet.name)) ? `${species}-names` : step;
+};
+
+/** « Le compte est bon, 5 sur 5. » */
+export const breedsText = (own: DraftPet[]): string => {
+    const known = own.filter((pet) => pet.breed).length;
+    if (own.length === 1) return known ? "C'est noté." : "Sans la race pour l'instant.";
+    return known === own.length ? `Le compte est bon, ${known} sur ${own.length}.` : `J'ai la race de ${known} sur ${own.length}. Le reste pourra attendre.`;
 };
 
 export interface StepText {
@@ -351,7 +362,13 @@ export const changeNote = (before: DraftPet[], after: DraftPet[], reading: Onboa
 /** Une personne sans animal et qui n'a encore rien commencé. */
 export const shouldStart = (record: OnboardingRecord): boolean => record.draft === null && record.pets_count === 0;
 
-export const canResume = (record: OnboardingRecord): boolean => record.draft !== null && record.draft.step !== "finished";
+export const canResume = (record: OnboardingRecord): boolean => !!record.draft && record.draft.step !== "finished";
+
+/** Les réponses gardées sur l'appareil, plus récentes que celles du serveur. */
+export const withMemory = (record: OnboardingRecord, waiting: string | null): OnboardingRecord => (waiting ? { ...record, draft: JSON.parse(waiting) as OnboardingDraft } : record);
+
+export const memoryKey = (userId: number | undefined): string => `gaston.onboarding.${userId}`;
+export const laterKey = (userId: number | undefined): string => `gaston.onboarding.plus-tard.${userId}`;
 
 /** Où en est le parcours, pour la carte « On reprend ? ». */
 export const resumeLines = (draft: OnboardingDraft): { label: string; detail: string }[] => {

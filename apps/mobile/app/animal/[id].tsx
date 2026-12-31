@@ -79,7 +79,7 @@ const PetScreen = () => {
     return (
         <Page
             title={pet.name}
-            subtitle={[pet.breed || speciesLabel(pet.species), petAgeText(pet.birthDate)].filter(Boolean).join(" · ")}
+            subtitle={[pet.breed || speciesLabel(pet.species), petAgeText(pet.birthDate, undefined, pet.birthDateIsApproximate)].filter(Boolean).join(" · ")}
             onBack={back}
             onRefresh={() => Promise.all([reload(), sheet.engine.load()])}
             footer={<NoticeBar notice={sheet.state.notice} onDismiss={sheet.engine.dismissNotice} />}

@@ -64,7 +64,7 @@ describe("l'accord avant la première phrase", () => {
     it("dit à qui partent les phrases et n'envoie rien avant l'accord", async () => {
         localStore().removeItem(CONSENT);
         await open("/assistant", "assistant-screen");
-        expect(await screen.findByText(/envoie vos phrases à OpenAI/)).toBeTruthy();
+        expect(await screen.findByText(/envoie vos phrases à un service externe/)).toBeTruthy();
         expect(screen.queryByLabelText("Votre phrase")).toBeNull();
         await press("button", "J'accepte");
         await write("Rex a mangé");
@@ -74,7 +74,7 @@ describe("l'accord avant la première phrase", () => {
 
     it("se retire à tout moment", async () => {
         await open("/assistant", "assistant-screen");
-        await press("button", "Ne plus envoyer mes phrases à OpenAI");
+        await press("button", "Ne plus envoyer mes phrases");
         expect(await screen.findByRole("button", { name: "J'accepte" })).toBeTruthy();
         expect(localStore().getItem(CONSENT)).toBeNull();
     });

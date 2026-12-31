@@ -105,7 +105,7 @@ describe("la page Aujourd'hui", () => {
 
         expect(await screen.findByLabelText("0 sur 2 repas du matin")).toBeTruthy();
         expect(screen.getByLabelText("0 sur 1 soin du matin")).toBeTruthy();
-        expect(screen.getByTestId("today-unchecked")).toHaveTextContent(/2 repas du matin pas encore cochés · Rex, Mina/);
+        expect(screen.getByTestId("today-unchecked")).toHaveTextContent(/2 repas du matin à donner · Rex, Mina/);
     });
 
     it("sans menu, montre quand même le soin qui attend, et ne dit pas que tout est à jour", async () => {
@@ -254,7 +254,7 @@ describe("les animaux", () => {
         await screen.findByTestId("pet-screen");
         await type("Race (facultatif)", "Beagle");
         await press("button", "Enregistrer");
-        await waitFor(() => expect(put).toHaveBeenCalledWith("/pets/1", { name: "Rex", species: "dog", breed: "Beagle", birth_date: "2020-05-01", is_active: true }));
+        await waitFor(() => expect(put).toHaveBeenCalledWith("/pets/1", { name: "Rex", species: "dog", breed: "Beagle", gender: null, birth_date: "2020-05-01", is_active: true }));
     });
 
     it("s'ajoutent, puis la fiche propose le menu", async () => {

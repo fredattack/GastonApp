@@ -9,8 +9,13 @@ import { LinkText } from "@/household/LinkText";
 import { Problem } from "@/ui/form";
 import { Body, Button, Notice } from "@/ui/kit";
 
+interface InviteProps {
+    label?: string;
+    intro?: string;
+}
+
 /** Le lien à envoyer pour que quelqu'un d'autre voie les mêmes animaux. */
-export const Invite = () => {
+export const Invite = ({ label = "Inviter quelqu'un", intro = "La personne invitée verra les mêmes animaux, repas, soins et rendez-vous que vous." }: InviteProps) => {
     const [link, setLink] = useState<JoinLink | null>(null);
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState<string | null>(null);
@@ -49,7 +54,7 @@ export const Invite = () => {
 
     return (
         <>
-            <Body muted>La personne invitée verra les mêmes animaux, repas, soins et rendez-vous que vous.</Body>
+            <Body muted>{intro}</Body>
             {link ? (
                 <>
                     <LinkText testID="invite-link">{link.url}</LinkText>
@@ -58,7 +63,7 @@ export const Invite = () => {
                     <Button kind="dangerOutline" label="Couper ce lien" onPress={revoke} disabled={busy} />
                 </>
             ) : (
-                <Button label="Inviter quelqu'un" onPress={invite} disabled={busy} />
+                <Button label={label} onPress={invite} disabled={busy} />
             )}
             {message && <Notice>{message}</Notice>}
             <Problem>{error}</Problem>

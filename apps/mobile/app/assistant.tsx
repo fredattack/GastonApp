@@ -1,4 +1,4 @@
-import { AI_COMPANY, EXAMPLES, petExamples } from "@gastonapp/shared/utils/assistant";
+import { EXAMPLES, petExamples, VET_NOTICE } from "@gastonapp/shared/utils/assistant";
 import { useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
@@ -52,7 +52,7 @@ const AssistantScreen = () => {
             footer={consent.accepted ? <Composer text={text} onText={setText} onSend={submit} thinking={thinking} names={names} /> : undefined}
             testID="assistant-screen"
         >
-            <Line>Gaston utilise l&apos;intelligence artificielle. Ses conseils ne remplacent pas l&apos;avis d&apos;un vétérinaire.</Line>
+            <Line>Gaston utilise l&apos;intelligence artificielle. {VET_NOTICE}</Line>
             {!consent.accepted && <AskConsent onAccept={consent.accept} onRefuse={back} />}
             {consent.accepted && turns.length === 0 && (
                 <>
@@ -63,7 +63,7 @@ const AssistantScreen = () => {
                             <Text style={styles.exampleText}>« {example} »</Text>
                         </Pressable>
                     ))}
-                    <Button kind="link" label={`Ne plus envoyer mes phrases à ${AI_COMPANY}`} onPress={consent.withdraw} />
+                    <Button kind="link" label="Ne plus envoyer mes phrases" onPress={consent.withdraw} />
                 </>
             )}
             {turns.map((turn) => (

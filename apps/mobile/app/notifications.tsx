@@ -52,7 +52,7 @@ const ThisPhone = () => {
                 <Title>Sur ce téléphone</Title>
                 <Body>Gaston vous prévient quand un repas ou un soin n&apos;est pas encore coché, et à l&apos;heure des rappels.</Body>
                 <Problem>{error}</Problem>
-                <Button label="Activer les notifications" disabled={busy} onPress={() => run(push.turnOn, null, "Les notifications n'ont pas pu être activées. Réessayez.", true)} />
+                <Button label="Activer les notifications" disabled={busy} onPress={() => run(() => push.turnOn(), null, "Les notifications n'ont pas pu être activées. Réessayez.", true)} />
             </Card>
         );
     }
