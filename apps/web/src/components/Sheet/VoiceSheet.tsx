@@ -38,6 +38,7 @@ const VoiceSheet: React.FC<VoiceSheetProps> = ({
     const [text, setText] = useState("");
     const [outcome, setOutcome] = useState<AssistantOutcome | null>(null);
     const [micError, setMicError] = useState<string | null>(null);
+    const [sessionId] = useState(() => crypto.randomUUID());
     const heard = useRef("");
     const wasRecording = useRef(false);
 
@@ -66,6 +67,7 @@ const VoiceSheet: React.FC<VoiceSheetProps> = ({
                 const response = await axiosClient.post<AIResponse>("/ai", {
                     prompt: trimmed,
                     confirmed,
+                    sessionId,
                 });
                 const next = outcomeOf(trimmed, response.data);
                 setOutcome(next);
@@ -87,7 +89,7 @@ const VoiceSheet: React.FC<VoiceSheetProps> = ({
                 setPhase("idle");
             }
         },
-        [onDone],
+        [onDone, sessionId],
     );
 
     useEffect(() => {

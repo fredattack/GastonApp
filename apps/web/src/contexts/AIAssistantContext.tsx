@@ -32,6 +32,13 @@ const AIAssistantContext = createContext<AIAssistantContextValue | undefined>(
     undefined,
 );
 
+/** Une conversation ouverte depuis la barre de commande continue le fil commencé là-bas. */
+const sessionOf = (conversation: Conversation | null): string | undefined =>
+    conversation?.messages
+        .slice()
+        .reverse()
+        .find((message) => message.metadata?.sessionId)?.metadata?.sessionId;
+
 interface AIAssistantProviderProps {
     children: ReactNode;
 }
@@ -81,9 +88,11 @@ export const AIAssistantProvider: React.FC<AIAssistantProviderProps> = ({
                 conversationId,
                 updateConversationMessages,
                 refreshConversations,
+                sessionOf(activeConversation),
             );
         },
         [
+            activeConversation,
             activeConversationId,
             createConversation,
             sendStreamMessage,
@@ -129,7 +138,7 @@ export const AIAssistantProvider: React.FC<AIAssistantProviderProps> = ({
         if (!bridgeInjection || bridgeInjection.type !== "redirect") return;
         if (!bridgeInjection.payload.aiResponse) return;
 
-        const { query, aiResponse } = bridgeInjection.payload;
+        const { query, aiResponse, sessionId } = bridgeInjection.payload;
         clearBridge();
 
         const convService = ConversationService.getInstance();
@@ -150,6 +159,7 @@ export const AIAssistantProvider: React.FC<AIAssistantProviderProps> = ({
                 metadata: {
                     isStreaming: false,
                     aiResponse,
+                    sessionId,
                 },
             });
             await refreshConversations();

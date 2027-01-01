@@ -80,6 +80,7 @@ describe("assistant vocal de la feuille", () => {
         expect(http.post).toHaveBeenCalledWith("/ai", {
             prompt: "J'ai nourri les chiens ce matin",
             confirmed: false,
+            sessionId: expect.any(String),
         });
         expect(outcome).toHaveAttribute("data-tone", "ok");
         expect(outcome).toHaveTextContent("C'est noté pour les chiens.");
@@ -121,6 +122,7 @@ describe("assistant vocal de la feuille", () => {
         expect(http.post).toHaveBeenLastCalledWith("/ai", {
             prompt: "Marley mange 250 grammes de pâtée le soir",
             confirmed: true,
+            sessionId: http.post.mock.calls[0][1].sessionId,
         });
         expect(screen.getByTestId("voice-outcome")).toHaveTextContent("Le menu de Marley est changé.");
         expect(onDone).toHaveBeenCalledTimes(1);

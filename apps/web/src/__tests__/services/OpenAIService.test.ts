@@ -148,6 +148,19 @@ describe("OpenAiService", () => {
             expect(onError).not.toHaveBeenCalled();
         });
 
+        it("keeps the conversation going: the session goes with the request, by both paths", async () => {
+            const question = [{ id: "1", role: "user", content: "oui", timestamp: new Date() }] as Message[];
+            const fetchMock = vi.fn().mockRejectedValue(new Error("Network error"));
+            vi.stubGlobal("fetch", fetchMock);
+            const send = vi.spyOn(service, "sendPromptApi").mockResolvedValue({ status: "executed" } as AIResponse);
+
+            service.streamingEnabled = true;
+            await service.sendPromptStream(question, vi.fn(), vi.fn(), vi.fn(), "salon");
+
+            expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ prompt: "oui", sessionId: "salon" });
+            expect(send).toHaveBeenCalledWith("oui", { sessionId: "salon" });
+        });
+
         it("processes real SSE stream correctly", async () => {
             service.streamingEnabled = true;
             const sseData = [

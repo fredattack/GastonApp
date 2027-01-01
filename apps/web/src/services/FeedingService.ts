@@ -53,8 +53,8 @@ class FeedingService {
         return response.data;
     }
 
-    async sendVoiceCommand(transcript: string): Promise<VoiceCommandResult> {
-        const response = await axiosClient.post("/ai", { prompt: transcript });
+    async sendVoiceCommand(transcript: string, sessionId: string): Promise<VoiceCommandResult> {
+        const response = await axiosClient.post("/ai", { prompt: transcript, sessionId });
         return response.data;
     }
 }

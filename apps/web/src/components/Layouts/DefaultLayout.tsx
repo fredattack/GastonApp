@@ -32,10 +32,10 @@ const AIWidgets = ({
     const { inject } = useAIBridge();
 
     const handleOpenChat = useCallback(
-        (query: string, response: AIResponse) => {
+        (query: string, response: AIResponse, sessionId: string) => {
             inject({
                 type: "redirect",
-                payload: { query, aiResponse: response },
+                payload: { query, aiResponse: response, sessionId },
             });
             navigate("/ai-assistant");
         },

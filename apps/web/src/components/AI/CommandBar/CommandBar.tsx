@@ -16,7 +16,7 @@ import { OpenAiService } from "../../../services/OpenAIService";
 interface CommandBarProps {
     isOpen: boolean;
     onClose: () => void;
-    onOpenChat?: (query: string, response: AIResponse) => void;
+    onOpenChat?: (query: string, response: AIResponse, sessionId: string) => void;
 }
 
 const CommandBar: React.FC<CommandBarProps> = ({
@@ -28,6 +28,7 @@ const CommandBar: React.FC<CommandBarProps> = ({
     const navigate = useNavigate();
     const location = useLocation();
 
+    const [sessionId] = useState(() => crypto.randomUUID());
     const [query, setQuery] = useState("");
     const [aiResponse, setAiResponse] = useState<AIResponse | null>(null);
     const [isLoading, setIsLoading] = useState(false);
@@ -105,7 +106,7 @@ const CommandBar: React.FC<CommandBarProps> = ({
             try {
                 const openAiService = OpenAiService.getInstance();
                 const response =
-                    await openAiService.sendPromptApi(prompt.trim());
+                    await openAiService.sendPromptApi(prompt.trim(), { sessionId });
 
                 // Clarification/low confidence: redirect to assistant page
                 const redirectStatuses = [
@@ -114,7 +115,7 @@ const CommandBar: React.FC<CommandBarProps> = ({
                 ];
                 if (redirectStatuses.includes(response.status || "")) {
                     if (onOpenChat) {
-                        onOpenChat(prompt, response);
+                        onOpenChat(prompt, response, sessionId);
                     }
                     onClose();
                     setQuery("");
@@ -137,7 +138,7 @@ const CommandBar: React.FC<CommandBarProps> = ({
                 setIsLoading(false);
             }
         },
-        [isLoading, t, onOpenChat, onClose],
+        [isLoading, t, onOpenChat, onClose, sessionId],
     );
 
     const handleSubmit = useCallback(async () => {
@@ -179,6 +180,7 @@ const CommandBar: React.FC<CommandBarProps> = ({
             const openAiService = OpenAiService.getInstance();
             const response = await openAiService.sendPromptApi(query.trim(), {
                 confirmed: true,
+                sessionId,
             });
 
             if (
@@ -213,7 +215,7 @@ const CommandBar: React.FC<CommandBarProps> = ({
         } finally {
             setIsLoading(false);
         }
-    }, [query, onClose, t]);
+    }, [query, onClose, t, sessionId]);
 
     const handleRetry = useCallback(() => {
         setAiResponse(null);
@@ -235,12 +237,12 @@ const CommandBar: React.FC<CommandBarProps> = ({
 
     const handleContinueInChat = useCallback(() => {
         if (aiResponse && onOpenChat) {
-            onOpenChat(query, aiResponse);
+            onOpenChat(query, aiResponse, sessionId);
         }
         onClose();
         setQuery("");
         setAiResponse(null);
-    }, [aiResponse, query, onOpenChat, onClose]);
+    }, [aiResponse, query, onOpenChat, onClose, sessionId]);
 
     const handleNavigate = useCallback(
         (path: string) => {

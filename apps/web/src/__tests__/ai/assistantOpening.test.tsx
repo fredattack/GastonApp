@@ -70,7 +70,7 @@ const message = (aiResponse: AIResponse): Message =>
         role: "assistant",
         content: aiResponse.conversationResponse ?? "",
         timestamp: new Date(),
-        metadata: { isStreaming: false, aiResponse, prompt: FRED },
+        metadata: { isStreaming: false, aiResponse, prompt: FRED, sessionId: "salon" },
     }) as unknown as Message;
 
 const cell = (testId: string) => screen.getByTestId(testId).textContent;
@@ -105,7 +105,7 @@ describe("l'assistant dit quoi sortir (HDD-189)", () => {
         fireEvent.click(screen.getByTestId("ai-confirm"));
 
         expect(await screen.findByTestId("assistant-opening-saved")).toBeInTheDocument();
-        expect(send).toHaveBeenCalledWith(FRED, { confirmed: true });
+        expect(send).toHaveBeenCalledWith(FRED, { confirmed: true, sessionId: "salon" });
         expect(screen.getByTestId("ai-outcome").textContent).toBe(SENTENCE);
         send.mockRestore();
     });

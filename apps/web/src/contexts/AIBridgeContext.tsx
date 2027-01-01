@@ -11,6 +11,7 @@ interface PendingInjection {
     payload: {
         query: string;
         aiResponse?: AIResponse;
+        sessionId?: string;
     };
 }
 

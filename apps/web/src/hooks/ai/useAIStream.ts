@@ -17,6 +17,7 @@ interface UseAIStreamReturn {
             updater: (messages: Message[]) => Message[],
         ) => void,
         onPersisted?: () => Promise<void>,
+        sessionId?: string,
     ) => Promise<void>;
 }
 
@@ -45,6 +46,7 @@ const useAIStream = (): UseAIStreamReturn => {
                 updater: (messages: Message[]) => Message[],
             ) => void,
             onPersisted?: () => Promise<void>,
+            sessionId: string = conversationId,
         ) => {
             if (!content.trim()) return;
 
@@ -128,6 +130,7 @@ const useAIStream = (): UseAIStreamReturn => {
                             attachedPet: transformedPet,
                             aiResponse: finalResponse,
                             prompt: userMessage.content,
+                            sessionId,
                         };
 
                         // Update local state immediately
@@ -188,6 +191,7 @@ const useAIStream = (): UseAIStreamReturn => {
                         setIsLoading(false);
                         setStreamingMessageId(null);
                     },
+                    sessionId,
                 );
             } catch {
                 setIsLoading(false);

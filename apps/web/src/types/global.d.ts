@@ -308,6 +308,10 @@ declare global {
             aiResponse?: AIResponse;
             actions?: MessageAction[];
             error?: string;
+            /** La demande d'où vient la réponse, renvoyée telle quelle pour confirmer. */
+            prompt?: string;
+            /** Le fil suivi par l'assistant : sans lui, « oui » ou « et pour Milo ? » ne veulent rien dire. */
+            sessionId?: string;
         };
     }
 

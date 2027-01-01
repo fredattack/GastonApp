@@ -14,6 +14,7 @@ const VoiceCommandButton: React.FC<VoiceCommandButtonProps> = ({
     onCommandResult,
 }) => {
     const [buttonState, setButtonState] = useState<ButtonState>("idle");
+    const [sessionId] = useState(() => crypto.randomUUID());
     const transcriptRef = useRef<string>("");
     const processingRef = useRef<boolean>(false);
 
@@ -45,7 +46,7 @@ const VoiceCommandButton: React.FC<VoiceCommandButtonProps> = ({
             setButtonState("processing");
 
             try {
-                const result = await feedingService.sendVoiceCommand(trimmed);
+                const result = await feedingService.sendVoiceCommand(trimmed, sessionId);
                 logger.debug("[Voice] API result:", result);
                 onCommandResult(result);
                 setButtonState("idle");
@@ -65,7 +66,7 @@ const VoiceCommandButton: React.FC<VoiceCommandButtonProps> = ({
                 processingRef.current = false;
             }
         },
-        [onCommandResult],
+        [onCommandResult, sessionId],
     );
 
     // Watch isRecording: when it transitions to false and we have a transcript, auto-submit

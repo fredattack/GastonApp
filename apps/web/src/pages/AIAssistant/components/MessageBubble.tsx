@@ -22,9 +22,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
     }, [message.content, isStreaming]);
 
     // Une demande qui modifie une ration n'est appliquée qu'après un « Confirmer » explicite.
-    const metadata = message.metadata as
-        | { aiResponse?: AIResponse; prompt?: string }
-        | undefined;
+    const { metadata } = message;
     const awaitsConfirmation =
         !isUser &&
         metadata?.aiResponse?.status === "needs_confirmation" &&
@@ -41,7 +39,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
         try {
             const response = await OpenAiService.getInstance().sendPromptApi(
                 metadata.prompt,
-                { confirmed: true },
+                { confirmed: true, sessionId: metadata.sessionId },
             );
             setOutcome(
                 response.conversationResponse ||

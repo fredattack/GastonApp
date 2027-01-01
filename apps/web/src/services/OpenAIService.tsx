@@ -87,6 +87,7 @@ export class OpenAiService {
         onChunk: (chunk: string) => void,
         onComplete: (response: AIResponse) => void,
         onError: (error: Error) => void,
+        sessionId?: string,
     ): Promise<void> {
         if (!messages || messages.length === 0) {
             throw new Error("Messages cannot be empty");
@@ -105,11 +106,11 @@ export class OpenAiService {
             if (!this.streamingEnabled) {
                 throw new Error("Streaming disabled");
             }
-            await this.tryStreamSSE(lastUserMessage.content, onChunk, onComplete);
+            await this.tryStreamSSE(lastUserMessage.content, onChunk, onComplete, sessionId);
         } catch {
             // SSE not available — fall back to non-streaming API
             try {
-                await this.fallbackNonStreaming(lastUserMessage.content, onChunk, onComplete);
+                await this.fallbackNonStreaming(lastUserMessage.content, onChunk, onComplete, sessionId);
             } catch (error) {
                 if (error instanceof Error) {
                     onError(error);
@@ -130,6 +131,7 @@ export class OpenAiService {
         prompt: string,
         onChunk: (chunk: string) => void,
         onComplete: (response: AIResponse) => void,
+        sessionId?: string,
     ): Promise<void> {
         const baseURL = axiosClient.defaults.baseURL || "";
         const url = `${baseURL}${this.streamEndpoint}`;
@@ -150,7 +152,7 @@ export class OpenAiService {
             method: "POST",
             credentials: "include",
             headers,
-            body: JSON.stringify({ prompt: prompt.trim() }),
+            body: JSON.stringify({ prompt: prompt.trim(), sessionId }),
         });
 
         if (!response.ok) {
@@ -220,8 +222,9 @@ export class OpenAiService {
         prompt: string,
         onChunk: (chunk: string) => void,
         onComplete: (response: AIResponse) => void,
+        sessionId?: string,
     ): Promise<void> {
-        const aiResponse = await this.sendPromptApi(prompt);
+        const aiResponse = await this.sendPromptApi(prompt, { sessionId });
 
         const responseText =
             aiResponse.conversationResponse ||
